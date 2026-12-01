@@ -205,6 +205,7 @@
       padding: 12px;
       border-radius: 6px;
       margin-top: 12px;
+      margin-bottom: 16px;
     }
     .edit-box {
       background: #eef6ff;
@@ -302,6 +303,8 @@
     </div>
     <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力（old含む）」で保存し、必要なときに「CSV読込」で現役・oldデータを復元できます。</p>
   </section>
+
+  <div id="csvCrossWarningBox" class="warn-box" style="display: none;"></div>
 
   <section id="sectionRegister" class="box" style="display: none;">
     <h2>名刺データの登録</h2>
@@ -746,6 +749,7 @@
     const sectionList = document.getElementById("sectionList");
     const sectionOld = document.getElementById("sectionOld");
     const editSection = document.getElementById("editSection");
+    const csvCrossWarningBox = document.getElementById("csvCrossWarningBox");
 
     const exportCsvBtn = document.getElementById("exportCsvBtn");
     const importCsvBtn = document.getElementById("importCsvBtn");
@@ -996,7 +1000,44 @@
       );
     }
 
-    function applyCsvImport(newItems, duplicatePairs, mode) {
+    function renderCrossStatusWarnings(crossWarnings) {
+      if (!crossWarnings || crossWarnings.length === 0) {
+        csvCrossWarningBox.style.display = "none";
+        csvCrossWarningBox.innerHTML = "";
+        return;
+      }
+
+      const itemsHtml = crossWarnings
+        .map((w) => {
+          const name = w.card.name || "(氏名なし)";
+          const company = w.card.company || "(会社名なし)";
+          const incomingLabel = w.dataStatus === "old" ? "CSV: old" : "CSV: 現役";
+          const existingLabel = w.dataStatus === "old" ? "既存: 現役一覧" : "既存: old保管";
+          return `<li><strong>${escapeHtml(name)}</strong> ／ ${escapeHtml(company)}（${escapeHtml(incomingLabel)} ⇔ ${escapeHtml(existingLabel)}）</li>`;
+        })
+        .join("");
+
+      csvCrossWarningBox.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+          <div>
+            <strong>【警告】現役データとoldデータの間で重複が見つかりました（${crossWarnings.length}件）</strong>
+            <p class="note" style="margin-top: 4px; margin-bottom: 6px;">
+              誤更新を防ぐため、現役とoldをまたぐ重複は自動上書き・自動移動していません。必要に応じて「一覧」や「oldデータ」から内容をご確認ください。
+            </p>
+            <ul style="margin: 4px 0 0 0; padding-left: 20px; font-size: 13px;">${itemsHtml}</ul>
+          </div>
+          <button type="button" id="closeCrossWarningBtn" class="secondary">閉じる</button>
+        </div>
+      `;
+      csvCrossWarningBox.style.display = "block";
+
+      document.getElementById("closeCrossWarningBtn")?.addEventListener("click", () => {
+        csvCrossWarningBox.style.display = "none";
+        csvCrossWarningBox.innerHTML = "";
+      });
+    }
+
+    function applyCsvImport(newItems, duplicatePairs, crossWarnings, mode) {
       let addedActiveCount = 0;
       let addedOldCount = 0;
       let updatedActiveCount = 0;
@@ -1054,6 +1095,7 @@
       saveData();
       renderAll();
       setMode("list");
+      renderCrossStatusWarnings(crossWarnings);
 
       const summaryParts = [
         `現役新規：${addedActiveCount}件`,
@@ -1064,13 +1106,16 @@
       } else {
         summaryParts.push(`重複スキップ：${skippedCount}件`);
       }
+      if (crossWarnings.length > 0) {
+        summaryParts.push(`現役/oldまたぎ重複警告：${crossWarnings.length}件`);
+      }
       alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
     }
 
-    function openCsvDupModal(newItems, duplicatePairs) {
-      pendingCsvImport = { newItems, duplicatePairs };
+    function openCsvDupModal(newItems, duplicatePairs, crossWarnings) {
+      pendingCsvImport = { newItems, duplicatePairs, crossWarnings };
       csvDupSummaryText.textContent =
-        `新規データ ${newItems.length}件、既存と重複するデータ ${duplicatePairs.length}件が見つかりました。重複データの扱いを指定してください。`;
+        `新規データ ${newItems.length}件、同区分で重複するデータ ${duplicatePairs.length}件が見つかりました。重複データの扱いを指定してください。`;
 
       csvDupList.innerHTML = duplicatePairs
         .map((p) => {
@@ -1100,16 +1145,16 @@
 
     csvDupSkipBtn.addEventListener("click", () => {
       if (!pendingCsvImport) return;
-      const { newItems, duplicatePairs } = pendingCsvImport;
+      const { newItems, duplicatePairs, crossWarnings } = pendingCsvImport;
       closeCsvDupModal();
-      applyCsvImport(newItems, duplicatePairs, "skip");
+      applyCsvImport(newItems, duplicatePairs, crossWarnings, "skip");
     });
 
     csvDupOverwriteBtn.addEventListener("click", () => {
       if (!pendingCsvImport) return;
-      const { newItems, duplicatePairs } = pendingCsvImport;
+      const { newItems, duplicatePairs, crossWarnings } = pendingCsvImport;
       closeCsvDupModal();
-      applyCsvImport(newItems, duplicatePairs, "overwrite");
+      applyCsvImport(newItems, duplicatePairs, crossWarnings, "overwrite");
     });
 
     importCsvBtn.addEventListener("click", () => {
@@ -1136,6 +1181,7 @@
 
           const newItems = [];
           const duplicatePairs = [];
+          const crossWarnings = [];
 
           for (const cols of dataRows) {
             const recordObj = {};
@@ -1179,14 +1225,25 @@
               cardObj.archiveReason = recordObj.archiveReason || "CSV読込（old復元）";
             }
 
-            const targetList = isOldRow ? oldCards : activeCards;
-            const matchIdx = findMatchingCardIndexInList(targetList, cardObj);
+            const sameList = isOldRow ? oldCards : activeCards;
+            const oppositeList = isOldRow ? activeCards : oldCards;
+            const sameMatchIdx = findMatchingCardIndexInList(sameList, cardObj);
+            const oppositeMatchIdx = findMatchingCardIndexInList(oppositeList, cardObj);
             const wrapped = { dataStatus: isOldRow ? "old" : "active", card: cardObj };
 
-            if (matchIdx !== -1) {
+            if (oppositeMatchIdx !== -1) {
+              crossWarnings.push({
+                dataStatus: isOldRow ? "old" : "active",
+                existing: oppositeList[oppositeMatchIdx],
+                card: cardObj
+              });
+              continue;
+            }
+
+            if (sameMatchIdx !== -1) {
               duplicatePairs.push({
                 dataStatus: isOldRow ? "old" : "active",
-                existing: targetList[matchIdx],
+                existing: sameList[sameMatchIdx],
                 incoming: wrapped
               });
             } else {
@@ -1194,15 +1251,15 @@
             }
           }
 
-          if (newItems.length === 0 && duplicatePairs.length === 0) {
+          if (newItems.length === 0 && duplicatePairs.length === 0 && crossWarnings.length === 0) {
             alert("読み込める名刺データが見つかりませんでした。");
             return;
           }
 
           if (duplicatePairs.length > 0) {
-            openCsvDupModal(newItems, duplicatePairs);
+            openCsvDupModal(newItems, duplicatePairs, crossWarnings);
           } else {
-            applyCsvImport(newItems, [], "skip");
+            applyCsvImport(newItems, [], crossWarnings, "skip");
           }
         } catch {
           alert("CSVファイルの読み込みに失敗しました。形式をご確認ください。");
