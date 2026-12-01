@@ -5,49 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>名刺管理アプリ</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      font-family: sans-serif;
       max-width: 1180px;
-      margin: 16px auto;
-      padding: 0 12px 32px;
+      margin: 24px auto;
+      padding: 0 16px;
       line-height: 1.5;
       color: #222;
-      background: #fff;
     }
     h1, h2 {
       margin-top: 0;
     }
-    h1 {
-      font-size: 22px;
-    }
-    h2 {
-      font-size: 18px;
-    }
     .menu-box {
       border: 1px solid #ccc;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 16px;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
       background: #f5f7fa;
     }
     .menu-buttons {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
+      flex-direction: column;
       gap: 8px;
-    }
-    @media (min-width: 640px) {
-      .menu-buttons {
-        display: flex;
-        flex-direction: column;
-        max-width: 260px;
-      }
+      max-width: 260px;
     }
     .menu-btn {
       text-align: left;
-      min-height: 44px;
     }
     .menu-btn.active {
       background: #1f6feb;
@@ -56,23 +39,19 @@
       font-weight: bold;
     }
     .csv-actions {
-      margin-top: 12px;
+      margin-top: 14px;
       padding-top: 12px;
       border-top: 1px solid #dce2ea;
       display: flex;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
       align-items: center;
     }
-    .csv-actions button {
-      min-height: 42px;
-      flex: 1 1 130px;
-    }
     .box {
       border: 1px solid #ccc;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 16px;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
       background: #fafafa;
     }
     .row-4 {
@@ -93,7 +72,7 @@
       gap: 12px;
     }
     @media (max-width: 860px) {
-      .row-4, .row-3, .grid {
+      .row-4, .row-3 {
         grid-template-columns: 1fr;
       }
     }
@@ -109,26 +88,24 @@
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      min-height: 40px;
     }
     label.checkbox-label input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       margin: 0;
       cursor: pointer;
-      flex-shrink: 0;
     }
     input, select, textarea, button {
-      padding: 9px 10px;
-      font-size: 15px;
+      padding: 8px;
+      font-size: 14px;
       border: 1px solid #aaa;
-      border-radius: 6px;
+      border-radius: 4px;
       background: #fff;
       font-family: inherit;
     }
     textarea {
       resize: vertical;
-      min-height: 68px;
+      min-height: 60px;
     }
     button {
       cursor: pointer;
@@ -153,15 +130,13 @@
       border-color: #adb5bd;
     }
     button.star-btn {
-      padding: 6px 12px;
+      padding: 4px 10px;
       font-size: 18px;
       line-height: 1;
       border-radius: 6px;
       background: #fff;
       color: #adb5bd;
       border: 1px solid #ced4da;
-      min-width: 42px;
-      min-height: 36px;
     }
     button.star-btn:hover {
       border-color: #eab308;
@@ -172,15 +147,13 @@
       border-color: #eab308;
     }
     button.trash-btn {
-      padding: 6px 12px;
+      padding: 4px 10px;
       font-size: 18px;
       line-height: 1;
       border-radius: 6px;
       background: #fff5f5;
       color: #c92a2a;
       border: 1px solid #ffa8a8;
-      min-width: 42px;
-      min-height: 36px;
       transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
     button.trash-btn:hover,
@@ -196,16 +169,8 @@
       flex-wrap: wrap;
       align-items: center;
     }
-    .actions button {
-      min-height: 42px;
-    }
-    .table-wrap {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
     table {
       width: 100%;
-      min-width: 780px;
       border-collapse: collapse;
       font-size: 13px;
       background: #fff;
@@ -218,12 +183,11 @@
     }
     th {
       background: #efefef;
-      white-space: nowrap;
     }
     .note {
       font-size: 12px;
       color: #555;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .field-error {
       font-size: 12px;
@@ -245,9 +209,9 @@
     .edit-box {
       background: #eef6ff;
       border: 1px solid #74a9ff;
-      padding: 14px;
-      border-radius: 10px;
-      margin-bottom: 16px;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
     }
     .row-actions {
       display: flex;
@@ -261,7 +225,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 16px;
       z-index: 1000;
     }
     .modal-backdrop.open {
@@ -269,10 +233,10 @@
     }
     .modal-window {
       background: #fff;
-      border-radius: 10px;
+      border-radius: 8px;
       max-width: 560px;
       width: 100%;
-      padding: 18px;
+      padding: 20px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
       border: 1px solid #ccc;
       max-height: 85vh;
@@ -280,7 +244,7 @@
     }
     .modal-window h3 {
       margin-top: 0;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .confirm-list {
       list-style: none;
@@ -324,7 +288,6 @@
 <body>
   <h1>名刺管理アプリ</h1>
 
-  <!-- 最初の画面（メニュー＋CSV操作） -->
   <section class="menu-box">
     <div class="menu-buttons">
       <button type="button" class="menu-btn" data-mode="register">登録</button>
@@ -340,12 +303,11 @@
     <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力」で保存し、必要なときに「CSV読込」で復元できます。</p>
   </section>
 
-  <!-- データの登録 -->
   <section id="sectionRegister" class="box" style="display: none;">
     <h2>名刺データの登録</h2>
     <div class="actions" style="margin-top: 0; margin-bottom: 14px;">
-      <button type="button" id="photoOcrBtn" class="secondary">写真から読込</button>
-      <input type="file" id="cardPhotoInput" accept="image/*" capture="environment" style="display: none;" />
+      <button type="button" id="photoOcrBtn" class="secondary">アルバム・写真から読込</button>
+      <input type="file" id="cardPhotoInput" accept="image/*" style="display: none;" />
       <span id="ocrStatusText" class="note" style="margin-top: 0;"></span>
     </div>
     <form id="cardForm">
@@ -434,7 +396,7 @@
       </div>
 
       <div>
-        <label>メモ
+        <label>メモ（手入力のみ）
           <textarea id="memo" placeholder="例：展示会で名刺交換。次回は来月連絡予定"></textarea>
         </label>
       </div>
@@ -448,11 +410,9 @@
       </p>
     </form>
 
-    <!-- 重複・一部相違・同氏名の確認エリア -->
     <div id="confirmArea" class="warn-box" style="display: none;"></div>
   </section>
 
-  <!-- 確認ウィンドウ（登録・oldへ移動の共通確認） -->
   <div id="finalConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalConfirmTitle">
     <div class="modal-window">
       <h3 id="finalConfirmTitle">登録内容の最終確認</h3>
@@ -465,7 +425,6 @@
     </div>
   </div>
 
-  <!-- CSV重複確認ウィンドウ -->
   <div id="csvDupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvDupTitle">
     <div class="modal-window">
       <h3 id="csvDupTitle">CSV読込の重複確認</h3>
@@ -479,7 +438,6 @@
     </div>
   </div>
 
-  <!-- 登録済みデータの編集エリア -->
   <section id="editSection" class="edit-box" style="display: none;">
     <h2>登録済みデータの編集</h2>
     <form id="editForm">
@@ -562,7 +520,7 @@
       </div>
 
       <div>
-        <label>メモ
+        <label>メモ（手入力のみ）
           <textarea id="editMemo"></textarea>
         </label>
       </div>
@@ -574,7 +532,6 @@
     </form>
   </section>
 
-  <!-- 検索機能 -->
   <section id="sectionSearch" class="box" style="display: none;">
     <h2>検索・絞り込み</h2>
     <div class="grid">
@@ -663,7 +620,7 @@
           <option value="不明">不明</option>
         </select>
       </label>
-      <label>交換時期（入力日 開始?終了）
+      <label>交換時期（入力日 開始〜終了）
         <div style="display: flex; gap: 4px;">
           <input type="date" id="searchDateFrom" style="width: 50%;" />
           <input type="date" id="searchDateTo" style="width: 50%;" />
@@ -678,10 +635,9 @@
     </p>
   </section>
 
-  <!-- 現役データ一覧 -->
   <section id="sectionList" class="box" style="display: none;">
     <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
-    <div class="table-wrap">
+    <div style="overflow-x: auto;">
       <table>
         <thead>
           <tr>
@@ -702,10 +658,9 @@
     </div>
   </section>
 
-  <!-- old保管 -->
   <section id="sectionOld" class="box" style="display: none;">
     <h2>old保管データ（削除・書き換え前の履歴：<span id="oldCount">0</span>件）</h2>
-    <div class="table-wrap">
+    <div style="overflow-x: auto;">
       <table>
         <thead>
           <tr>
@@ -727,8 +682,8 @@
   </section>
 
   <script>
-    const STORAGE_KEY_ACTIVE = "meishi_active_v13";
-    const STORAGE_KEY_OLD = "meishi_old_v13";
+    const STORAGE_KEY_ACTIVE = "meishi_active_v14";
+    const STORAGE_KEY_OLD = "meishi_old_v14";
 
     const CSV_HEADERS = [
       "id",
@@ -865,7 +820,6 @@
       localStorage.setItem(STORAGE_KEY_OLD, JSON.stringify(oldCards));
     }
 
-    // 写真からOCR読込
     photoOcrBtn.addEventListener("click", () => {
       cardPhotoInput.value = "";
       cardPhotoInput.click();
@@ -881,7 +835,7 @@
       }
 
       photoOcrBtn.disabled = true;
-      ocrStatusText.textContent = "写真を解析中（数秒?十数秒かかります）...";
+      ocrStatusText.textContent = "写真を解析中（数秒〜十数秒かかります）...";
 
       try {
         const result = await Tesseract.recognize(file, "jpn+eng");
@@ -892,8 +846,12 @@
           return;
         }
 
-        applyOcrTextToForm(rawText);
-        ocrStatusText.textContent = "読み取り完了。入力内容を確認・修正してください。";
+        const matchedLabels = applyOcrTextToForm(rawText);
+        if (matchedLabels.length > 0) {
+          ocrStatusText.textContent = `判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`;
+        } else {
+          ocrStatusText.textContent = "自動判別できる項目はありませんでした。必要な項目を手入力してください。";
+        }
       } catch {
         ocrStatusText.textContent = "読み取り中にエラーが発生しました。";
       } finally {
@@ -907,32 +865,36 @@
         .map((line) => line.replace(/\s+/g, " ").trim())
         .filter(Boolean);
 
+      const matched = [];
+
       const emailMatch = rawText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
       if (emailMatch && !document.getElementById("email").value.trim()) {
         document.getElementById("email").value = emailMatch[0];
+        matched.push("メールアドレス");
       }
 
       const telMatch = rawText.match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/);
       if (telMatch && !document.getElementById("tel").value.trim()) {
         document.getElementById("tel").value = telMatch[0].replace(/\s+/g, "");
+        matched.push("電話番号");
       }
 
       const addrLine = lines.find((line) => PREFECTURES.some((pref) => line.startsWith(pref)));
       if (addrLine && !addressInputEl.value.trim()) {
         addressInputEl.value = addrLine;
         validateAddressField(addressInputEl, document.getElementById("addressError"));
+        matched.push("住所");
       }
 
       const companyLine = lines.find((line) => /(株式会社|有限会社|合同会社|合資会社)/.test(line));
       if (companyLine && !document.getElementById("company").value.trim()) {
         document.getElementById("company").value = companyLine;
         document.getElementById("company").dispatchEvent(new Event("input"));
+        matched.push("会社名");
       }
 
-      const memoEl = document.getElementById("memo");
-      const ocrNote = `【OCR読取結果】\n${rawText}`;
-      memoEl.value = memoEl.value.trim() ? `${memoEl.value.trim()}\n\n${ocrNote}` : ocrNote;
       updateCreateSubmitState();
+      return matched;
     }
 
     function escapeCsvCell(val) {
@@ -1902,7 +1864,7 @@
                 onclick="permanentlyDeleteOldCard('${escapeHtml(c.oldId || "")}', ${idx})"
                 title="完全削除（元に戻せません）"
                 aria-label="完全削除"
-              >??</button>
+              >🗑️</button>
             </td>
           </tr>
         `
