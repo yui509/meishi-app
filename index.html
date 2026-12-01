@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>名刺管理アプリ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      max-width: 1180px;
+      margin: 16px auto;
+      padding: 0 12px 32px;
+      line-height: 1.5;
+      color: #222;
+      background: #fff;
+    }
+    h1, h2 {
+      margin-top: 0;
+    }
+    h1 {
+      font-size: 22px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    .menu-box {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      background: #f5f7fa;
+    }
+    .menu-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .menu-buttons {
+        display: flex;
+        flex-direction: column;
+        max-width: 260px;
+      }
+    }
+    .menu-btn {
+      text-align: left;
+      min-height: 44px;
+    }
+    .menu-btn.active {
+      background: #1f6feb;
+      color: #fff;
+      border-color: #1f6feb;
+      font-weight: bold;
+    }
+    .csv-actions {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #dce2ea;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .csv-actions button {
+      min-height: 42px;
+      flex: 1 1 130px;
+    }
+    .box {
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      background: #fafafa;
+    }
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 860px) {
+      .row-4, .row-3, .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      font-weight: bold;
+      gap: 4px;
+    }
+    label.checkbox-label {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    label.checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    input, select, textarea, button {
+      padding: 9px 10px;
+      font-size: 15px;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      background: #fff;
+      font-family: inherit;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: #1f6feb;
+      color: #fff;
+      border-color: #1f6feb;
+    }
+    button.danger {
+      background: #c92a2a;
+      color: #fff;
+      border-color: #c92a2a;
+    }
+    button.secondary {
+      background: #e9ecef;
+      color: #222;
+      border-color: #adb5bd;
+    }
+    button.star-btn {
+      padding: 6px 12px;
+      font-size: 18px;
+      line-height: 1;
+      border-radius: 6px;
+      background: #fff;
+      color: #adb5bd;
+      border: 1px solid #ced4da;
+      min-width: 42px;
+      min-height: 36px;
+    }
+    button.star-btn:hover {
+      border-color: #eab308;
+    }
+    button.star-btn.is-fav {
+      background: #fef9c3;
+      color: #eab308;
+      border-color: #eab308;
+    }
+    button.trash-btn {
+      padding: 6px 12px;
+      font-size: 18px;
+      line-height: 1;
+      border-radius: 6px;
+      background: #fff5f5;
+      color: #c92a2a;
+      border: 1px solid #ffa8a8;
+      min-width: 42px;
+      min-height: 36px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button.trash-btn:hover,
+    button.trash-btn:focus-visible {
+      background: #ffe3e3;
+      border-color: #c92a2a;
+      transform: scale(1.05);
+    }
+    .actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .actions button {
+      min-height: 42px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #efefef;
+      white-space: nowrap;
+    }
+    .note {
+      font-size: 12px;
+      color: #555;
+      margin-top: 8px;
+    }
+    .field-error {
+      font-size: 12px;
+      font-weight: normal;
+      color: #c92a2a;
+      min-height: 16px;
+    }
+    .input-error {
+      border-color: #c92a2a !important;
+      background: #fff5f5 !important;
+    }
+    .warn-box {
+      background: #fff8e6;
+      border: 1px solid #e6b800;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+    }
+    .edit-box {
+      background: #eef6ff;
+      border: 1px solid #74a9ff;
+      padding: 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    .row-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-window {
+      background: #fff;
+      border-radius: 10px;
+      max-width: 560px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      border: 1px solid #ccc;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-window h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+    .confirm-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px 0;
+      border-top: 1px solid #e5e5e5;
+    }
+    .confirm-list li {
+      padding: 6px 0;
+      border-bottom: 1px solid #e5e5e5;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .confirm-label {
+      color: #555;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+    .confirm-val {
+      text-align: right;
+      word-break: break-word;
+    }
+    .dup-preview-list {
+      background: #fff8e6;
+      border: 1px solid #e6b800;
+      border-radius: 6px;
+      padding: 10px 12px 10px 26px;
+      margin: 10px 0 16px 0;
+      font-size: 13px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .dup-preview-list li {
+      margin-bottom: 4px;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <h1>名刺管理アプリ</h1>
+
+  <!-- 最初の画面（メニュー＋CSV操作） -->
+  <section class="menu-box">
+    <div class="menu-buttons">
+      <button type="button" class="menu-btn" data-mode="register">登録</button>
+      <button type="button" class="menu-btn" data-mode="search">検索</button>
+      <button type="button" class="menu-btn" data-mode="list">一覧</button>
+      <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
+    </div>
+    <div class="csv-actions">
+      <button type="button" id="exportCsvBtn" class="secondary">CSV出力</button>
+      <button type="button" id="importCsvBtn" class="secondary">CSV読込</button>
+      <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
+    </div>
+    <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力」で保存し、必要なときに「CSV読込」で復元できます。</p>
+  </section>
+
+  <!-- データの登録 -->
+  <section id="sectionRegister" class="box" style="display: none;">
+    <h2>名刺データの登録</h2>
+    <div class="actions" style="margin-top: 0; margin-bottom: 14px;">
+      <button type="button" id="photoOcrBtn" class="secondary">写真から読込</button>
+      <input type="file" id="cardPhotoInput" accept="image/*" capture="environment" style="display: none;" />
+      <span id="ocrStatusText" class="note" style="margin-top: 0;"></span>
+    </div>
+    <form id="cardForm">
+      <div class="row-4">
+        <label>氏名（必須）
+          <input type="text" id="name" required placeholder="例：山田 太郎" />
+        </label>
+        <label>氏名ふりがな（カタカナ）
+          <input type="text" id="nameKana" placeholder="例：ヤマダ タロウ" />
+          <span id="nameKanaError" class="field-error"></span>
+        </label>
+        <label>会社名（必須）
+          <input type="text" id="company" required placeholder="例：株式会社サンプル建設" />
+        </label>
+        <label>会社名ふりがな（カタカナ）
+          <input type="text" id="companyKana" placeholder="例：カブシキガイシャサンプルケンセツ" />
+          <span id="companyKanaError" class="field-error"></span>
+        </label>
+      </div>
+
+      <div class="row-3">
+        <label>住所
+          <input type="text" id="address" placeholder="例：愛知県豊明市..." />
+          <span id="addressError" class="field-error"></span>
+        </label>
+        <label>電話番号
+          <input type="tel" id="tel" placeholder="例：03-1234-5678" />
+        </label>
+        <label>メールアドレス
+          <input type="email" id="email" placeholder="例：taro@example.com" />
+        </label>
+      </div>
+
+      <div class="row-4">
+        <label>部署
+          <select id="departmentSelect">
+            <option value="">（選択なし）</option>
+            <option value="営業部">営業部</option>
+            <option value="企画部">企画部</option>
+            <option value="開発部・技術部">開発部・技術部</option>
+            <option value="総務・人事部">総務・人事部</option>
+            <option value="経理・財務部">経理・財務部</option>
+            <option value="広報・マーケティング部">広報・マーケティング部</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>役職
+          <select id="positionSelect">
+            <option value="">（選択なし）</option>
+            <option value="代表取締役・社長">代表取締役・社長</option>
+            <option value="役員・取締役">役員・取締役</option>
+            <option value="本部長・事業部長">本部長・事業部長</option>
+            <option value="部長">部長</option>
+            <option value="次長・課長">次長・課長</option>
+            <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+            <option value="一般・担当">一般・担当</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>業種
+          <select id="industrySelect">
+            <option value="">（選択なし）</option>
+            <option value="建設・不動産">建設・不動産</option>
+            <option value="IT・情報通信">IT・情報通信</option>
+            <option value="金融・保険">金融・保険</option>
+            <option value="製造・メーカー">製造・メーカー</option>
+            <option value="医療・福祉">医療・福祉</option>
+            <option value="流通・小売・商社">流通・小売・商社</option>
+            <option value="運輸・物流">運輸・物流</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>入力日（交換時期）
+          <input type="date" id="inputDate" />
+        </label>
+      </div>
+
+      <div style="margin-bottom: 12px;">
+        <label class="checkbox-label">
+          <input type="checkbox" id="favorite" />
+          <span>お気に入り登録</span>
+        </label>
+      </div>
+
+      <div>
+        <label>メモ
+          <textarea id="memo" placeholder="例：展示会で名刺交換。次回は来月連絡予定"></textarea>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn" class="primary">登録する</button>
+        <button type="button" id="clearFormBtn" class="secondary">入力クリア</button>
+      </div>
+      <p class="note">
+        ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。登録済みの会社名と同じ場合は、登録済み住所・業種を自動で反映します。
+      </p>
+    </form>
+
+    <!-- 重複・一部相違・同氏名の確認エリア -->
+    <div id="confirmArea" class="warn-box" style="display: none;"></div>
+  </section>
+
+  <!-- 確認ウィンドウ（登録・oldへ移動の共通確認） -->
+  <div id="finalConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalConfirmTitle">
+    <div class="modal-window">
+      <h3 id="finalConfirmTitle">登録内容の最終確認</h3>
+      <p id="finalConfirmMessage" style="margin-top: 0; font-size: 13px; color: #444;">この内容で名刺データを登録しますか？</p>
+      <ul id="finalConfirmSummary" class="confirm-list"></ul>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="finalCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="finalConfirmBtn" class="primary">登録する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV重複確認ウィンドウ -->
+  <div id="csvDupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvDupTitle">
+    <div class="modal-window">
+      <h3 id="csvDupTitle">CSV読込の重複確認</h3>
+      <p id="csvDupSummaryText" style="margin-top: 0; font-size: 13px; color: #333;"></p>
+      <ul id="csvDupList" class="dup-preview-list"></ul>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="csvDupCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="csvDupSkipBtn">重複をスキップして取込</button>
+        <button type="button" id="csvDupOverwriteBtn" class="primary">重複を上書き更新して取込</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 登録済みデータの編集エリア -->
+  <section id="editSection" class="edit-box" style="display: none;">
+    <h2>登録済みデータの編集</h2>
+    <form id="editForm">
+      <input type="hidden" id="editId" />
+      <div class="row-4">
+        <label>氏名（必須）
+          <input type="text" id="editName" required />
+        </label>
+        <label>氏名ふりがな（カタカナ）
+          <input type="text" id="editNameKana" />
+          <span id="editNameKanaError" class="field-error"></span>
+        </label>
+        <label>会社名（必須）
+          <input type="text" id="editCompany" required />
+        </label>
+        <label>会社名ふりがな（カタカナ）
+          <input type="text" id="editCompanyKana" />
+          <span id="editCompanyKanaError" class="field-error"></span>
+        </label>
+      </div>
+
+      <div class="row-3">
+        <label>住所
+          <input type="text" id="editAddress" />
+          <span id="editAddressError" class="field-error"></span>
+        </label>
+        <label>電話番号
+          <input type="tel" id="editTel" />
+        </label>
+        <label>メールアドレス
+          <input type="email" id="editEmail" />
+        </label>
+      </div>
+
+      <div class="row-4">
+        <label>部署
+          <select id="editDepartmentSelect">
+            <option value="">（選択なし）</option>
+            <option value="営業部">営業部</option>
+            <option value="企画部">企画部</option>
+            <option value="開発部・技術部">開発部・技術部</option>
+            <option value="総務・人事部">総務・人事部</option>
+            <option value="経理・財務部">経理・財務部</option>
+            <option value="広報・マーケティング部">広報・マーケティング部</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>役職
+          <select id="editPositionSelect">
+            <option value="">（選択なし）</option>
+            <option value="代表取締役・社長">代表取締役・社長</option>
+            <option value="役員・取締役">役員・取締役</option>
+            <option value="本部長・事業部長">本部長・事業部長</option>
+            <option value="部長">部長</option>
+            <option value="次長・課長">次長・課長</option>
+            <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+            <option value="一般・担当">一般・担当</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>業種
+          <select id="editIndustrySelect">
+            <option value="">（選択なし）</option>
+            <option value="建設・不動産">建設・不動産</option>
+            <option value="IT・情報通信">IT・情報通信</option>
+            <option value="金融・保険">金融・保険</option>
+            <option value="製造・メーカー">製造・メーカー</option>
+            <option value="医療・福祉">医療・福祉</option>
+            <option value="流通・小売・商社">流通・小売・商社</option>
+            <option value="運輸・物流">運輸・物流</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+
+        <label>入力日（交換時期）
+          <input type="date" id="editInputDate" />
+        </label>
+      </div>
+
+      <div>
+        <label>メモ
+          <textarea id="editMemo"></textarea>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="saveEditBtn" class="primary">変更を保存（元データはoldへ）</button>
+        <button type="button" id="cancelEditBtn" class="secondary">編集キャンセル</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 検索機能 -->
+  <section id="sectionSearch" class="box" style="display: none;">
+    <h2>検索・絞り込み</h2>
+    <div class="grid">
+      <label>氏名
+        <input type="text" id="searchName" placeholder="例：あ / やまだたろう / 山田太郎" />
+      </label>
+      <label>会社名
+        <input type="text" id="searchCompany" placeholder="例：あ / やまだ / ヤマダ" />
+      </label>
+      <label>役職
+        <select id="searchPosition">
+          <option value="">すべて</option>
+          <option value="代表取締役・社長">代表取締役・社長</option>
+          <option value="役員・取締役">役員・取締役</option>
+          <option value="本部長・事業部長">本部長・事業部長</option>
+          <option value="部長">部長</option>
+          <option value="次長・課長">次長・課長</option>
+          <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+          <option value="一般・担当">一般・担当</option>
+          <option value="その他">その他</option>
+        </select>
+      </label>
+      <label>業種
+        <select id="searchIndustry">
+          <option value="">すべて</option>
+          <option value="建設・不動産">建設・不動産</option>
+          <option value="IT・情報通信">IT・情報通信</option>
+          <option value="金融・保険">金融・保険</option>
+          <option value="製造・メーカー">製造・メーカー</option>
+          <option value="医療・福祉">医療・福祉</option>
+          <option value="流通・小売・商社">流通・小売・商社</option>
+          <option value="運輸・物流">運輸・物流</option>
+          <option value="その他">その他</option>
+        </select>
+      </label>
+      <label>地域
+        <select id="searchRegion">
+          <option value="">すべて</option>
+          <option value="北海道">北海道</option>
+          <option value="青森県">青森県</option>
+          <option value="岩手県">岩手県</option>
+          <option value="宮城県">宮城県</option>
+          <option value="秋田県">秋田県</option>
+          <option value="山形県">山形県</option>
+          <option value="福島県">福島県</option>
+          <option value="茨城県">茨城県</option>
+          <option value="栃木県">栃木県</option>
+          <option value="群馬県">群馬県</option>
+          <option value="埼玉県">埼玉県</option>
+          <option value="千葉県">千葉県</option>
+          <option value="東京都">東京都</option>
+          <option value="神奈川県">神奈川県</option>
+          <option value="新潟県">新潟県</option>
+          <option value="富山県">富山県</option>
+          <option value="石川県">石川県</option>
+          <option value="福井県">福井県</option>
+          <option value="山梨県">山梨県</option>
+          <option value="長野県">長野県</option>
+          <option value="岐阜県">岐阜県</option>
+          <option value="静岡県">静岡県</option>
+          <option value="愛知県">愛知県</option>
+          <option value="三重県">三重県</option>
+          <option value="滋賀県">滋賀県</option>
+          <option value="京都府">京都府</option>
+          <option value="大阪府">大阪府</option>
+          <option value="兵庫県">兵庫県</option>
+          <option value="奈良県">奈良県</option>
+          <option value="和歌山県">和歌山県</option>
+          <option value="鳥取県">鳥取県</option>
+          <option value="島根県">島根県</option>
+          <option value="岡山県">岡山県</option>
+          <option value="広島県">広島県</option>
+          <option value="山口県">山口県</option>
+          <option value="徳島県">徳島県</option>
+          <option value="香川県">香川県</option>
+          <option value="愛媛県">愛媛県</option>
+          <option value="高知県">高知県</option>
+          <option value="福岡県">福岡県</option>
+          <option value="佐賀県">佐賀県</option>
+          <option value="長崎県">長崎県</option>
+          <option value="熊本県">熊本県</option>
+          <option value="大分県">大分県</option>
+          <option value="宮崎県">宮崎県</option>
+          <option value="鹿児島県">鹿児島県</option>
+          <option value="沖縄県">沖縄県</option>
+          <option value="不明">不明</option>
+        </select>
+      </label>
+      <label>交換時期（入力日 開始?終了）
+        <div style="display: flex; gap: 4px;">
+          <input type="date" id="searchDateFrom" style="width: 50%;" />
+          <input type="date" id="searchDateTo" style="width: 50%;" />
+        </div>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="button" id="resetSearchBtn" class="secondary">検索条件をリセット</button>
+    </div>
+    <p class="note">
+      ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。
+    </p>
+  </section>
+
+  <!-- 現役データ一覧 -->
+  <section id="sectionList" class="box" style="display: none;">
+    <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>お気に入り</th>
+            <th>入力日</th>
+            <th>氏名（カタカナ）</th>
+            <th>会社名（カタカナ）</th>
+            <th>部署・役職</th>
+            <th>連絡先</th>
+            <th>住所 / 地域</th>
+            <th>業種</th>
+            <th>メモ</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="activeList"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- old保管 -->
+  <section id="sectionOld" class="box" style="display: none;">
+    <h2>old保管データ（削除・書き換え前の履歴：<span id="oldCount">0</span>件）</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>移動日時</th>
+            <th>理由</th>
+            <th>入力日</th>
+            <th>氏名</th>
+            <th>会社名</th>
+            <th>部署・役職</th>
+            <th>連絡先</th>
+            <th>住所 / 地域 / 業種</th>
+            <th>メモ</th>
+            <th>完全削除</th>
+          </tr>
+        </thead>
+        <tbody id="oldList"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY_ACTIVE = "meishi_active_v13";
+    const STORAGE_KEY_OLD = "meishi_old_v13";
+
+    const CSV_HEADERS = [
+      "id",
+      "favorite",
+      "inputDate",
+      "name",
+      "nameKana",
+      "company",
+      "companyKana",
+      "address",
+      "region",
+      "tel",
+      "email",
+      "department",
+      "position",
+      "industry",
+      "memo"
+    ];
+
+    const A_GYO_CHARS = new Set([
+      "あ", "い", "う", "え", "お",
+      "ぁ", "ぃ", "ぅ", "ぇ", "ぉ",
+      "ア", "イ", "ウ", "エ", "オ",
+      "ァ", "ィ", "ゥ", "ェ", "ォ"
+    ]);
+
+    const INDUSTRY_RULES = [
+      { industry: "建設・不動産", keywords: ["建設", "工務店", "土木", "建築", "不動産", "住宅"] },
+      { industry: "IT・情報通信", keywords: ["システム", "ソフト", "デジタル", "クラウド", "IT", "通信", "ネット"] },
+      { industry: "金融・保険", keywords: ["銀行", "信用金庫", "証券", "保険", "ファイナンス", "信託"] },
+      { industry: "製造・メーカー", keywords: ["工業", "製作所", "電機", "機械", "化学", "食品", "製造"] },
+      { industry: "医療・福祉", keywords: ["医療", "病院", "クリニック", "薬局", "介護", "福祉"] },
+      { industry: "流通・小売・商社", keywords: ["商事", "商店", "ストア", "マート", "販売", "卸"] },
+      { industry: "運輸・物流", keywords: ["運輸", "運送", "物流", "倉庫", "海運", "航空"] }
+    ];
+
+    const PREFECTURES = [
+      "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
+      "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
+      "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県",
+      "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県",
+      "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県",
+      "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県",
+      "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
+    ];
+
+    let activeCards = loadData(STORAGE_KEY_ACTIVE);
+    let oldCards = loadData(STORAGE_KEY_OLD);
+    let pendingAction = null;
+    let pendingFinalCallback = null;
+    let pendingCsvImport = null;
+    let industryManualOverride = false;
+
+    const sectionRegister = document.getElementById("sectionRegister");
+    const sectionSearch = document.getElementById("sectionSearch");
+    const sectionList = document.getElementById("sectionList");
+    const sectionOld = document.getElementById("sectionOld");
+    const editSection = document.getElementById("editSection");
+
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const importCsvBtn = document.getElementById("importCsvBtn");
+    const csvFileInput = document.getElementById("csvFileInput");
+
+    const photoOcrBtn = document.getElementById("photoOcrBtn");
+    const cardPhotoInput = document.getElementById("cardPhotoInput");
+    const ocrStatusText = document.getElementById("ocrStatusText");
+
+    const csvDupModal = document.getElementById("csvDupModal");
+    const csvDupSummaryText = document.getElementById("csvDupSummaryText");
+    const csvDupList = document.getElementById("csvDupList");
+    const csvDupCancelBtn = document.getElementById("csvDupCancelBtn");
+    const csvDupSkipBtn = document.getElementById("csvDupSkipBtn");
+    const csvDupOverwriteBtn = document.getElementById("csvDupOverwriteBtn");
+
+    const cardForm = document.getElementById("cardForm");
+    const confirmArea = document.getElementById("confirmArea");
+    const finalConfirmModal = document.getElementById("finalConfirmModal");
+    const finalConfirmTitle = document.getElementById("finalConfirmTitle");
+    const finalConfirmMessage = document.getElementById("finalConfirmMessage");
+    const finalConfirmSummary = document.getElementById("finalConfirmSummary");
+    const finalConfirmBtn = document.getElementById("finalConfirmBtn");
+    const finalCancelBtn = document.getElementById("finalCancelBtn");
+
+    const editForm = document.getElementById("editForm");
+    const activeListEl = document.getElementById("activeList");
+    const oldListEl = document.getElementById("oldList");
+    const submitBtn = document.getElementById("submitBtn");
+    const saveEditBtn = document.getElementById("saveEditBtn");
+
+    const departmentSelectEl = document.getElementById("departmentSelect");
+    const positionSelectEl = document.getElementById("positionSelect");
+    const industrySelectEl = document.getElementById("industrySelect");
+    const addressInputEl = document.getElementById("address");
+    const favoriteInputEl = document.getElementById("favorite");
+
+    const editDepartmentSelectEl = document.getElementById("editDepartmentSelect");
+    const editPositionSelectEl = document.getElementById("editPositionSelect");
+    const editIndustrySelectEl = document.getElementById("editIndustrySelect");
+
+    document.getElementById("inputDate").valueAsDate = new Date();
+
+    function setMode(mode) {
+      sectionRegister.style.display = mode === "register" ? "block" : "none";
+      sectionSearch.style.display = mode === "search" ? "block" : "none";
+      sectionList.style.display = (mode === "list" || mode === "search") ? "block" : "none";
+      sectionOld.style.display = mode === "old" ? "block" : "none";
+
+      if (mode !== "list" && mode !== "search") {
+        editSection.style.display = "none";
+      }
+
+      document.querySelectorAll(".menu-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+    }
+
+    document.querySelectorAll(".menu-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMode(btn.dataset.mode);
+      });
+    });
+
+    function loadData(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(activeCards));
+      localStorage.setItem(STORAGE_KEY_OLD, JSON.stringify(oldCards));
+    }
+
+    // 写真からOCR読込
+    photoOcrBtn.addEventListener("click", () => {
+      cardPhotoInput.value = "";
+      cardPhotoInput.click();
+    });
+
+    cardPhotoInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      if (typeof Tesseract === "undefined") {
+        alert("文字認識ライブラリを読み込めませんでした。通信環境をご確認ください。");
+        return;
+      }
+
+      photoOcrBtn.disabled = true;
+      ocrStatusText.textContent = "写真を解析中（数秒?十数秒かかります）...";
+
+      try {
+        const result = await Tesseract.recognize(file, "jpn+eng");
+        const rawText = (result?.data?.text || "").trim();
+
+        if (!rawText) {
+          ocrStatusText.textContent = "文字を検出できませんでした。明るい場所で撮り直してください。";
+          return;
+        }
+
+        applyOcrTextToForm(rawText);
+        ocrStatusText.textContent = "読み取り完了。入力内容を確認・修正してください。";
+      } catch {
+        ocrStatusText.textContent = "読み取り中にエラーが発生しました。";
+      } finally {
+        photoOcrBtn.disabled = false;
+      }
+    });
+
+    function applyOcrTextToForm(rawText) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map((line) => line.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+
+      const emailMatch = rawText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      if (emailMatch && !document.getElementById("email").value.trim()) {
+        document.getElementById("email").value = emailMatch[0];
+      }
+
+      const telMatch = rawText.match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/);
+      if (telMatch && !document.getElementById("tel").value.trim()) {
+        document.getElementById("tel").value = telMatch[0].replace(/\s+/g, "");
+      }
+
+      const addrLine = lines.find((line) => PREFECTURES.some((pref) => line.startsWith(pref)));
+      if (addrLine && !addressInputEl.value.trim()) {
+        addressInputEl.value = addrLine;
+        validateAddressField(addressInputEl, document.getElementById("addressError"));
+      }
+
+      const companyLine = lines.find((line) => /(株式会社|有限会社|合同会社|合資会社)/.test(line));
+      if (companyLine && !document.getElementById("company").value.trim()) {
+        document.getElementById("company").value = companyLine;
+        document.getElementById("company").dispatchEvent(new Event("input"));
+      }
+
+      const memoEl = document.getElementById("memo");
+      const ocrNote = `【OCR読取結果】\n${rawText}`;
+      memoEl.value = memoEl.value.trim() ? `${memoEl.value.trim()}\n\n${ocrNote}` : ocrNote;
+      updateCreateSubmitState();
+    }
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? "");
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replaceAll('"', '""')}"`;
+      }
+      return str;
+    }
+
+    exportCsvBtn.addEventListener("click", () => {
+      const lines = [
+        CSV_HEADERS.join(","),
+        ...activeCards.map((c) =>
+          CSV_HEADERS.map((key) => {
+            if (key === "favorite") return escapeCsvCell(c.favorite ? "1" : "0");
+            if (key === "region") return escapeCsvCell(c.region || detectRegion(c.address));
+            return escapeCsvCell(c[key] || "");
+          }).join(",")
+        )
+      ];
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `meishi_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function parseCsvText(csvText) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      const text = String(csvText || "").replace(/^\uFEFF/, "");
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+    }
+
+    function findMatchingCardIndex(candidate) {
+      return activeCards.findIndex(
+        (existing) =>
+          (existing.id && candidate.id && existing.id === candidate.id) ||
+          (normalizeSpace(existing.name) === normalizeSpace(candidate.name) &&
+            normalizeSpace(existing.company) === normalizeSpace(candidate.company) &&
+            normalizeSpace(existing.tel) === normalizeSpace(candidate.tel) &&
+            normalizeSpace(existing.email) === normalizeSpace(candidate.email))
+      );
+    }
+
+    function applyCsvImport(newItems, duplicatePairs, mode) {
+      let addedCount = 0;
+      let updatedCount = 0;
+      let skippedCount = duplicatePairs.length;
+
+      for (const item of newItems) {
+        activeCards.push(item);
+        addedCount++;
+      }
+
+      if (mode === "overwrite") {
+        skippedCount = 0;
+        for (const pair of duplicatePairs) {
+          const idx = activeCards.findIndex((c) => c.id === pair.existing.id);
+          if (idx !== -1) {
+            const oldCard = activeCards[idx];
+            moveToOld(oldCard, "CSV読込（上書き更新前）");
+            activeCards[idx] = {
+              ...pair.incoming,
+              id: oldCard.id
+            };
+            updatedCount++;
+          }
+        }
+      }
+
+      saveData();
+      renderAll();
+      setMode("list");
+
+      const summaryParts = [`新規追加：${addedCount}件`];
+      if (mode === "overwrite") {
+        summaryParts.push(`上書き更新：${updatedCount}件`);
+      } else {
+        summaryParts.push(`重複スキップ：${skippedCount}件`);
+      }
+      alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
+    }
+
+    function openCsvDupModal(newItems, duplicatePairs) {
+      pendingCsvImport = { newItems, duplicatePairs };
+      csvDupSummaryText.textContent =
+        `新規データ ${newItems.length}件、既存と重複するデータ ${duplicatePairs.length}件が見つかりました。重複データの扱いを指定してください。`;
+
+      csvDupList.innerHTML = duplicatePairs
+        .map((p) => {
+          const name = p.incoming.name || "(氏名なし)";
+          const company = p.incoming.company || "(会社名なし)";
+          return `<li><strong>${escapeHtml(name)}</strong> ／ ${escapeHtml(company)}</li>`;
+        })
+        .join("");
+
+      csvDupModal.classList.add("open");
+      csvDupSkipBtn.focus();
+    }
+
+    function closeCsvDupModal() {
+      csvDupModal.classList.remove("open");
+      pendingCsvImport = null;
+    }
+
+    csvDupCancelBtn.addEventListener("click", closeCsvDupModal);
+
+    csvDupModal.addEventListener("click", (e) => {
+      if (e.target === csvDupModal) {
+        closeCsvDupModal();
+      }
+    });
+
+    csvDupSkipBtn.addEventListener("click", () => {
+      if (!pendingCsvImport) return;
+      const { newItems, duplicatePairs } = pendingCsvImport;
+      closeCsvDupModal();
+      applyCsvImport(newItems, duplicatePairs, "skip");
+    });
+
+    csvDupOverwriteBtn.addEventListener("click", () => {
+      if (!pendingCsvImport) return;
+      const { newItems, duplicatePairs } = pendingCsvImport;
+      closeCsvDupModal();
+      applyCsvImport(newItems, duplicatePairs, "overwrite");
+    });
+
+    importCsvBtn.addEventListener("click", () => {
+      csvFileInput.value = "";
+      csvFileInput.click();
+    });
+
+    csvFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsedRows = parseCsvText(reader.result);
+          if (parsedRows.length < 2) {
+            alert("読み込める名刺データが見つかりませんでした。");
+            return;
+          }
+
+          const headerRow = parsedRows[0].map((h) => h.trim());
+          const hasHeader = headerRow.includes("name") || headerRow.includes("company");
+          const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
+
+          const newItems = [];
+          const duplicatePairs = [];
+
+          for (const cols of dataRows) {
+            const recordObj = {};
+            if (hasHeader) {
+              headerRow.forEach((h, idx) => {
+                recordObj[h] = (cols[idx] ?? "").trim();
+              });
+            } else {
+              CSV_HEADERS.forEach((h, idx) => {
+                recordObj[h] = (cols[idx] ?? "").trim();
+              });
+            }
+
+            const name = recordObj.name || "";
+            const company = recordObj.company || "";
+            if (!name && !company) continue;
+
+            const address = recordObj.address || "";
+            const candidate = {
+              id: recordObj.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+              name,
+              nameKana: recordObj.nameKana || "",
+              company,
+              companyKana: recordObj.companyKana || "",
+              address,
+              region: recordObj.region || detectRegion(address),
+              tel: recordObj.tel || "",
+              email: recordObj.email || "",
+              department: recordObj.department || "",
+              position: recordObj.position || "",
+              industry: recordObj.industry || "",
+              inputDate: recordObj.inputDate || new Date().toISOString().slice(0, 10),
+              favorite: recordObj.favorite === "1" || recordObj.favorite === "true",
+              memo: recordObj.memo || ""
+            };
+
+            const matchIdx = findMatchingCardIndex(candidate);
+            if (matchIdx !== -1) {
+              duplicatePairs.push({ existing: activeCards[matchIdx], incoming: candidate });
+            } else {
+              newItems.push(candidate);
+            }
+          }
+
+          if (newItems.length === 0 && duplicatePairs.length === 0) {
+            alert("読み込める名刺データが見つかりませんでした。");
+            return;
+          }
+
+          if (duplicatePairs.length > 0) {
+            openCsvDupModal(newItems, duplicatePairs);
+          } else {
+            applyCsvImport(newItems, [], "skip");
+          }
+        } catch {
+          alert("CSVファイルの読み込みに失敗しました。形式をご確認ください。");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+
+    function normalizeSpace(str) {
+      return String(str || "").replace(/[\s\u3000]+/g, "");
+    }
+
+    function kataToHira(str) {
+      return String(str || "").replace(/[\u30A1-\u30F6]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    }
+
+    function normalizeForSearch(str) {
+      return kataToHira(normalizeSpace(str)).toLowerCase();
+    }
+
+    function isValidKatakana(str) {
+      if (!str) return true;
+      return /^[ァ-ヶー・\s\u3000]+$/.test(str);
+    }
+
+    function getPrefectureFromStart(address) {
+      const addr = (address || "").trim();
+      if (!addr) return "";
+      return PREFECTURES.find((p) => addr.startsWith(p)) || null;
+    }
+
+    function validateAddressField(inputEl, errorEl) {
+      const val = inputEl.value.trim();
+      if (!val) {
+        inputEl.classList.remove("input-error");
+        errorEl.textContent = "";
+        return true;
+      }
+      const matchedPref = getPrefectureFromStart(val);
+      if (!matchedPref) {
+        inputEl.classList.add("input-error");
+        errorEl.textContent = "住所は必ず都道府県から入力してください（例：愛知県豊明市...）。";
+        return false;
+      }
+      inputEl.classList.remove("input-error");
+      errorEl.textContent = "";
+      return true;
+    }
+
+    function validateKanaField(inputEl, errorEl) {
+      const val = inputEl.value;
+      if (!isValidKatakana(val)) {
+        inputEl.classList.add("input-error");
+        errorEl.textContent = "カタカナで入力してください。";
+        return false;
+      }
+      inputEl.classList.remove("input-error");
+      errorEl.textContent = "";
+      return true;
+    }
+
+    function updateCreateSubmitState() {
+      const ok1 = validateKanaField(
+        document.getElementById("nameKana"),
+        document.getElementById("nameKanaError")
+      );
+      const ok2 = validateKanaField(
+        document.getElementById("companyKana"),
+        document.getElementById("companyKanaError")
+      );
+      const ok3 = validateAddressField(
+        addressInputEl,
+        document.getElementById("addressError")
+      );
+      submitBtn.disabled = !(ok1 && ok2 && ok3);
+    }
+
+    function updateEditSubmitState() {
+      const ok1 = validateKanaField(
+        document.getElementById("editNameKana"),
+        document.getElementById("editNameKanaError")
+      );
+      const ok2 = validateKanaField(
+        document.getElementById("editCompanyKana"),
+        document.getElementById("editCompanyKanaError")
+      );
+      const ok3 = validateAddressField(
+        document.getElementById("editAddress"),
+        document.getElementById("editAddressError")
+      );
+      saveEditBtn.disabled = !(ok1 && ok2 && ok3);
+    }
+
+    ["nameKana", "companyKana", "address"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateCreateSubmitState);
+    });
+    ["editNameKana", "editCompanyKana", "editAddress"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateEditSubmitState);
+    });
+
+    function setSelectValue(selectEl, value) {
+      const val = (value || "").trim();
+      const options = Array.from(selectEl.options).map((o) => o.value);
+      selectEl.value = options.includes(val) ? val : "";
+    }
+
+    function detectRegion(address) {
+      const addr = (address || "").trim();
+      if (!addr) return "不明";
+      const pref = PREFECTURES.find((p) => addr.startsWith(p));
+      return pref || "不明";
+    }
+
+    function detectIndustry(company) {
+      const name = normalizeSpace(company);
+      if (!name) return "";
+
+      for (const rule of INDUSTRY_RULES) {
+        if (rule.keywords.some((kw) => name.includes(kw))) {
+          return rule.industry;
+        }
+      }
+      return "";
+    }
+
+    function findExistingByCompany(company) {
+      const target = normalizeSpace(company);
+      if (!target) return [];
+      return activeCards.filter((c) => normalizeSpace(c.company) === target);
+    }
+
+    const companyInputEl = document.getElementById("company");
+    companyInputEl.addEventListener("input", () => {
+      const matched = findExistingByCompany(companyInputEl.value);
+
+      if (matched.length > 0) {
+        const cardWithAddress = matched.find((c) => (c.address || "").trim() !== "");
+        if (cardWithAddress) {
+          addressInputEl.value = cardWithAddress.address.trim();
+          validateAddressField(addressInputEl, document.getElementById("addressError"));
+        }
+
+        const cardWithIndustry = matched.find((c) => (c.industry || "").trim() !== "");
+        if (cardWithIndustry && !industryManualOverride) {
+          setSelectValue(industrySelectEl, cardWithIndustry.industry);
+        }
+      } else if (!industryManualOverride) {
+        setSelectValue(industrySelectEl, detectIndustry(companyInputEl.value));
+      }
+    });
+
+    industrySelectEl.addEventListener("change", () => {
+      industryManualOverride = true;
+    });
+
+    function getFormCard() {
+      const name = document.getElementById("name").value.trim();
+      const nameKana = document.getElementById("nameKana").value.trim();
+      const company = document.getElementById("company").value.trim();
+      const companyKana = document.getElementById("companyKana").value.trim();
+      const address = addressInputEl.value.trim();
+      const tel = document.getElementById("tel").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const department = departmentSelectEl.value.trim();
+      const position = positionSelectEl.value.trim();
+      const industry = industrySelectEl.value.trim();
+      const inputDate = document.getElementById("inputDate").value || new Date().toISOString().slice(0, 10);
+      const favorite = Boolean(favoriteInputEl.checked);
+      const memo = document.getElementById("memo").value.trim();
+
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        name,
+        nameKana,
+        company,
+        companyKana,
+        address,
+        region: detectRegion(address),
+        tel,
+        email,
+        department,
+        position,
+        industry,
+        inputDate,
+        favorite,
+        memo
+      };
+    }
+
+    const COMPARE_FIELDS = [
+      ["name", "氏名"],
+      ["nameKana", "氏名ふりがな"],
+      ["company", "会社名"],
+      ["companyKana", "会社名ふりがな"],
+      ["address", "住所"],
+      ["tel", "電話番号"],
+      ["email", "メールアドレス"],
+      ["department", "部署"],
+      ["position", "役職"],
+      ["industry", "業種"],
+      ["inputDate", "入力日"],
+      ["memo", "メモ"]
+    ];
+
+    function isExactSame(a, b) {
+      return (
+        COMPARE_FIELDS.every(([key]) => normalizeSpace(a[key]) === normalizeSpace(b[key])) &&
+        Boolean(a.favorite) === Boolean(b.favorite)
+      );
+    }
+
+    function isSamePersonSameCompanyPartial(a, b) {
+      const samePerson = a.name && b.name && normalizeSpace(a.name) === normalizeSpace(b.name);
+      const sameCompany = a.company && b.company && normalizeSpace(a.company) === normalizeSpace(b.company);
+      if (samePerson && sameCompany) return true;
+
+      const sameEmail = a.email && b.email && a.email.trim().toLowerCase() === b.email.trim().toLowerCase();
+      const sameTel = a.tel && b.tel && a.tel.replace(/\D/g, "") === b.tel.replace(/\D/g, "");
+      return samePerson && (sameEmail || sameTel);
+    }
+
+    function findSameNameDifferentCompany(candidate) {
+      const candName = normalizeSpace(candidate.name);
+      const candCompany = normalizeSpace(candidate.company);
+      if (!candName) return [];
+
+      return activeCards.filter(
+        (c) =>
+          normalizeSpace(c.name) === candName &&
+          normalizeSpace(c.company) !== candCompany
+      );
+    }
+
+    function getDiffs(existing, incoming) {
+      const diffs = [];
+      for (const [key, label] of COMPARE_FIELDS) {
+        const oldVal = existing[key] || "";
+        const newVal = incoming[key] || "";
+        if (oldVal !== newVal) {
+          diffs.push({ label, oldVal: oldVal || "(なし)", newVal: newVal || "(なし)" });
+        }
+      }
+      if (Boolean(existing.favorite) !== Boolean(incoming.favorite)) {
+        diffs.push({
+          label: "お気に入り",
+          oldVal: existing.favorite ? "登録あり" : "未登録",
+          newVal: incoming.favorite ? "登録あり" : "未登録"
+        });
+      }
+      return diffs;
+    }
+
+    function moveToOld(card, reason) {
+      oldCards.unshift({
+        ...card,
+        oldId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        archivedAt: new Date().toLocaleString("ja-JP"),
+        archiveReason: reason
+      });
+    }
+
+    function showConfirmBox(html, onBind) {
+      confirmArea.innerHTML = html;
+      confirmArea.style.display = "block";
+      if (onBind) onBind();
+    }
+
+    function hideConfirmBox() {
+      confirmArea.style.display = "none";
+      confirmArea.innerHTML = "";
+      pendingAction = null;
+    }
+
+    function openCardConfirmModal(card, options, onConfirmed) {
+      const title = options?.title || "登録内容の最終確認";
+      const message = options?.message || "この内容で名刺データを登録しますか？";
+      const confirmLabel = options?.confirmLabel || "登録する";
+      const confirmClass = options?.confirmClass || "primary";
+
+      finalConfirmTitle.textContent = title;
+      finalConfirmMessage.textContent = message;
+      finalConfirmBtn.textContent = confirmLabel;
+      finalConfirmBtn.className = confirmClass;
+
+      const rows = [
+        ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
+        ["氏名", card.name || "(なし)"],
+        ["氏名ふりがな", card.nameKana || "(なし)"],
+        ["会社名", card.company || "(なし)"],
+        ["会社名ふりがな", card.companyKana || "(なし)"],
+        ["住所", card.address || "(なし)"],
+        ["電話番号", card.tel || "(なし)"],
+        ["メールアドレス", card.email || "(なし)"],
+        ["部署", card.department || "(選択なし)"],
+        ["役職", card.position || "(選択なし)"],
+        ["業種", card.industry || "(選択なし)"],
+        ["入力日", card.inputDate || "(なし)"],
+        ["メモ", card.memo || "(なし)"]
+      ];
+
+      finalConfirmSummary.innerHTML = rows
+        .map(
+          ([label, val]) =>
+            `<li><span class="confirm-label">${escapeHtml(label)}</span><span class="confirm-val">${escapeHtml(val)}</span></li>`
+        )
+        .join("");
+
+      pendingFinalCallback = onConfirmed;
+      finalConfirmModal.classList.add("open");
+      finalConfirmBtn.focus();
+    }
+
+    function openFinalConfirmModal(card, onConfirmed) {
+      openCardConfirmModal(
+        card,
+        {
+          title: "登録内容の最終確認",
+          message: "この内容で名刺データを登録しますか？",
+          confirmLabel: "登録する",
+          confirmClass: "primary"
+        },
+        onConfirmed
+      );
+    }
+
+    function closeFinalConfirmModal() {
+      finalConfirmModal.classList.remove("open");
+      pendingFinalCallback = null;
+    }
+
+    finalConfirmBtn.addEventListener("click", () => {
+      const cb = pendingFinalCallback;
+      closeFinalConfirmModal();
+      if (typeof cb === "function") {
+        cb();
+      }
+    });
+
+    finalCancelBtn.addEventListener("click", closeFinalConfirmModal);
+
+    finalConfirmModal.addEventListener("click", (e) => {
+      if (e.target === finalConfirmModal) {
+        closeFinalConfirmModal();
+      }
+    });
+
+    cardForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      updateCreateSubmitState();
+      if (submitBtn.disabled) return;
+
+      hideConfirmBox();
+      const candidate = getFormCard();
+
+      const exactMatch = activeCards.find((item) => isExactSame(item, candidate));
+      if (exactMatch) {
+        alert("入力情報が全く同じ名刺が既に登録されています。");
+        return;
+      }
+
+      const partialMatchIndex = activeCards.findIndex((item) => isSamePersonSameCompanyPartial(item, candidate));
+      if (partialMatchIndex !== -1) {
+        const existing = activeCards[partialMatchIndex];
+        const diffs = getDiffs(existing, candidate);
+        pendingAction = { candidate, existingIndex: partialMatchIndex };
+
+        const diffHtml = diffs
+          .map((d) => `<li><strong>${escapeHtml(d.label)}：</strong>「${escapeHtml(d.oldVal)}」 → 「${escapeHtml(d.newVal)}」</li>`)
+          .join("");
+
+        showConfirmBox(
+          `
+          <strong>同氏名・同会社名で一部情報が異なる既存データがあります。どうしますか？</strong>
+          <ul style="margin: 6px 0;">${diffHtml || "<li>（スペース差などの軽微な違いがあります）</li>"}</ul>
+          <div class="actions" style="margin-top: 8px;">
+            <button type="button" id="confirmOverwriteBtn" class="primary">上書き更新する（元データはoldへ保管）</button>
+            <button type="button" id="confirmAddNewBtn">別件として新規登録する</button>
+            <button type="button" id="cancelConfirmBtn" class="secondary">キャンセル</button>
+          </div>
+          `,
+          () => {
+            document.getElementById("confirmOverwriteBtn").addEventListener("click", () => {
+              if (!pendingAction) return;
+              const actionCopy = { ...pendingAction };
+              openFinalConfirmModal(actionCopy.candidate, () => {
+                const oldItem = activeCards[actionCopy.existingIndex];
+                moveToOld(oldItem, "書き換え（上書き更新前）");
+                activeCards[actionCopy.existingIndex] = actionCopy.candidate;
+                finalizeSave();
+              });
+            });
+
+            document.getElementById("confirmAddNewBtn").addEventListener("click", () => {
+              if (!pendingAction) return;
+              const actionCopy = { ...pendingAction };
+              openFinalConfirmModal(actionCopy.candidate, () => {
+                activeCards.unshift(actionCopy.candidate);
+                finalizeSave();
+              });
+            });
+
+            document.getElementById("cancelConfirmBtn").addEventListener("click", hideConfirmBox);
+          }
+        );
+        return;
+      }
+
+      const sameNameOtherCompany = findSameNameDifferentCompany(candidate);
+      if (sameNameOtherCompany.length > 0) {
+        const companies = sameNameOtherCompany.map((c) => c.company || "(会社名なし)").join("、");
+        pendingAction = { candidate };
+        showConfirmBox(
+          `
+          <strong>同じ氏名が別会社名で登録されています。登録しますか？</strong>
+          <ul style="margin: 6px 0;">
+            <li><strong>氏名「${escapeHtml(candidate.name)}」</strong>（登録済み会社：${escapeHtml(companies)}）</li>
+          </ul>
+          <div class="actions" style="margin-top: 8px;">
+            <button type="button" id="proceedSameNameBtn" class="primary">警告を確認して最終確認へ</button>
+            <button type="button" id="cancelSameNameBtn" class="secondary">キャンセル</button>
+          </div>
+          `,
+          () => {
+            document.getElementById("proceedSameNameBtn").addEventListener("click", () => {
+              if (!pendingAction) return;
+              const actionCopy = { ...pendingAction };
+              openFinalConfirmModal(actionCopy.candidate, () => {
+                activeCards.unshift(actionCopy.candidate);
+                finalizeSave();
+              });
+            });
+            document.getElementById("cancelSameNameBtn").addEventListener("click", hideConfirmBox);
+          }
+        );
+        return;
+      }
+
+      openFinalConfirmModal(candidate, () => {
+        activeCards.unshift(candidate);
+        finalizeSave();
+      });
+    });
+
+    function finalizeSave() {
+      saveData();
+      renderAll();
+      hideConfirmBox();
+      resetForm();
+    }
+
+    function resetForm() {
+      cardForm.reset();
+      industryManualOverride = false;
+      departmentSelectEl.value = "";
+      positionSelectEl.value = "";
+      industrySelectEl.value = "";
+      favoriteInputEl.checked = false;
+      ocrStatusText.textContent = "";
+      document.getElementById("inputDate").valueAsDate = new Date();
+      updateCreateSubmitState();
+    }
+
+    document.getElementById("clearFormBtn").addEventListener("click", () => {
+      hideConfirmBox();
+      resetForm();
+    });
+
+    window.startEditCard = function (id) {
+      const target = activeCards.find((c) => c.id === id);
+      if (!target) return;
+
+      document.getElementById("editId").value = target.id;
+      document.getElementById("editName").value = target.name || "";
+      document.getElementById("editNameKana").value = target.nameKana || "";
+      document.getElementById("editCompany").value = target.company || "";
+      document.getElementById("editCompanyKana").value = target.companyKana || "";
+      document.getElementById("editAddress").value = target.address || "";
+      document.getElementById("editTel").value = target.tel || "";
+      document.getElementById("editEmail").value = target.email || "";
+      setSelectValue(editDepartmentSelectEl, target.department || "");
+      setSelectValue(editPositionSelectEl, target.position || "");
+      setSelectValue(editIndustrySelectEl, target.industry || "");
+      document.getElementById("editInputDate").value = target.inputDate || "";
+      document.getElementById("editMemo").value = target.memo || "";
+
+      updateEditSubmitState();
+      editSection.style.display = "block";
+      editSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    editForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      updateEditSubmitState();
+      if (saveEditBtn.disabled) return;
+
+      const id = document.getElementById("editId").value;
+      const idx = activeCards.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+
+      const oldCard = activeCards[idx];
+      const updatedAddress = document.getElementById("editAddress").value.trim();
+
+      const updatedCard = {
+        id,
+        name: document.getElementById("editName").value.trim(),
+        nameKana: document.getElementById("editNameKana").value.trim(),
+        company: document.getElementById("editCompany").value.trim(),
+        companyKana: document.getElementById("editCompanyKana").value.trim(),
+        address: updatedAddress,
+        region: updatedAddress ? detectRegion(updatedAddress) : (oldCard.region || "不明"),
+        tel: document.getElementById("editTel").value.trim(),
+        email: document.getElementById("editEmail").value.trim(),
+        department: editDepartmentSelectEl.value.trim(),
+        position: editPositionSelectEl.value.trim(),
+        industry: editIndustrySelectEl.value.trim(),
+        inputDate: document.getElementById("editInputDate").value || oldCard.inputDate,
+        favorite: Boolean(oldCard.favorite),
+        memo: document.getElementById("editMemo").value.trim()
+      };
+
+      moveToOld(oldCard, "編集（更新前データ）");
+      activeCards[idx] = updatedCard;
+      saveData();
+      renderAll();
+      editSection.style.display = "none";
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      editSection.style.display = "none";
+    });
+
+    window.toggleFavorite = function (id) {
+      const target = activeCards.find((c) => c.id === id);
+      if (!target) return;
+      target.favorite = !Boolean(target.favorite);
+      saveData();
+      renderActiveList();
+    };
+
+    function matchTextOrAGyo(queryRaw, ...candidates) {
+      const qNoSpace = normalizeSpace(queryRaw);
+      if (!qNoSpace) return true;
+
+      const texts = candidates.filter(Boolean);
+      if (qNoSpace === "あ" || qNoSpace === "ア") {
+        return texts.some((t) => {
+          const firstChar = normalizeSpace(t).charAt(0);
+          return A_GYO_CHARS.has(firstChar);
+        });
+      }
+
+      const normQuery = normalizeForSearch(qNoSpace);
+      return texts.some((t) => normalizeForSearch(t).includes(normQuery));
+    }
+
+    function getFilteredCards() {
+      const qName = document.getElementById("searchName").value;
+      const qCompany = document.getElementById("searchCompany").value;
+      const qPosition = document.getElementById("searchPosition").value;
+      const qIndustry = document.getElementById("searchIndustry").value;
+      const qRegion = document.getElementById("searchRegion").value;
+      const dateFrom = document.getElementById("searchDateFrom").value;
+      const dateTo = document.getElementById("searchDateTo").value;
+
+      return activeCards.filter((card) => {
+        if (!matchTextOrAGyo(qName, card.nameKana, card.name)) return false;
+        if (!matchTextOrAGyo(qCompany, card.companyKana, card.company)) return false;
+        if (qPosition && card.position !== qPosition) return false;
+        if (qIndustry && card.industry !== qIndustry) return false;
+        if (qRegion && card.region !== qRegion) return false;
+
+        if (dateFrom && card.inputDate < dateFrom) return false;
+        if (dateTo && card.inputDate > dateTo) return false;
+
+        return true;
+      });
+    }
+
+    [
+      "searchName", "searchCompany", "searchPosition",
+      "searchIndustry", "searchRegion", "searchDateFrom", "searchDateTo"
+    ].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderActiveList);
+      document.getElementById(id).addEventListener("change", renderActiveList);
+    });
+
+    document.getElementById("resetSearchBtn").addEventListener("click", () => {
+      ["searchName", "searchCompany", "searchPosition", "searchIndustry", "searchRegion", "searchDateFrom", "searchDateTo"]
+        .forEach((id) => {
+          document.getElementById(id).value = "";
+        });
+      renderActiveList();
+    });
+
+    window.deleteCard = function (id) {
+      const target = activeCards.find((c) => c.id === id);
+      if (!target) return;
+
+      openCardConfirmModal(
+        target,
+        {
+          title: "oldへ移動の確認",
+          message: "この名刺データをoldへ移動しますか？",
+          confirmLabel: "oldへ移動する",
+          confirmClass: "danger"
+        },
+        () => {
+          const idx = activeCards.findIndex((c) => c.id === id);
+          if (idx === -1) return;
+          const [removed] = activeCards.splice(idx, 1);
+          moveToOld(removed, "削除");
+          saveData();
+          renderAll();
+        }
+      );
+    };
+
+    window.permanentlyDeleteOldCard = function (oldId, indexFallback) {
+      let idx = oldCards.findIndex((c) => c.oldId && c.oldId === oldId);
+      if (idx === -1 && typeof indexFallback === "number") {
+        idx = indexFallback;
+      }
+      if (idx < 0 || idx >= oldCards.length) return;
+
+      const target = oldCards[idx];
+      const label = `${target.name || "(氏名なし)"} / ${target.company || "(会社名なし)"}`;
+      if (!confirm(`このoldデータを完全に削除しますか？\n（${label}）\n※ 元に戻すことはできません。`)) {
+        return;
+      }
+
+      oldCards.splice(idx, 1);
+      saveData();
+      renderOldList();
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function renderActiveList() {
+      const filtered = getFilteredCards();
+      document.getElementById("activeCount").textContent = String(filtered.length);
+
+      if (filtered.length === 0) {
+        activeListEl.innerHTML = `<tr><td colspan="10">該当する名刺データはありません。</td></tr>`;
+        return;
+      }
+
+      activeListEl.innerHTML = filtered
+        .map(
+          (c) => {
+            const isFav = Boolean(c.favorite);
+            return `
+          <tr>
+            <td>
+              <button
+                type="button"
+                class="star-btn ${isFav ? "is-fav" : ""}"
+                onclick="toggleFavorite('${escapeHtml(c.id)}')"
+                title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
+                aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
+              >${isFav ? "★" : "☆"}</button>
+            </td>
+            <td>${escapeHtml(c.inputDate)}</td>
+            <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
+            <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
+            <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
+            <td>TEL: ${escapeHtml(c.tel)}<br>MAIL: ${escapeHtml(c.email)}</td>
+            <td>${escapeHtml(c.address)}<br><span style="color:#0b57d0;">地域: ${escapeHtml(c.region)}</span></td>
+            <td>${escapeHtml(c.industry)}</td>
+            <td>${escapeHtml(c.memo)}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="secondary" onclick="startEditCard('${escapeHtml(c.id)}')">編集</button>
+                <button type="button" class="danger" onclick="deleteCard('${escapeHtml(c.id)}')">oldへ移動</button>
+              </div>
+            </td>
+          </tr>
+        `;
+          }
+        )
+        .join("");
+    }
+
+    function renderOldList() {
+      document.getElementById("oldCount").textContent = String(oldCards.length);
+
+      if (oldCards.length === 0) {
+        oldListEl.innerHTML = `<tr><td colspan="10">old保管データはありません。</td></tr>`;
+        return;
+      }
+
+      oldListEl.innerHTML = oldCards
+        .map(
+          (c, idx) => `
+          <tr>
+            <td>${escapeHtml(c.archivedAt)}</td>
+            <td>${escapeHtml(c.archiveReason)}</td>
+            <td>${escapeHtml(c.inputDate)}</td>
+            <td>${escapeHtml(c.name)}</td>
+            <td>${escapeHtml(c.company)}</td>
+            <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
+            <td>TEL: ${escapeHtml(c.tel)} / MAIL: ${escapeHtml(c.email)}</td>
+            <td>${escapeHtml(c.address)}（地域: ${escapeHtml(c.region)} / 業種: ${escapeHtml(c.industry)}）</td>
+            <td>${escapeHtml(c.memo)}</td>
+            <td>
+              <button
+                type="button"
+                class="trash-btn"
+                onclick="permanentlyDeleteOldCard('${escapeHtml(c.oldId || "")}', ${idx})"
+                title="完全削除（元に戻せません）"
+                aria-label="完全削除"
+              >??</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderAll() {
+      renderActiveList();
+      renderOldList();
+    }
+
+    updateCreateSubmitState();
+    renderAll();
+  </script>
+</body>
+</html>
