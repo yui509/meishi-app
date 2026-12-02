@@ -22,6 +22,22 @@
       color: #1e293b;
       padding-left: 12px;
       border-left: 4px solid #475569;
+      transition: all 0.2s ease;
+    }
+    body.home-screen h1 {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 8px 18px 8px 14px;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #0f172a;
+      background: linear-gradient(135deg, #fff7ed 0%, #fef9c3 55%, #e0f2fe 100%);
+      border: 2px solid #0284c7;
+      border-left: 7px solid #f97316;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #bae6fd, 0 8px 16px rgba(2, 132, 199, 0.14);
+      transform: rotate(-1deg);
     }
     h2 {
       margin-top: 0;
@@ -162,14 +178,19 @@
       margin-left: auto;
       padding-left: 28px;
     }
+    .menu-section-divider {
+      border: 0;
+      border-top: 1px solid #cbd5e1;
+      margin: 14px -16px 12px -16px;
+    }
     .menu-buttons {
       display: flex;
       flex-direction: column;
       gap: 6px;
       max-width: 220px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid #dce2ea;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
     }
     .menu-btn {
       text-align: center;
@@ -301,9 +322,13 @@
       border-color: #1f6feb;
     }
     button.danger {
-      background: #c92a2a;
-      color: #fff;
-      border-color: #c92a2a;
+      background: #fff;
+      color: #111;
+      border: 2px solid #c92a2a;
+    }
+    button.danger:hover {
+      background: #fff5f5;
+      border-color: #a61e1e;
     }
     button.secondary {
       background: #e9ecef;
@@ -464,6 +489,12 @@
     .dup-preview-list li {
       margin-bottom: 4px;
     }
+    .detail-modal-backdrop {
+      z-index: 1100;
+    }
+    .detail-modal-window {
+      max-width: 640px;
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -544,6 +575,7 @@
       </div>
       <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし</div>
       <p id="folderHintText" class="folder-hint-text"></p>
+      <hr class="menu-section-divider" />
       <div class="menu-buttons">
         <button type="button" class="menu-btn" data-mode="register">登録</button>
         <button type="button" class="menu-btn" data-mode="search">検索</button>
@@ -868,13 +900,9 @@
           <thead>
             <tr>
               <th>お気に入り</th>
-              <th>入力日</th>
               <th>氏名（カタカナ）</th>
               <th>会社名（カタカナ）</th>
               <th>部署・役職</th>
-              <th>連絡先</th>
-              <th>住所 / 地域</th>
-              <th>業種</th>
               <th>メモ</th>
               <th>操作</th>
             </tr>
@@ -948,9 +976,19 @@
     </div>
   </div>
 
+  <div id="cardDetailModal" class="modal-backdrop detail-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cardDetailTitle">
+    <div class="modal-window detail-modal-window">
+      <h3 id="cardDetailTitle">名刺データ詳細</h3>
+      <ul id="cardDetailSummary" class="confirm-list"></ul>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="cardDetailCloseBtn" class="primary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 16:50";
+    const APP_UPDATED_AT = "2026/12/02 17:00";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1114,9 +1152,10 @@
     }
 
     function applyAppModeUI() {
-      document.body.classList.remove("mode-personal", "mode-master", "mode-view");
+      document.body.classList.remove("mode-personal", "mode-master", "mode-view", "home-screen");
 
       if (!currentAppMode) {
+        document.body.classList.add("home-screen");
         modeSelectScreen.style.display = "block";
         appWorkspace.style.display = "none";
         return;
@@ -2760,12 +2799,60 @@
       return escapeHtml(jsEscaped);
     }
 
+    const cardDetailModal = document.getElementById("cardDetailModal");
+    const cardDetailSummary = document.getElementById("cardDetailSummary");
+    const cardDetailCloseBtn = document.getElementById("cardDetailCloseBtn");
+
+    function closeCardDetailModal() {
+      cardDetailModal.classList.remove("open");
+    }
+
+    cardDetailCloseBtn.addEventListener("click", closeCardDetailModal);
+    cardDetailModal.addEventListener("click", (e) => {
+      if (e.target === cardDetailModal) {
+        closeCardDetailModal();
+      }
+    });
+
+    window.openCardDetailModal = function (id) {
+      const card = activeCards.find((c) => c.id === id);
+      if (!card) return;
+
+      const regionVal = card.region || detectRegion(card.address);
+      const rows = [
+        ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
+        ["入力日", card.inputDate || "(なし)"],
+        ["氏名", card.name || "(なし)"],
+        ["氏名ふりがな", card.nameKana || "(なし)"],
+        ["会社名", card.company || "(なし)"],
+        ["会社名ふりがな", card.companyKana || "(なし)"],
+        ["部署", card.department || "(選択なし)"],
+        ["役職", card.position || "(選択なし)"],
+        ["業種", card.industry || "(選択なし)"],
+        ["電話番号", card.tel || "(なし)"],
+        ["メールアドレス", card.email || "(なし)"],
+        ["住所", card.address || "(なし)"],
+        ["地域", regionVal || "(なし)"],
+        ["メモ", card.memo || "(なし)"]
+      ];
+
+      cardDetailSummary.innerHTML = rows
+        .map(
+          ([label, val]) =>
+            `<li><span class="confirm-label">${escapeHtml(label)}</span><span class="confirm-val">${escapeHtml(val)}</span></li>`
+        )
+        .join("");
+
+      cardDetailModal.classList.add("open");
+      cardDetailCloseBtn.focus();
+    };
+
     function renderActiveList() {
       const filtered = getFilteredCards();
       document.getElementById("activeCount").textContent = String(filtered.length);
 
       if (filtered.length === 0) {
-        activeListEl.innerHTML = `<tr><td colspan="10">該当する名刺データはありません。</td></tr>`;
+        activeListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
         return;
       }
 
@@ -2786,7 +2873,9 @@
                   aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
                 >${isFav ? "★" : "☆"}</button>`;
 
-            const actionButtons = [];
+            const actionButtons = [
+              `<button type="button" class="secondary" onclick="openCardDetailModal('${escapeInlineJsString(c.id)}')">詳細</button>`
+            ];
             if (!isViewMode) {
               actionButtons.push(
                 `<button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>`
@@ -2797,20 +2886,14 @@
                 `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
               );
             }
-            const actionCellHtml = actionButtons.length > 0
-              ? `<div class="row-actions">${actionButtons.join("")}</div>`
-              : `<span class="note">閲覧のみ</span>`;
+            const actionCellHtml = `<div class="row-actions">${actionButtons.join("")}</div>`;
 
             return `
           <tr>
             <td>${favControlHtml}</td>
-            <td>${escapeHtml(c.inputDate)}</td>
             <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
             <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
             <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
-            <td>TEL: ${escapeHtml(c.tel)}<br>MAIL: ${escapeHtml(c.email)}</td>
-            <td>${escapeHtml(c.address)}<br><span style="color:#0b57d0;">地域: ${escapeHtml(c.region)}</span></td>
-            <td>${escapeHtml(c.industry)}</td>
             <td>${escapeHtml(c.memo)}</td>
             <td>${actionCellHtml}</td>
           </tr>
