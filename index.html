@@ -344,7 +344,7 @@
       </div>
       <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
     </div>
-    <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力（old含む）」で保存し、必要なときに「CSV読込」で現役・oldデータを復元できます。</p>
+    <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力（old含む）」で保存し、必要なときに「CSV読込」で一覧とoldデータを復元できます。</p>
   </section>
 
   <div id="csvCrossWarningBox" class="warn-box" style="display: none;"></div>
@@ -488,7 +488,8 @@
     <div class="modal-window">
       <h3 id="overwriteExportTitle">書き換え読込の確認</h3>
       <p style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;">
-        画面上のデータは全て書き換えられます。現在のデータをCSV出力しますか？
+        画面上のデータは全て書き換えられます。現在のデータをCSV出力しますか？<br>
+        <span class="note">※ 選択後、読み込むCSVを選択する画面が開きます。</span>
       </p>
       <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
         <button type="button" id="overwriteExportCancelBtn" class="secondary">キャンセル</button>
@@ -1111,8 +1112,8 @@
         .map((w) => {
           const name = w.card.name || "(氏名なし)";
           const company = w.card.company || "(会社名なし)";
-          const incomingLabel = w.dataStatus === "old" ? "CSV: old" : "CSV: 現役";
-          const existingLabel = w.dataStatus === "old" ? "既存: 現役一覧" : "既存: old保管";
+          const incomingLabel = w.dataStatus === "old" ? "CSV: old" : "CSV: 一覧";
+          const existingLabel = w.dataStatus === "old" ? "既存: 一覧" : "既存: old保管";
           return `<li><strong>${escapeHtml(name)}</strong> ／ ${escapeHtml(company)}（${escapeHtml(incomingLabel)} ⇔ ${escapeHtml(existingLabel)}）</li>`;
         })
         .join("");
@@ -1120,9 +1121,9 @@
       csvCrossWarningBox.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
           <div>
-            <strong>【警告】現役データとoldデータの間で重複が見つかりました（${crossWarnings.length}件）</strong>
+            <strong>【警告】一覧のデータとoldデータの間で重複が見つかりました（${crossWarnings.length}件）</strong>
             <p class="note" style="margin-top: 4px; margin-bottom: 6px;">
-              誤更新を防ぐため、現役とoldをまたぐ重複は自動上書き・自動移動していません。必要に応じて「一覧」や「oldデータ」から内容をご確認ください。
+              誤更新を防ぐため、一覧とoldをまたぐ重複は自動上書き・自動移動していません。必要に応じて「一覧」や「oldデータ」から内容をご確認ください。
             </p>
             <ul style="margin: 4px 0 0 0; padding-left: 20px; font-size: 13px;">${itemsHtml}</ul>
           </div>
@@ -1196,10 +1197,10 @@
       renderCrossStatusWarnings(crossWarnings);
 
       const parts = [
-        `書き換え完了（現役：${activeCards.length}件 / old：${oldCards.length}件）`
+        `書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`
       ];
       if (crossWarnings.length > 0) {
-        parts.push(`現役/oldまたぎ重複警告：${crossWarnings.length}件`);
+        parts.push(`一覧/oldまたぎ重複警告：${crossWarnings.length}件`);
       }
       alert(`CSVの書き換え読込が完了しました。\n${parts.join(" / ")}`);
     }
@@ -1265,16 +1266,16 @@
       renderCrossStatusWarnings(crossWarnings);
 
       const summaryParts = [
-        `現役新規：${addedActiveCount}件`,
+        `一覧新規：${addedActiveCount}件`,
         `old新規：${addedOldCount}件`
       ];
       if (mode === "overwrite") {
-        summaryParts.push(`現役更新：${updatedActiveCount}件`, `old更新：${updatedOldCount}件`);
+        summaryParts.push(`一覧更新：${updatedActiveCount}件`, `old更新：${updatedOldCount}件`);
       } else {
         summaryParts.push(`重複スキップ：${skippedCount}件`);
       }
       if (crossWarnings.length > 0) {
-        summaryParts.push(`現役/oldまたぎ重複警告：${crossWarnings.length}件`);
+        summaryParts.push(`一覧/oldまたぎ重複警告：${crossWarnings.length}件`);
       }
       alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
     }
@@ -1286,7 +1287,7 @@
 
       csvDupList.innerHTML = duplicatePairs
         .map((p) => {
-          const statusLabel = p.dataStatus === "old" ? "[old]" : "[現役]";
+          const statusLabel = p.dataStatus === "old" ? "〔old〕" : "〔一覧〕";
           const name = p.incoming.card.name || "(氏名なし)";
           const company = p.incoming.card.company || "(会社名なし)";
           return `<li>${escapeHtml(statusLabel)} <strong>${escapeHtml(name)}</strong> ／ ${escapeHtml(company)}</li>`;
