@@ -118,10 +118,6 @@
     }
     .csv-source-info {
       margin-top: 10px;
-      padding: 8px 12px;
-      background: #fff;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
       font-size: 13px;
       color: #222;
     }
@@ -480,7 +476,7 @@
         <button type="button" class="menu-btn" data-mode="list">一覧</button>
         <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
       </div>
-      <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし（手入力・未読込）</div>
+      <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし</div>
       <div class="csv-actions">
         <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
         <div class="combo-import-btn" role="group" aria-label="CSV読込">
@@ -896,7 +892,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 15:39";
+    const APP_UPDATED_AT = "2026/12/02 15:52";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1055,7 +1051,7 @@
         const loadedPart = csvSourceMeta.loadedAt ? `（${csvSourceMeta.loadedAt} 読込）` : "";
         csvSourceInfo.textContent = `読込元CSV：${csvSourceMeta.fileName}${loadedPart}`;
       } else {
-        csvSourceInfo.textContent = "読込元CSV：なし（手入力・未読込）";
+        csvSourceInfo.textContent = "読込元CSV：なし";
       }
     }
 
@@ -1080,7 +1076,8 @@
         regBtn.style.display = "";
         oldBtn.style.display = "none";
         exportCsvBtn.style.display = "";
-        folderHintText.textContent = "※「個人入力フォルダ」からCSVを選択してください";
+        exportCsvBtn.textContent = "CSV出力";
+        folderHintText.textContent = "※「個人入力フォルダ」から読み込むCSVを選択してください";
         saveEditBtn.textContent = "変更を保存";
         editSaveNote.textContent = "※ 個人入力モードでは、編集してもoldデータには履歴を残しません。";
         modeGuideText.textContent =
@@ -1090,7 +1087,8 @@
         regBtn.style.display = "";
         oldBtn.style.display = "";
         exportCsvBtn.style.display = "";
-        folderHintText.textContent = "※「マスターフォルダ」からCSVを選択してください";
+        exportCsvBtn.textContent = "CSV出力（old含む）";
+        folderHintText.textContent = "※「マスターフォルダ」から読み込むCSVを選択してください";
         saveEditBtn.textContent = "変更を保存（元データはoldへ）";
         editSaveNote.textContent = "※ マスター更新モードでは、変更前のデータがoldデータへ移動します。";
         modeGuideText.textContent =
@@ -1100,7 +1098,8 @@
         regBtn.style.display = "none";
         oldBtn.style.display = "";
         exportCsvBtn.style.display = "none";
-        folderHintText.textContent = "※「マスターフォルダ」からCSVを選択してください";
+        exportCsvBtn.textContent = "CSV出力（old含む）";
+        folderHintText.textContent = "※「マスターフォルダ」から読み込むCSVを選択してください";
         editSection.style.display = "none";
         modeGuideText.textContent =
           "※ 閲覧モード：検索・一覧・oldデータの確認とCSV読込（差分・書き換え）ができます。登録・編集・old移動・CSV出力・登録データ消去はできません。";
