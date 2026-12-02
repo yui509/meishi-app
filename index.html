@@ -46,16 +46,32 @@
       gap: 12px;
     }
     .mode-card h3 {
-      margin: 0 0 6px 0;
+      margin: 0 0 8px 0;
     }
     .mode-card p {
       margin: 0;
       font-size: 13px;
       color: #444;
     }
+    .mode-capable-list {
+      margin: 0 0 10px 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #222;
+      line-height: 1.65;
+    }
+    .mode-capable-list li {
+      margin-bottom: 2px;
+    }
+    .mode-incapable-note {
+      margin: 0;
+      font-size: 12px;
+      color: #555;
+      line-height: 1.5;
+    }
     .top-bar {
       display: flex;
-      justify-content: flex-start;
+      justify-content: space-between;
       align-items: center;
       gap: 14px;
       flex-wrap: wrap;
@@ -442,21 +458,45 @@
       <div class="mode-card">
         <div>
           <h3>個人入力</h3>
-          <p>登録・編集・検索・一覧・CSV入出力・登録データ（old含む）を空にするが可能です。編集や登録ではoldデータに履歴を残しません。</p>
+          <ul class="mode-capable-list">
+            <li>登録</li>
+            <li>編集</li>
+            <li>検索</li>
+            <li>一覧</li>
+            <li>CSV入出力</li>
+            <li>登録データ（old含む）を空にする</li>
+          </ul>
+          <p class="mode-incapable-note">※ 編集や登録ではoldデータに履歴を残しません。</p>
         </div>
         <button type="button" class="primary select-mode-btn" data-app-mode="personal">個人入力で開く</button>
       </div>
       <div class="mode-card">
         <div>
           <h3>マスター更新</h3>
-          <p>登録・編集（元データをoldへ移動）・検索・一覧・oldデータ・oldへ移動・CSV入出力・画面データ消去が可能です。</p>
+          <ul class="mode-capable-list">
+            <li>登録</li>
+            <li>編集（元データをoldへ移動）</li>
+            <li>検索</li>
+            <li>一覧</li>
+            <li>oldデータ</li>
+            <li>oldへ移動</li>
+            <li>CSV入出力</li>
+            <li>登録データ（old含む）を空にする</li>
+          </ul>
+          <p class="mode-incapable-note">※ できません項目はありません。</p>
         </div>
         <button type="button" class="primary select-mode-btn" data-app-mode="master">マスター更新で開く</button>
       </div>
       <div class="mode-card">
         <div>
           <h3>閲覧</h3>
-          <p>検索・一覧・oldデータ・CSV読込が可能です。登録・編集・oldへ移動・CSV出力・画面データ消去はできません。</p>
+          <ul class="mode-capable-list">
+            <li>検索</li>
+            <li>一覧</li>
+            <li>oldデータ</li>
+            <li>CSV読込</li>
+          </ul>
+          <p class="mode-incapable-note">※ 登録・編集・oldへ移動・CSV出力・登録データ（old含む）を空にするはできません。</p>
         </div>
         <button type="button" class="secondary select-mode-btn" data-app-mode="view">閲覧で開く</button>
       </div>
@@ -892,7 +932,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 15:52";
+    const APP_UPDATED_AT = "2026/12/02 16:41";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1077,7 +1117,7 @@
         oldBtn.style.display = "none";
         exportCsvBtn.style.display = "";
         exportCsvBtn.textContent = "CSV出力";
-        folderHintText.textContent = "※「個人入力フォルダ」から読み込むCSVを選択してください";
+        folderHintText.textContent = "※個人入力モードでは、マスターフォルダにあるCSVを読み込まないで下さい";
         saveEditBtn.textContent = "変更を保存";
         editSaveNote.textContent = "※ 個人入力モードでは、編集してもoldデータには履歴を残しません。";
         modeGuideText.textContent =
@@ -1088,7 +1128,7 @@
         oldBtn.style.display = "";
         exportCsvBtn.style.display = "";
         exportCsvBtn.textContent = "CSV出力（old含む）";
-        folderHintText.textContent = "※「マスターフォルダ」から読み込むCSVを選択してください";
+        folderHintText.textContent = "";
         saveEditBtn.textContent = "変更を保存（元データはoldへ）";
         editSaveNote.textContent = "※ マスター更新モードでは、変更前のデータがoldデータへ移動します。";
         modeGuideText.textContent =
@@ -1099,7 +1139,7 @@
         oldBtn.style.display = "";
         exportCsvBtn.style.display = "none";
         exportCsvBtn.textContent = "CSV出力（old含む）";
-        folderHintText.textContent = "※「マスターフォルダ」から読み込むCSVを選択してください";
+        folderHintText.textContent = "";
         editSection.style.display = "none";
         modeGuideText.textContent =
           "※ 閲覧モード：検索・一覧・oldデータの確認とCSV読込（差分・書き換え）ができます。登録・編集・old移動・CSV出力・登録データ消去はできません。";
