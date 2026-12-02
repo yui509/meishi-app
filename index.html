@@ -1111,6 +1111,17 @@
     </div>
   </div>
 
+  <div id="csvExportConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvExportConfirmTitle">
+    <div class="modal-window">
+      <h3 id="csvExportConfirmTitle">CSV出力の確認</h3>
+      <p id="csvExportConfirmMessage" style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;"></p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="csvExportCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="csvExportOkBtn" class="primary">OK</button>
+      </div>
+    </div>
+  </div>
+
   <div id="cardDetailModal" class="modal-backdrop detail-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cardDetailTitle">
     <div class="modal-window detail-modal-window">
       <h3 id="cardDetailTitle">名刺データ詳細</h3>
@@ -1123,7 +1134,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 17:58";
+    const APP_UPDATED_AT = "2026/12/02 18:00";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1706,17 +1717,23 @@
 
 
 
-    function exportCsvAll(options = {}) {
-      if (currentAppMode === "view") return;
-      const shouldPromptPersonalClear = options.promptPersonalClear !== false;
+    const csvExportConfirmModal = document.getElementById("csvExportConfirmModal");
+    const csvExportConfirmMessage = document.getElementById("csvExportConfirmMessage");
+    const csvExportOkBtn = document.getElementById("csvExportOkBtn");
+    const csvExportCancelBtn = document.getElementById("csvExportCancelBtn");
+    let pendingCsvExportCallback = null;
 
-      const rowsSource = currentAppMode === "personal"
-        ? activeCards.map((c) => ({ ...c, dataStatus: "active" }))
-        : [
-            ...activeCards.map((c) => ({ ...c, dataStatus: "active" })),
-            ...oldCards.map((c) => ({ ...c, dataStatus: "old" }))
-          ];
+    function getCsvExportRowsSource() {
+      if (currentAppMode === "personal") {
+        return activeCards.map((c) => ({ ...c, dataStatus: "active" }));
+      }
+      return [
+        ...activeCards.map((c) => ({ ...c, dataStatus: "active" })),
+        ...oldCards.map((c) => ({ ...c, dataStatus: "old" }))
+      ];
+    }
 
+    function executeCsvExportDownload(rowsSource, shouldPromptPersonalClear) {
       const lines = [
         CSV_FORMAT_MARKER,
         CSV_HEADERS.join(","),
@@ -1741,6 +1758,41 @@
       if (currentAppMode === "personal" && shouldPromptPersonalClear) {
         openPersonalExportClearModal();
       }
+    }
+
+    function closeCsvExportConfirmModal() {
+      csvExportConfirmModal.classList.remove("open");
+      pendingCsvExportCallback = null;
+    }
+
+    csvExportOkBtn.addEventListener("click", () => {
+      const cb = pendingCsvExportCallback;
+      closeCsvExportConfirmModal();
+      if (typeof cb === "function") {
+        cb();
+      }
+    });
+
+    csvExportCancelBtn.addEventListener("click", closeCsvExportConfirmModal);
+
+    csvExportConfirmModal.addEventListener("click", (e) => {
+      if (e.target === csvExportConfirmModal) {
+        closeCsvExportConfirmModal();
+      }
+    });
+
+    function exportCsvAll(options = {}) {
+      if (currentAppMode === "view") return;
+      const shouldPromptPersonalClear = options.promptPersonalClear !== false;
+      const rowsSource = getCsvExportRowsSource();
+      const totalCount = rowsSource.length;
+
+      csvExportConfirmMessage.textContent = `全${totalCount}件の名刺データをCSV出力します`;
+      pendingCsvExportCallback = () => {
+        executeCsvExportDownload(rowsSource, shouldPromptPersonalClear);
+      };
+      csvExportConfirmModal.classList.add("open");
+      csvExportOkBtn.focus();
     }
 
     exportCsvBtn.addEventListener("click", () => exportCsvAll({ promptPersonalClear: true }));
