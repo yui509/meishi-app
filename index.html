@@ -31,6 +31,15 @@
     h2 {
       margin-top: 0;
     }
+    #appWorkspace .box h2,
+    #appWorkspace .edit-box h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #cbd5e1;
+    }
     .app-meta {
       font-size: 12px;
       color: #555;
@@ -605,8 +614,8 @@
             <li>編集</li>
             <li>検索</li>
             <li>一覧</li>
-            <li>CSV入出力</li>
-            <li>登録データ（old含む）を空にする</li>
+            <li>CSV読込/出力</li>
+            <li>登録データを空にする</li>
           </ul>
           <p class="mode-incapable-note">※ 編集や登録ではoldデータに履歴を残しません。</p>
         </div>
@@ -617,12 +626,12 @@
           <h3>マスター更新</h3>
           <ul class="mode-capable-list">
             <li>登録</li>
-            <li>編集（元データをoldへ移動）</li>
+            <li>編集（oldデータの管理も含む）</li>
             <li>検索</li>
             <li>一覧</li>
             <li>oldデータ</li>
             <li>oldへ移動</li>
-            <li>CSV入出力</li>
+            <li>CSV読込/出力</li>
             <li>登録データ（old含む）を空にする</li>
           </ul>
         </div>
@@ -1100,7 +1109,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 17:21";
+    const APP_UPDATED_AT = "2026/12/02 17:34";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
