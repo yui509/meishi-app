@@ -298,6 +298,10 @@
     </div>
     <div class="csv-actions">
       <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
+      <select id="csvImportModeSelect" aria-label="CSV読込方式">
+        <option value="diff">差分読込</option>
+        <option value="overwrite_all">書き換え読込</option>
+      </select>
       <button type="button" id="importCsvBtn" class="secondary">CSV読込</button>
       <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
     </div>
@@ -437,6 +441,20 @@
         <button type="button" id="csvDupCancelBtn" class="secondary">キャンセル</button>
         <button type="button" id="csvDupSkipBtn">重複をスキップして取込</button>
         <button type="button" id="csvDupOverwriteBtn" class="primary">重複を上書き更新して取込</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overwriteExportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="overwriteExportTitle">
+    <div class="modal-window">
+      <h3 id="overwriteExportTitle">書き換え読込の確認</h3>
+      <p style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;">
+        画面上のデータは全て書き換えられます。現在のデータをCSV出力しますか？
+      </p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="overwriteExportCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="overwriteExportNoBtn" class="secondary">いいえ</button>
+        <button type="button" id="overwriteExportYesBtn" class="primary">はい</button>
       </div>
     </div>
   </div>
@@ -742,6 +760,7 @@
     let pendingAction = null;
     let pendingFinalCallback = null;
     let pendingCsvImport = null;
+    let activeCsvImportMode = "diff";
     let industryManualOverride = false;
 
     const sectionRegister = document.getElementById("sectionRegister");
@@ -752,8 +771,14 @@
     const csvCrossWarningBox = document.getElementById("csvCrossWarningBox");
 
     const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const csvImportModeSelect = document.getElementById("csvImportModeSelect");
     const importCsvBtn = document.getElementById("importCsvBtn");
     const csvFileInput = document.getElementById("csvFileInput");
+
+    const overwriteExportModal = document.getElementById("overwriteExportModal");
+    const overwriteExportYesBtn = document.getElementById("overwriteExportYesBtn");
+    const overwriteExportNoBtn = document.getElementById("overwriteExportNoBtn");
+    const overwriteExportCancelBtn = document.getElementById("overwriteExportCancelBtn");
 
     const photoOcrBtn = document.getElementById("photoOcrBtn");
     const cardPhotoInput = document.getElementById("cardPhotoInput");
@@ -913,7 +938,7 @@
       return str;
     }
 
-    exportCsvBtn.addEventListener("click", () => {
+    function exportCsvAll() {
       const combinedRows = [
         ...activeCards.map((c) => ({ ...c, dataStatus: "active" })),
         ...oldCards.map((c) => ({ ...c, dataStatus: "old" }))
@@ -938,6 +963,42 @@
       a.download = `meishi_all_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    exportCsvBtn.addEventListener("click", exportCsvAll);
+
+    function openCsvFilePicker(mode) {
+      activeCsvImportMode = mode;
+      csvFileInput.value = "";
+      csvFileInput.click();
+    }
+
+    function openOverwriteExportModal() {
+      overwriteExportModal.classList.add("open");
+      overwriteExportYesBtn.focus();
+    }
+
+    function closeOverwriteExportModal() {
+      overwriteExportModal.classList.remove("open");
+    }
+
+    overwriteExportYesBtn.addEventListener("click", () => {
+      closeOverwriteExportModal();
+      exportCsvAll();
+      openCsvFilePicker("overwrite_all");
+    });
+
+    overwriteExportNoBtn.addEventListener("click", () => {
+      closeOverwriteExportModal();
+      openCsvFilePicker("overwrite_all");
+    });
+
+    overwriteExportCancelBtn.addEventListener("click", closeOverwriteExportModal);
+
+    overwriteExportModal.addEventListener("click", (e) => {
+      if (e.target === overwriteExportModal) {
+        closeOverwriteExportModal();
+      }
     });
 
     function parseCsvText(csvText) {
@@ -1035,6 +1096,73 @@
         csvCrossWarningBox.style.display = "none";
         csvCrossWarningBox.innerHTML = "";
       });
+    }
+
+    function buildParsedCardFromRecord(recordObj) {
+      const name = recordObj.name || "";
+      const company = recordObj.company || "";
+      if (!name && !company) return null;
+
+      const isOldRow = String(recordObj.dataStatus || "").toLowerCase() === "old";
+      const address = recordObj.address || "";
+      const cardObj = {
+        id: recordObj.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+        name,
+        nameKana: recordObj.nameKana || "",
+        company,
+        companyKana: recordObj.companyKana || "",
+        address,
+        region: recordObj.region || detectRegion(address),
+        tel: recordObj.tel || "",
+        email: recordObj.email || "",
+        department: recordObj.department || "",
+        position: recordObj.position || "",
+        industry: recordObj.industry || "",
+        inputDate: recordObj.inputDate || new Date().toISOString().slice(0, 10),
+        favorite: recordObj.favorite === "1" || recordObj.favorite === "true",
+        memo: recordObj.memo || ""
+      };
+
+      if (isOldRow) {
+        cardObj.oldId = recordObj.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+        cardObj.archivedAt = recordObj.archivedAt || new Date().toLocaleString("ja-JP");
+        cardObj.archiveReason = recordObj.archiveReason || "CSV読込（old復元）";
+      }
+
+      return { dataStatus: isOldRow ? "old" : "active", card: cardObj };
+    }
+
+    function applyOverwriteAllImport(parsedEntries, crossWarnings) {
+      const nextActive = [];
+      const nextOld = [];
+
+      for (const entry of parsedEntries) {
+        if (entry.dataStatus === "old") {
+          nextOld.push({
+            ...entry.card,
+            oldId: entry.card.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+            archivedAt: entry.card.archivedAt || new Date().toLocaleString("ja-JP"),
+            archiveReason: entry.card.archiveReason || "CSV書き換え読込（old）"
+          });
+        } else {
+          nextActive.push(entry.card);
+        }
+      }
+
+      activeCards = nextActive;
+      oldCards = nextOld;
+      saveData();
+      renderAll();
+      setMode("list");
+      renderCrossStatusWarnings(crossWarnings);
+
+      const parts = [
+        `書き換え完了（現役：${activeCards.length}件 / old：${oldCards.length}件）`
+      ];
+      if (crossWarnings.length > 0) {
+        parts.push(`現役/oldまたぎ重複警告：${crossWarnings.length}件`);
+      }
+      alert(`CSVの書き換え読込が完了しました。\n${parts.join(" / ")}`);
     }
 
     function applyCsvImport(newItems, duplicatePairs, crossWarnings, mode) {
@@ -1158,12 +1286,16 @@
     });
 
     importCsvBtn.addEventListener("click", () => {
-      csvFileInput.value = "";
-      csvFileInput.click();
+      if (csvImportModeSelect.value === "overwrite_all") {
+        openOverwriteExportModal();
+      } else {
+        openCsvFilePicker("diff");
+      }
     });
 
     csvFileInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
+      const importMode = activeCsvImportMode;
       if (!file) return;
 
       const reader = new FileReader();
@@ -1179,10 +1311,7 @@
           const hasHeader = headerRow.includes("name") || headerRow.includes("company");
           const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
 
-          const newItems = [];
-          const duplicatePairs = [];
-          const crossWarnings = [];
-
+          const parsedEntries = [];
           for (const cols of dataRows) {
             const recordObj = {};
             if (hasHeader) {
@@ -1194,60 +1323,53 @@
                 recordObj[h] = (cols[idx] ?? "").trim();
               });
             }
+            const built = buildParsedCardFromRecord(recordObj);
+            if (built) parsedEntries.push(built);
+          }
 
-            const name = recordObj.name || "";
-            const company = recordObj.company || "";
-            if (!name && !company) continue;
+          if (parsedEntries.length === 0) {
+            alert("読み込める名刺データが見つかりませんでした。");
+            return;
+          }
 
-            const isOldRow = String(recordObj.dataStatus || "").toLowerCase() === "old";
-            const address = recordObj.address || "";
-            const cardObj = {
-              id: recordObj.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
-              name,
-              nameKana: recordObj.nameKana || "",
-              company,
-              companyKana: recordObj.companyKana || "",
-              address,
-              region: recordObj.region || detectRegion(address),
-              tel: recordObj.tel || "",
-              email: recordObj.email || "",
-              department: recordObj.department || "",
-              position: recordObj.position || "",
-              industry: recordObj.industry || "",
-              inputDate: recordObj.inputDate || new Date().toISOString().slice(0, 10),
-              favorite: recordObj.favorite === "1" || recordObj.favorite === "true",
-              memo: recordObj.memo || ""
-            };
-
-            if (isOldRow) {
-              cardObj.oldId = recordObj.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
-              cardObj.archivedAt = recordObj.archivedAt || new Date().toLocaleString("ja-JP");
-              cardObj.archiveReason = recordObj.archiveReason || "CSV読込（old復元）";
-            }
-
-            const sameList = isOldRow ? oldCards : activeCards;
-            const oppositeList = isOldRow ? activeCards : oldCards;
-            const sameMatchIdx = findMatchingCardIndexInList(sameList, cardObj);
-            const oppositeMatchIdx = findMatchingCardIndexInList(oppositeList, cardObj);
-            const wrapped = { dataStatus: isOldRow ? "old" : "active", card: cardObj };
-
+          const crossWarnings = [];
+          for (const entry of parsedEntries) {
+            const oppositeList = entry.dataStatus === "old" ? activeCards : oldCards;
+            const oppositeMatchIdx = findMatchingCardIndexInList(oppositeList, entry.card);
             if (oppositeMatchIdx !== -1) {
               crossWarnings.push({
-                dataStatus: isOldRow ? "old" : "active",
+                dataStatus: entry.dataStatus,
                 existing: oppositeList[oppositeMatchIdx],
-                card: cardObj
+                card: entry.card
               });
+            }
+          }
+
+          if (importMode === "overwrite_all") {
+            applyOverwriteAllImport(parsedEntries, crossWarnings);
+            return;
+          }
+
+          const newItems = [];
+          const duplicatePairs = [];
+
+          for (const entry of parsedEntries) {
+            const sameList = entry.dataStatus === "old" ? oldCards : activeCards;
+            const oppositeList = entry.dataStatus === "old" ? activeCards : oldCards;
+            const oppositeMatchIdx = findMatchingCardIndexInList(oppositeList, entry.card);
+            if (oppositeMatchIdx !== -1) {
               continue;
             }
 
+            const sameMatchIdx = findMatchingCardIndexInList(sameList, entry.card);
             if (sameMatchIdx !== -1) {
               duplicatePairs.push({
-                dataStatus: isOldRow ? "old" : "active",
+                dataStatus: entry.dataStatus,
                 existing: sameList[sameMatchIdx],
-                incoming: wrapped
+                incoming: entry
               });
             } else {
-              newItems.push(wrapped);
+              newItems.push(entry);
             }
           }
 
