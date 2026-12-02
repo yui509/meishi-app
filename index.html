@@ -13,7 +13,17 @@
       line-height: 1.5;
       color: #222;
     }
-    h1, h2 {
+    h1 {
+      margin-top: 0;
+      margin-bottom: 14px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #1e293b;
+      padding-left: 12px;
+      border-left: 4px solid #475569;
+    }
+    h2 {
       margin-top: 0;
     }
     .app-meta {
@@ -46,18 +56,23 @@
       gap: 12px;
     }
     .mode-card h3 {
-      margin: 0 0 8px 0;
+      margin: 0 0 10px 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #cbd5e1;
     }
     .mode-card p {
       margin: 0;
       font-size: 13px;
-      color: #444;
+      color: #555;
     }
     .mode-capable-list {
       margin: 0 0 10px 0;
       padding-left: 18px;
       font-size: 13px;
-      color: #222;
+      color: #555;
       line-height: 1.65;
     }
     .mode-capable-list li {
@@ -150,11 +165,16 @@
     .menu-buttons {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-width: 260px;
+      gap: 6px;
+      max-width: 220px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #dce2ea;
     }
     .menu-btn {
-      text-align: left;
+      text-align: center;
+      padding: 5px 10px;
+      font-size: 13px;
     }
     .menu-btn.active {
       background: #1f6feb;
@@ -163,9 +183,9 @@
       font-weight: bold;
     }
     .csv-actions {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid #dce2ea;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
@@ -483,7 +503,6 @@
             <li>CSV入出力</li>
             <li>登録データ（old含む）を空にする</li>
           </ul>
-          <p class="mode-incapable-note">※ できません項目はありません。</p>
         </div>
         <button type="button" class="primary select-mode-btn" data-app-mode="master">マスター更新で開く</button>
       </div>
@@ -496,7 +515,6 @@
             <li>oldデータ</li>
             <li>CSV読込</li>
           </ul>
-          <p class="mode-incapable-note">※ 登録・編集・oldへ移動・CSV出力・登録データ（old含む）を空にするはできません。</p>
         </div>
         <button type="button" class="secondary select-mode-btn" data-app-mode="view">閲覧で開く</button>
       </div>
@@ -510,13 +528,6 @@
     </div>
 
     <section class="menu-box">
-      <div class="menu-buttons">
-        <button type="button" class="menu-btn" data-mode="register">登録</button>
-        <button type="button" class="menu-btn" data-mode="search">検索</button>
-        <button type="button" class="menu-btn" data-mode="list">一覧</button>
-        <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
-      </div>
-      <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし</div>
       <div class="csv-actions">
         <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
         <div class="combo-import-btn" role="group" aria-label="CSV読込">
@@ -531,7 +542,14 @@
         </span>
         <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
       </div>
+      <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし</div>
       <p id="folderHintText" class="folder-hint-text"></p>
+      <div class="menu-buttons">
+        <button type="button" class="menu-btn" data-mode="register">登録</button>
+        <button type="button" class="menu-btn" data-mode="search">検索</button>
+        <button type="button" class="menu-btn" data-mode="list">一覧</button>
+        <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
+      </div>
       <p id="modeGuideText" class="note"></p>
     </section>
 
@@ -932,7 +950,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 16:41";
+    const APP_UPDATED_AT = "2026/12/02 16:50";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
