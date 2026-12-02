@@ -16,6 +16,12 @@
     h1, h2 {
       margin-top: 0;
     }
+    .app-meta {
+      font-size: 12px;
+      color: #555;
+      margin-top: -10px;
+      margin-bottom: 14px;
+    }
     .menu-box {
       border: 1px solid #ccc;
       border-radius: 8px;
@@ -325,6 +331,7 @@
 </head>
 <body>
   <h1>名刺管理アプリ</h1>
+  <p id="appUpdatedAtInfo" class="app-meta">アプリ更新日時：-</p>
 
   <section class="menu-box">
     <div class="menu-buttons">
@@ -743,6 +750,9 @@
   </section>
 
   <script>
+    // HTMLファイルを更新したときに、この日時を書き換えてください。
+    const APP_UPDATED_AT = "2026/12/02 13:20";
+
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
     // 既存の一覧キーを統合データの保存先として再利用し、移行時の容量増加を抑えます。
@@ -810,6 +820,7 @@
     let activeCsvImportMode = "diff";
     let industryManualOverride = false;
 
+    const appUpdatedAtInfo = document.getElementById("appUpdatedAtInfo");
     const sectionRegister = document.getElementById("sectionRegister");
     const sectionSearch = document.getElementById("sectionSearch");
     const sectionList = document.getElementById("sectionList");
@@ -864,6 +875,11 @@
     const editIndustrySelectEl = document.getElementById("editIndustrySelect");
 
     document.getElementById("inputDate").valueAsDate = new Date();
+
+    function renderAppUpdatedAt() {
+      if (!appUpdatedAtInfo) return;
+      appUpdatedAtInfo.textContent = `アプリ更新日時：${APP_UPDATED_AT}`;
+    }
 
     function setMode(mode) {
       sectionRegister.style.display = mode === "register" ? "block" : "none";
@@ -2377,6 +2393,7 @@
     }
 
     function renderAll() {
+      renderAppUpdatedAt();
       renderActiveList();
       renderOldList();
     }
