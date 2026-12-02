@@ -14,30 +14,19 @@
       color: #222;
     }
     h1 {
+      display: inline-block;
       margin-top: 0;
       margin-bottom: 14px;
+      padding: 7px 16px;
       font-size: 26px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: #1e293b;
-      padding-left: 12px;
-      border-left: 4px solid #475569;
-      transition: all 0.2s ease;
-    }
-    body.home-screen h1 {
-      display: inline-block;
-      margin-bottom: 16px;
-      padding: 8px 18px 8px 14px;
-      font-size: 30px;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       color: #0f172a;
       background: linear-gradient(135deg, #fff7ed 0%, #fef9c3 55%, #e0f2fe 100%);
-      border: 2px solid #0284c7;
-      border-left: 7px solid #f97316;
-      border-radius: 14px;
-      box-shadow: 0 4px 0 #bae6fd, 0 8px 16px rgba(2, 132, 199, 0.14);
-      transform: rotate(-1deg);
+      border: none;
+      border-radius: 0;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+      transform: none;
     }
     h2 {
       margin-top: 0;
@@ -386,6 +375,27 @@
       padding: 8px;
       text-align: left;
       vertical-align: top;
+    }
+    #sectionList th,
+    #sectionList td {
+      padding: 4px 7px;
+      line-height: 1.3;
+      vertical-align: middle;
+    }
+    #sectionList .row-actions {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    #sectionList .row-actions button {
+      padding: 3px 7px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    #sectionList .star-btn {
+      padding: 2px 6px;
+      font-size: 15px;
+      line-height: 1.1;
     }
     th {
       background: #efefef;
@@ -988,7 +998,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 17:00";
+    const APP_UPDATED_AT = "2026/12/02 17:06";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
