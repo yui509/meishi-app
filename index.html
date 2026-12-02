@@ -1123,7 +1123,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 17:53";
+    const APP_UPDATED_AT = "2026/12/02 17:58";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1704,11 +1704,7 @@
       closePersonalExportClearModal();
     });
 
-    personalExportClearModal.addEventListener("click", (e) => {
-      if (e.target === personalExportClearModal) {
-        closePersonalExportClearModal();
-      }
-    });
+
 
     function exportCsvAll(options = {}) {
       if (currentAppMode === "view") return;
