@@ -397,6 +397,33 @@
       font-size: 15px;
       line-height: 1.1;
     }
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: #334155;
+    }
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pagination-bar button {
+      padding: 3px 8px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .pagination-page-info {
+      font-weight: bold;
+      color: #0f172a;
+    }
     th {
       background: #efefef;
     }
@@ -903,6 +930,26 @@
       </p>
     </section>
 
+    <section id="sectionSearchResult" class="box" style="display: none;">
+      <h2>検索結果（<span id="searchResultCount">0</span>件）</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>お気に入り</th>
+              <th>氏名（カタカナ）</th>
+              <th>会社名（カタカナ）</th>
+              <th>部署・役職</th>
+              <th>メモ</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="searchResultList"></tbody>
+        </table>
+      </div>
+      <div id="searchPaginationBar" class="pagination-bar"></div>
+    </section>
+
     <section id="sectionList" class="box" style="display: none;">
       <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
       <div style="overflow-x: auto;">
@@ -920,6 +967,7 @@
           <tbody id="activeList"></tbody>
         </table>
       </div>
+      <div id="listPaginationBar" class="pagination-bar"></div>
     </section>
 
     <section id="sectionOld" class="box" style="display: none;">
@@ -998,7 +1046,7 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 17:06";
+    const APP_UPDATED_AT = "2026/12/02 17:15";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1084,11 +1132,19 @@
     const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
     const editSaveNote = document.getElementById("editSaveNote");
 
+    const PAGE_SIZE = 10;
+    let listCurrentPage = 1;
+    let searchCurrentPage = 1;
+
     const sectionRegister = document.getElementById("sectionRegister");
     const sectionSearch = document.getElementById("sectionSearch");
+    const sectionSearchResult = document.getElementById("sectionSearchResult");
     const sectionList = document.getElementById("sectionList");
     const sectionOld = document.getElementById("sectionOld");
     const editSection = document.getElementById("editSection");
+    const searchResultListEl = document.getElementById("searchResultList");
+    const listPaginationBar = document.getElementById("listPaginationBar");
+    const searchPaginationBar = document.getElementById("searchPaginationBar");
 
     const exportCsvBtn = document.getElementById("exportCsvBtn");
     const csvImportModeSelect = document.getElementById("csvImportModeSelect");
@@ -1263,10 +1319,17 @@
       }
       currentTabMode = mode;
 
+      if (mode === "list") {
+        listCurrentPage = 1;
+      } else if (mode === "search") {
+        searchCurrentPage = 1;
+      }
+
       sectionRegister.style.display = mode === "register" ? "block" : "none";
       sectionSearch.style.display = mode === "search" ? "block" : "none";
-      sectionList.style.display = (mode === "list" || mode === "search") ? "block" : "none";
+      sectionList.style.display = mode === "list" ? "block" : "none";
       sectionOld.style.display = mode === "old" ? "block" : "none";
+      updateSearchResultVisibility();
 
       if (mode !== "list" && mode !== "search") {
         editSection.style.display = "none";
@@ -2666,9 +2729,11 @@
       target.favorite = !Boolean(target.favorite);
       if (!saveData()) {
         renderActiveList();
+        renderSearchResultList();
         return;
       }
       renderActiveList();
+      renderSearchResultList();
     };
 
     function matchTextOrAGyo(queryRaw, ...candidates) {
@@ -2685,6 +2750,30 @@
 
       const normQuery = normalizeForSearch(qNoSpace);
       return texts.some((t) => normalizeForSearch(t).includes(normQuery));
+    }
+
+    function hasSearchCriteria() {
+      const qName = normalizeSpace(document.getElementById("searchName").value);
+      const qCompany = normalizeSpace(document.getElementById("searchCompany").value);
+      const qPosition = document.getElementById("searchPosition").value;
+      const qIndustry = document.getElementById("searchIndustry").value;
+      const qRegion = document.getElementById("searchRegion").value;
+      const dateFrom = document.getElementById("searchDateFrom").value;
+      const dateTo = document.getElementById("searchDateTo").value;
+
+      return Boolean(qName || qCompany || qPosition || qIndustry || qRegion || dateFrom || dateTo);
+    }
+
+    function updateSearchResultVisibility() {
+      if (currentTabMode !== "search") {
+        sectionSearchResult.style.display = "none";
+        return;
+      }
+      if (!hasSearchCriteria()) {
+        sectionSearchResult.style.display = "none";
+        return;
+      }
+      sectionSearchResult.style.display = "block";
     }
 
     function getFilteredCards() {
@@ -2710,12 +2799,18 @@
       });
     }
 
+    function handleSearchInputChange() {
+      searchCurrentPage = 1;
+      updateSearchResultVisibility();
+      renderSearchResultList();
+    }
+
     [
       "searchName", "searchCompany", "searchPosition",
       "searchIndustry", "searchRegion", "searchDateFrom", "searchDateTo"
     ].forEach((id) => {
-      document.getElementById(id).addEventListener("input", renderActiveList);
-      document.getElementById(id).addEventListener("change", renderActiveList);
+      document.getElementById(id).addEventListener("input", handleSearchInputChange);
+      document.getElementById(id).addEventListener("change", handleSearchInputChange);
     });
 
     document.getElementById("resetSearchBtn").addEventListener("click", () => {
@@ -2723,7 +2818,9 @@
         .forEach((id) => {
           document.getElementById(id).value = "";
         });
-      renderActiveList();
+      searchCurrentPage = 1;
+      updateSearchResultVisibility();
+      renderSearchResultList();
     });
 
     window.deleteCard = function (id) {
@@ -2857,60 +2954,150 @@
       cardDetailCloseBtn.focus();
     };
 
-    function renderActiveList() {
-      const filtered = getFilteredCards();
-      document.getElementById("activeCount").textContent = String(filtered.length);
+    function buildCardRowHtml(c, isViewMode, canMoveToOld) {
+      const isFav = Boolean(c.favorite);
+      const favControlHtml = isViewMode
+        ? `<span title="${isFav ? "お気に入り登録中" : "お気に入り未登録"}">${isFav ? "★" : "☆"}</span>`
+        : `<button
+            type="button"
+            class="star-btn ${isFav ? "is-fav" : ""}"
+            onclick="toggleFavorite('${escapeInlineJsString(c.id)}')"
+            title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
+            aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
+          >${isFav ? "★" : "☆"}</button>`;
 
-      if (filtered.length === 0) {
-        activeListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+      const actionButtons = [
+        `<button type="button" class="secondary" onclick="openCardDetailModal('${escapeInlineJsString(c.id)}')">詳細</button>`
+      ];
+      if (!isViewMode) {
+        actionButtons.push(
+          `<button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>`
+        );
+      }
+      if (canMoveToOld) {
+        actionButtons.push(
+          `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
+        );
+      }
+      const actionCellHtml = `<div class="row-actions">${actionButtons.join("")}</div>`;
+
+      return `
+        <tr>
+          <td>${favControlHtml}</td>
+          <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
+          <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
+          <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
+          <td>${escapeHtml(c.memo)}</td>
+          <td>${actionCellHtml}</td>
+        </tr>
+      `;
+    }
+
+    function renderPaginationBar(barEl, totalItems, currentPage, onPageChange) {
+      if (!barEl) return;
+      if (totalItems === 0) {
+        barEl.innerHTML = "";
         return;
       }
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      const safePage = Math.min(Math.max(1, currentPage), totalPages);
+      const startIdx = (safePage - 1) * PAGE_SIZE + 1;
+      const endIdx = Math.min(safePage * PAGE_SIZE, totalItems);
+
+      barEl.innerHTML = `
+        <span>${totalItems}件中 ${startIdx}〜${endIdx}件を表示（1ページ${PAGE_SIZE}件）</span>
+        <div class="pagination-controls">
+          <button type="button" class="secondary" data-page-action="prev" ${safePage <= 1 ? "disabled" : ""}>前へ</button>
+          <span class="pagination-page-info">${safePage} / ${totalPages} ページ</span>
+          <button type="button" class="secondary" data-page-action="next" ${safePage >= totalPages ? "disabled" : ""}>次へ</button>
+        </div>
+      `;
+
+      const prevBtn = barEl.querySelector('[data-page-action="prev"]');
+      const nextBtn = barEl.querySelector('[data-page-action="next"]');
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          if (safePage > 1) onPageChange(safePage - 1);
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          if (safePage < totalPages) onPageChange(safePage + 1);
+        });
+      }
+    }
+
+    function renderActiveList() {
+      const totalItems = activeCards.length;
+      document.getElementById("activeCount").textContent = String(totalItems);
+
+      if (totalItems === 0) {
+        listCurrentPage = 1;
+        activeListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+        renderPaginationBar(listPaginationBar, 0, 1, () => {});
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (listCurrentPage > totalPages) listCurrentPage = totalPages;
+      if (listCurrentPage < 1) listCurrentPage = 1;
+
+      const start = (listCurrentPage - 1) * PAGE_SIZE;
+      const pageItems = activeCards.slice(start, start + PAGE_SIZE);
 
       const isViewMode = currentAppMode === "view";
       const canMoveToOld = currentAppMode === "master";
 
-      activeListEl.innerHTML = filtered
-        .map(
-          (c) => {
-            const isFav = Boolean(c.favorite);
-            const favControlHtml = isViewMode
-              ? `<span title="${isFav ? "お気に入り登録中" : "お気に入り未登録"}">${isFav ? "★" : "☆"}</span>`
-              : `<button
-                  type="button"
-                  class="star-btn ${isFav ? "is-fav" : ""}"
-                  onclick="toggleFavorite('${escapeInlineJsString(c.id)}')"
-                  title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
-                  aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
-                >${isFav ? "★" : "☆"}</button>`;
-
-            const actionButtons = [
-              `<button type="button" class="secondary" onclick="openCardDetailModal('${escapeInlineJsString(c.id)}')">詳細</button>`
-            ];
-            if (!isViewMode) {
-              actionButtons.push(
-                `<button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>`
-              );
-            }
-            if (canMoveToOld) {
-              actionButtons.push(
-                `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
-              );
-            }
-            const actionCellHtml = `<div class="row-actions">${actionButtons.join("")}</div>`;
-
-            return `
-          <tr>
-            <td>${favControlHtml}</td>
-            <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
-            <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
-            <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
-            <td>${escapeHtml(c.memo)}</td>
-            <td>${actionCellHtml}</td>
-          </tr>
-        `;
-          }
-        )
+      activeListEl.innerHTML = pageItems
+        .map((c) => buildCardRowHtml(c, isViewMode, canMoveToOld))
         .join("");
+
+      renderPaginationBar(listPaginationBar, totalItems, listCurrentPage, (nextPage) => {
+        listCurrentPage = nextPage;
+        renderActiveList();
+      });
+    }
+
+    function renderSearchResultList() {
+      updateSearchResultVisibility();
+      if (!hasSearchCriteria()) {
+        searchCurrentPage = 1;
+        document.getElementById("searchResultCount").textContent = "0";
+        searchResultListEl.innerHTML = "";
+        renderPaginationBar(searchPaginationBar, 0, 1, () => {});
+        return;
+      }
+
+      const filtered = getFilteredCards();
+      const totalItems = filtered.length;
+      document.getElementById("searchResultCount").textContent = String(totalItems);
+
+      if (totalItems === 0) {
+        searchCurrentPage = 1;
+        searchResultListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+        renderPaginationBar(searchPaginationBar, 0, 1, () => {});
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (searchCurrentPage > totalPages) searchCurrentPage = totalPages;
+      if (searchCurrentPage < 1) searchCurrentPage = 1;
+
+      const start = (searchCurrentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+      const isViewMode = currentAppMode === "view";
+      const canMoveToOld = currentAppMode === "master";
+
+      searchResultListEl.innerHTML = pageItems
+        .map((c) => buildCardRowHtml(c, isViewMode, canMoveToOld))
+        .join("");
+
+      renderPaginationBar(searchPaginationBar, totalItems, searchCurrentPage, (nextPage) => {
+        searchCurrentPage = nextPage;
+        renderSearchResultList();
+      });
     }
 
     function renderOldList() {
@@ -2960,6 +3147,7 @@
       renderCsvSourceInfo();
       updateClearButtonVisibility();
       renderActiveList();
+      renderSearchResultList();
       renderOldList();
     }
 
