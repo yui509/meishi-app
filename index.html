@@ -47,6 +47,43 @@
       flex-wrap: wrap;
       align-items: center;
     }
+    .combo-import-btn {
+      display: inline-flex;
+      align-items: stretch;
+      border: 1px solid #adb5bd;
+      border-radius: 4px;
+      background: #e9ecef;
+      overflow: hidden;
+      height: 36px;
+    }
+    .combo-import-select {
+      border: none;
+      border-right: 1px solid #adb5bd;
+      background: #fff;
+      color: #222;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 0 8px;
+      border-radius: 0;
+      cursor: pointer;
+      outline: none;
+    }
+    .combo-import-select:focus {
+      background: #eef6ff;
+    }
+    .combo-import-trigger {
+      border: none;
+      background: #e9ecef;
+      color: #222;
+      font-size: 14px;
+      padding: 0 12px;
+      border-radius: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .combo-import-trigger:hover {
+      background: #dfe4e8;
+    }
     .box {
       border: 1px solid #ccc;
       border-radius: 8px;
@@ -298,11 +335,13 @@
     </div>
     <div class="csv-actions">
       <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
-      <select id="csvImportModeSelect" aria-label="CSV読込方式">
-        <option value="diff">差分読込</option>
-        <option value="overwrite_all">書き換え読込</option>
-      </select>
-      <button type="button" id="importCsvBtn" class="secondary">CSV読込</button>
+      <div class="combo-import-btn" role="group" aria-label="CSV読込">
+        <select id="csvImportModeSelect" class="combo-import-select" aria-label="読込方式">
+          <option value="diff">差分</option>
+          <option value="overwrite_all">書き換え</option>
+        </select>
+        <button type="button" id="importCsvBtn" class="combo-import-trigger">CSV読込</button>
+      </div>
       <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
     </div>
     <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力（old含む）」で保存し、必要なときに「CSV読込」で現役・oldデータを復元できます。</p>
