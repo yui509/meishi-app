@@ -55,9 +55,9 @@
     }
     .top-bar {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       flex-wrap: wrap;
       margin-bottom: 12px;
       padding: 10px 14px;
@@ -69,6 +69,9 @@
       font-size: 14px;
       font-weight: bold;
       color: #0f3d7c;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #dce8f8;
     }
     .menu-box {
       border: 1px solid #ccc;
@@ -76,6 +79,61 @@
       padding: 16px;
       margin-bottom: 20px;
       background: #f5f7fa;
+    }
+    body.mode-personal .top-bar {
+      background: #ebf4ff;
+      border-color: #74a9ff;
+    }
+    body.mode-personal .current-mode-badge {
+      background: #1f6feb;
+      color: #fff;
+    }
+    body.mode-personal .menu-box {
+      background: #f4f9ff;
+      border-color: #91bfff;
+    }
+    body.mode-master .top-bar {
+      background: #fff4e5;
+      border-color: #f59f00;
+    }
+    body.mode-master .current-mode-badge {
+      background: #d9480f;
+      color: #fff;
+    }
+    body.mode-master .menu-box {
+      background: #fffaf2;
+      border-color: #ffc078;
+    }
+    body.mode-view .top-bar {
+      background: #ebfbee;
+      border-color: #69db7c;
+    }
+    body.mode-view .current-mode-badge {
+      background: #2b8a3e;
+      color: #fff;
+    }
+    body.mode-view .menu-box {
+      background: #f4fcf6;
+      border-color: #8ce99a;
+    }
+    .csv-source-info {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #222;
+    }
+    .folder-hint-text {
+      font-size: 12px;
+      color: #333;
+      font-weight: bold;
+      margin: 8px 0 0 0;
+    }
+    .clear-data-spacer {
+      margin-left: auto;
+      padding-left: 28px;
     }
     .menu-buttons {
       display: flex;
@@ -388,7 +446,7 @@
       <div class="mode-card">
         <div>
           <h3>個人入力</h3>
-          <p>新規登録・編集・検索・一覧・CSV入出力・画面データ消去が可能です。編集や登録ではoldデータに履歴を残しません。</p>
+          <p>登録・編集・検索・一覧・CSV入出力・登録データ（old含む）を空にするが可能です。編集や登録ではoldデータに履歴を残しません。</p>
         </div>
         <button type="button" class="primary select-mode-btn" data-app-mode="personal">個人入力で開く</button>
       </div>
@@ -411,8 +469,8 @@
 
   <div id="appWorkspace" style="display: none;">
     <div class="top-bar">
-      <span id="currentModeLabel" class="current-mode-badge">現在のモード：-</span>
       <button type="button" id="backToModeSelectBtn" class="secondary">モード選択画面へ戻る</button>
+      <span id="currentModeLabel" class="current-mode-badge">現在のモード：-</span>
     </div>
 
     <section class="menu-box">
@@ -422,6 +480,7 @@
         <button type="button" class="menu-btn" data-mode="list">一覧</button>
         <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
       </div>
+      <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし（手入力・未読込）</div>
       <div class="csv-actions">
         <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
         <div class="combo-import-btn" role="group" aria-label="CSV読込">
@@ -431,9 +490,12 @@
           </select>
           <button type="button" id="importCsvBtn" class="combo-import-trigger">CSV読込</button>
         </div>
-        <button type="button" id="clearScreenDataBtn" class="danger">画面上のデータを空にする</button>
+        <span class="clear-data-spacer">
+          <button type="button" id="clearScreenDataBtn" class="danger">登録データ（old含む）を空にする</button>
+        </span>
         <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
       </div>
+      <p id="folderHintText" class="folder-hint-text"></p>
       <p id="modeGuideText" class="note"></p>
     </section>
 
@@ -834,11 +896,16 @@
 
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 14:52";
+    const APP_UPDATED_AT = "2026/12/02 15:39";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
     const STORAGE_KEY_BUNDLE = STORAGE_KEY_ACTIVE;
+    const STORAGE_KEY_BY_MODE = {
+      personal: "meishi_bundle_personal_v15",
+      master: "meishi_bundle_master_v15",
+      view: "meishi_bundle_view_v15"
+    };
     const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V1";
 
     const CSV_HEADERS = [
@@ -894,10 +961,10 @@
     let currentAppMode = null;
     let currentTabMode = "list";
     let storageInitializationError = null;
-    const initialData = loadInitialData();
-    let activeCards = initialData.activeCards;
-    let oldCards = initialData.oldCards;
-    let persistedSnapshot = cloneSnapshot(initialData);
+    let activeCards = [];
+    let oldCards = [];
+    let csvSourceMeta = { fileName: "", loadedAt: "" };
+    let persistedSnapshot = { activeCards: [], oldCards: [], csvSourceMeta: { fileName: "", loadedAt: "" } };
     let pendingAction = null;
     let pendingFinalCallback = null;
     let pendingCsvImport = null;
@@ -909,6 +976,8 @@
     const appWorkspace = document.getElementById("appWorkspace");
     const currentModeLabel = document.getElementById("currentModeLabel");
     const backToModeSelectBtn = document.getElementById("backToModeSelectBtn");
+    const csvSourceInfo = document.getElementById("csvSourceInfo");
+    const folderHintText = document.getElementById("folderHintText");
     const modeGuideText = document.getElementById("modeGuideText");
     const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
     const editSaveNote = document.getElementById("editSaveNote");
@@ -972,13 +1041,34 @@
       appUpdatedAtInfo.textContent = `アプリ更新日時：${APP_UPDATED_AT}`;
     }
 
+    function updateClearButtonVisibility() {
+      const canShowInMode = currentAppMode === "personal" || currentAppMode === "master";
+      const canShowInTab = currentTabMode === "list" || currentTabMode === "old";
+      const show = canShowInMode && canShowInTab;
+      clearScreenDataBtn.parentElement.style.display = show ? "" : "none";
+      clearScreenDataBtn.style.display = show ? "" : "none";
+    }
+
+    function renderCsvSourceInfo() {
+      if (!csvSourceInfo) return;
+      if (csvSourceMeta && csvSourceMeta.fileName) {
+        const loadedPart = csvSourceMeta.loadedAt ? `（${csvSourceMeta.loadedAt} 読込）` : "";
+        csvSourceInfo.textContent = `読込元CSV：${csvSourceMeta.fileName}${loadedPart}`;
+      } else {
+        csvSourceInfo.textContent = "読込元CSV：なし（手入力・未読込）";
+      }
+    }
+
     function applyAppModeUI() {
+      document.body.classList.remove("mode-personal", "mode-master", "mode-view");
+
       if (!currentAppMode) {
         modeSelectScreen.style.display = "block";
         appWorkspace.style.display = "none";
         return;
       }
 
+      document.body.classList.add(`mode-${currentAppMode}`);
       modeSelectScreen.style.display = "none";
       appWorkspace.style.display = "block";
 
@@ -990,7 +1080,7 @@
         regBtn.style.display = "";
         oldBtn.style.display = "none";
         exportCsvBtn.style.display = "";
-        clearScreenDataBtn.style.display = "";
+        folderHintText.textContent = "※「個人入力フォルダ」からCSVを選択してください";
         saveEditBtn.textContent = "変更を保存";
         editSaveNote.textContent = "※ 個人入力モードでは、編集してもoldデータには履歴を残しません。";
         modeGuideText.textContent =
@@ -1000,7 +1090,7 @@
         regBtn.style.display = "";
         oldBtn.style.display = "";
         exportCsvBtn.style.display = "";
-        clearScreenDataBtn.style.display = "";
+        folderHintText.textContent = "※「マスターフォルダ」からCSVを選択してください";
         saveEditBtn.textContent = "変更を保存（元データはoldへ）";
         editSaveNote.textContent = "※ マスター更新モードでは、変更前のデータがoldデータへ移動します。";
         modeGuideText.textContent =
@@ -1010,10 +1100,10 @@
         regBtn.style.display = "none";
         oldBtn.style.display = "";
         exportCsvBtn.style.display = "none";
-        clearScreenDataBtn.style.display = "none";
+        folderHintText.textContent = "※「マスターフォルダ」からCSVを選択してください";
         editSection.style.display = "none";
         modeGuideText.textContent =
-          "※ 閲覧モード：検索・一覧・oldデータの確認とCSV読込（差分・書き換え）ができます。登録・編集・old移動・CSV出力・画面データ消去はできません。";
+          "※ 閲覧モード：検索・一覧・oldデータの確認とCSV読込（差分・書き換え）ができます。登録・編集・old移動・CSV出力・登録データ消去はできません。";
       }
 
       if (currentAppMode === "view" && currentTabMode === "register") {
@@ -1029,6 +1119,12 @@
 
     function enterAppMode(mode) {
       currentAppMode = mode;
+      const loaded = loadDataForMode(mode);
+      activeCards = loaded.activeCards;
+      oldCards = loaded.oldCards;
+      csvSourceMeta = loaded.csvSourceMeta;
+      persistedSnapshot = cloneSnapshot(loaded);
+
       if (mode === "personal") {
         currentTabMode = "register";
       } else {
@@ -1073,6 +1169,7 @@
       document.querySelectorAll(".menu-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.mode === mode);
       });
+      updateClearButtonVisibility();
     }
 
     document.querySelectorAll(".menu-btn").forEach((btn) => {
@@ -1082,10 +1179,10 @@
     });
 
     clearScreenDataBtn.addEventListener("click", () => {
-      if (currentAppMode === "view") return;
+      if (currentAppMode !== "personal" && currentAppMode !== "master") return;
 
       const confirmed = confirm(
-        "画面上のデータを空にしますか？\n\n" +
+        "画面上の登録データ（old含む）を空にしますか？\n\n" +
         "※ 画面上の一覧データとoldデータの両方がすべて消去されます。\n" +
         "※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
       );
@@ -1093,6 +1190,7 @@
 
       activeCards = [];
       oldCards = [];
+      csvSourceMeta = { fileName: "", loadedAt: "" };
       editSection.style.display = "none";
       hideConfirmBox();
 
@@ -1106,7 +1204,11 @@
     function cloneSnapshot(snapshot) {
       return {
         activeCards: JSON.parse(JSON.stringify(snapshot.activeCards || [])),
-        oldCards: JSON.parse(JSON.stringify(snapshot.oldCards || []))
+        oldCards: JSON.parse(JSON.stringify(snapshot.oldCards || [])),
+        csvSourceMeta: {
+          fileName: snapshot.csvSourceMeta?.fileName || "",
+          loadedAt: snapshot.csvSourceMeta?.loadedAt || ""
+        }
       };
     }
 
@@ -1120,34 +1222,63 @@
       return parsed;
     }
 
-    function loadInitialData() {
+    function parseBundleObject(raw, label) {
+      const bundle = JSON.parse(raw);
+      if (Array.isArray(bundle)) {
+        return {
+          activeCards: bundle,
+          oldCards: loadLegacyArray(STORAGE_KEY_OLD),
+          csvSourceMeta: { fileName: "", loadedAt: "" }
+        };
+      }
+      if (!bundle || bundle.version !== 1 || !Array.isArray(bundle.activeCards) || !Array.isArray(bundle.oldCards)) {
+        throw new Error(`${label} の保存形式が正しくありません。`);
+      }
+      return {
+        activeCards: bundle.activeCards,
+        oldCards: bundle.oldCards,
+        csvSourceMeta: {
+          fileName: typeof bundle.csvSourceMeta?.fileName === "string" ? bundle.csvSourceMeta.fileName : "",
+          loadedAt: typeof bundle.csvSourceMeta?.loadedAt === "string" ? bundle.csvSourceMeta.loadedAt : ""
+        }
+      };
+    }
+
+    function loadDataForMode(mode) {
+      storageInitializationError = null;
+      const modeKey = STORAGE_KEY_BY_MODE[mode];
       try {
+        if (modeKey) {
+          const modeRaw = localStorage.getItem(modeKey);
+          if (modeRaw !== null && modeRaw !== "") {
+            return parseBundleObject(modeRaw, modeKey);
+          }
+        }
+
         const bundleRaw = localStorage.getItem(STORAGE_KEY_BUNDLE);
         if (bundleRaw !== null) {
-          const bundle = JSON.parse(bundleRaw);
-          if (Array.isArray(bundle)) {
-            return { activeCards: bundle, oldCards: loadLegacyArray(STORAGE_KEY_OLD) };
-          }
-          if (!bundle || bundle.version !== 1 || !Array.isArray(bundle.activeCards) || !Array.isArray(bundle.oldCards)) {
-            throw new Error("統合保存データの形式が正しくありません。");
-          }
-          return { activeCards: bundle.activeCards, oldCards: bundle.oldCards };
+          return parseBundleObject(bundleRaw, "統合保存データ");
         }
 
         return {
           activeCards: loadLegacyArray(STORAGE_KEY_ACTIVE),
-          oldCards: loadLegacyArray(STORAGE_KEY_OLD)
+          oldCards: loadLegacyArray(STORAGE_KEY_OLD),
+          csvSourceMeta: { fileName: "", loadedAt: "" }
         };
       } catch (error) {
         storageInitializationError = error;
         alert(`保存データを読み込めませんでした。データを上書きしないよう、保存機能を停止しました。\n詳細：${error?.message || error}`);
-        return { activeCards: [], oldCards: [] };
+        return { activeCards: [], oldCards: [], csvSourceMeta: { fileName: "", loadedAt: "" } };
       }
     }
 
     function restoreLastSavedData() {
       activeCards = JSON.parse(JSON.stringify(persistedSnapshot.activeCards));
       oldCards = JSON.parse(JSON.stringify(persistedSnapshot.oldCards));
+      csvSourceMeta = {
+        fileName: persistedSnapshot.csvSourceMeta?.fileName || "",
+        loadedAt: persistedSnapshot.csvSourceMeta?.loadedAt || ""
+      };
     }
 
     function saveData() {
@@ -1160,17 +1291,24 @@
       try {
         const nextSnapshot = {
           activeCards: JSON.parse(JSON.stringify(activeCards)),
-          oldCards: JSON.parse(JSON.stringify(oldCards))
+          oldCards: JSON.parse(JSON.stringify(oldCards)),
+          csvSourceMeta: {
+            fileName: csvSourceMeta.fileName || "",
+            loadedAt: csvSourceMeta.loadedAt || ""
+          }
         };
         const payload = JSON.stringify({ version: 1, ...nextSnapshot });
+        const targetKey = STORAGE_KEY_BY_MODE[currentAppMode] || STORAGE_KEY_BUNDLE;
 
-        localStorage.setItem(STORAGE_KEY_BUNDLE, payload);
+        localStorage.setItem(targetKey, payload);
         persistedSnapshot = nextSnapshot;
 
-        if (STORAGE_KEY_BUNDLE !== STORAGE_KEY_ACTIVE) {
-          try { localStorage.removeItem(STORAGE_KEY_ACTIVE); } catch (_) {}
+        if (!currentAppMode) {
+          if (STORAGE_KEY_BUNDLE !== STORAGE_KEY_ACTIVE) {
+            try { localStorage.removeItem(STORAGE_KEY_ACTIVE); } catch (_) {}
+          }
+          try { localStorage.removeItem(STORAGE_KEY_OLD); } catch (_) {}
         }
-        try { localStorage.removeItem(STORAGE_KEY_OLD); } catch (_) {}
         return true;
       } catch (error) {
         restoreLastSavedData();
@@ -1260,11 +1398,26 @@
     }
 
     function escapeCsvCell(val) {
-      const str = String(val ?? "");
+      let str = String(val ?? "");
+      // Excel等で数式として解釈される値を文字列として扱わせる（CSV数式注入対策）。
+      // 先頭の空白・制御文字を除いた位置が数式記号なら、先頭にアポストロフィを付ける。
+      if (/^[\s\u0000-\u001f]*[=+@-]/.test(str)) {
+        str = "'" + str;
+      }
       if (/[",\r\n]/.test(str)) {
         return `"${str.replaceAll('"', '""')}"`;
       }
       return str;
+    }
+
+    function restoreCsvCellValue(value) {
+      const str = String(value ?? "");
+      // 本アプリのCSV出力時に数式対策として付加した先頭アポストロフィのみ戻す。
+      return /^'[\s\u0000-\u001f]*[=+@-]/.test(str) ? str.slice(1) : str;
+    }
+
+    function hasMeaningfulText(value) {
+      return String(value ?? "").replace(/[\s\u3000\uFEFF\u200B-\u200D]/g, "").length > 0;
     }
 
     function exportCsvAll() {
@@ -1442,8 +1595,8 @@
         if (!record.id) {
           throw new Error(`${line}行目：名刺IDがありません。アプリから出力したCSVか確認してください。`);
         }
-        if (!record.name || !record.company) {
-          throw new Error(`${line}行目：氏名または会社名が空欄です。`);
+        if (!hasMeaningfulText(record.name) || !hasMeaningfulText(record.company)) {
+          throw new Error(`${line}行目：氏名または会社名が空欄、または空白文字だけです。`);
         }
         if (record.favorite !== "0" && record.favorite !== "1") {
           throw new Error(`${line}行目：お気に入りの値が正しくありません（0 または 1 が必要です）。`);
@@ -1720,7 +1873,11 @@
 
     importCsvBtn.addEventListener("click", () => {
       if (csvImportModeSelect.value === "overwrite_all") {
-        openOverwriteExportModal();
+        if (currentAppMode === "view") {
+          openCsvFilePicker("overwrite_all");
+        } else {
+          openOverwriteExportModal();
+        }
       } else {
         openCsvFilePicker("diff");
       }
@@ -1743,7 +1900,7 @@
           for (const cols of dataRows) {
             const recordObj = {};
             headerRow.forEach((h, idx) => {
-              recordObj[h] = String(cols[idx] ?? "").trim();
+              recordObj[h] = restoreCsvCellValue(String(cols[idx] ?? "").trim());
             });
             const built = buildParsedCardFromRecord(recordObj);
             if (built) parsedEntries.push(built);
@@ -1758,6 +1915,11 @@
             alert(formatCrossConflictAbortMessage(crossConflicts));
             return;
           }
+
+          csvSourceMeta = {
+            fileName: file.name || "不明なCSVファイル",
+            loadedAt: new Date().toLocaleString("ja-JP")
+          };
 
           if (importMode === "overwrite_all") {
             applyOverwriteAllImport(parsedEntries);
@@ -1869,7 +2031,9 @@
         addressInputEl,
         document.getElementById("addressError")
       );
-      submitBtn.disabled = !(ok1 && ok2 && ok3);
+      const ok4 = hasMeaningfulText(document.getElementById("name").value);
+      const ok5 = hasMeaningfulText(document.getElementById("company").value);
+      submitBtn.disabled = !(ok1 && ok2 && ok3 && ok4 && ok5);
     }
 
     function updateEditSubmitState() {
@@ -1885,7 +2049,9 @@
         document.getElementById("editAddress"),
         document.getElementById("editAddressError")
       );
-      saveEditBtn.disabled = !(ok1 && ok2 && ok3);
+      const ok4 = hasMeaningfulText(document.getElementById("editName").value);
+      const ok5 = hasMeaningfulText(document.getElementById("editCompany").value);
+      saveEditBtn.disabled = !(ok1 && ok2 && ok3 && ok4 && ok5);
     }
 
     ["nameKana", "companyKana", "address"].forEach((id) => {
@@ -2145,6 +2311,11 @@
       e.preventDefault();
       if (currentAppMode === "view") return;
       updateCreateSubmitState();
+      if (!hasMeaningfulText(document.getElementById("name").value) ||
+          !hasMeaningfulText(document.getElementById("company").value)) {
+        alert("氏名と会社名は空白だけでは登録できません。内容を入力してください。");
+        return;
+      }
       if (submitBtn.disabled) return;
 
       hideConfirmBox();
@@ -2301,6 +2472,11 @@
       e.preventDefault();
       if (currentAppMode === "view") return;
       updateEditSubmitState();
+      if (!hasMeaningfulText(document.getElementById("editName").value) ||
+          !hasMeaningfulText(document.getElementById("editCompany").value)) {
+        alert("氏名と会社名は空白だけでは保存できません。内容を入力してください。");
+        return;
+      }
       if (saveEditBtn.disabled) return;
 
       const id = document.getElementById("editId").value;
@@ -2631,6 +2807,8 @@
 
     function renderAll() {
       renderAppUpdatedAt();
+      renderCsvSourceInfo();
+      updateClearButtonVisibility();
       renderActiveList();
       renderOldList();
     }
