@@ -745,6 +745,9 @@
   <script>
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
+    // 既存の一覧キーを統合データの保存先として再利用し、移行時の容量増加を抑えます。
+    const STORAGE_KEY_BUNDLE = STORAGE_KEY_ACTIVE;
+    const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V1";
 
     const CSV_HEADERS = [
       "dataStatus",
@@ -795,8 +798,12 @@
       "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
     ];
 
-    let activeCards = loadData(STORAGE_KEY_ACTIVE);
-    let oldCards = loadData(STORAGE_KEY_OLD);
+    let storageInitializationError = null;
+    const initialData = loadInitialData();
+    let activeCards = initialData.activeCards;
+    let oldCards = initialData.oldCards;
+    // 最後に保存が成功した状態。保存に失敗した場合は必ずここへ戻します。
+    let persistedSnapshot = cloneSnapshot(initialData);
     let pendingAction = null;
     let pendingFinalCallback = null;
     let pendingCsvImport = null;
@@ -879,18 +886,87 @@
       });
     });
 
-    function loadData(key) {
+    function cloneSnapshot(snapshot) {
+      return {
+        activeCards: JSON.parse(JSON.stringify(snapshot.activeCards || [])),
+        oldCards: JSON.parse(JSON.stringify(snapshot.oldCards || []))
+      };
+    }
+
+    function loadLegacyArray(key) {
+      const raw = localStorage.getItem(key);
+      if (raw === null || raw === "") return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        throw new Error(`${key} の保存形式が正しくありません。`);
+      }
+      return parsed;
+    }
+
+    function loadInitialData() {
       try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
+        const bundleRaw = localStorage.getItem(STORAGE_KEY_BUNDLE);
+        if (bundleRaw !== null) {
+          const bundle = JSON.parse(bundleRaw);
+          // 配列なら旧バージョンの一覧データなので、oldキーと組み合わせて読み込みます。
+          if (Array.isArray(bundle)) {
+            return { activeCards: bundle, oldCards: loadLegacyArray(STORAGE_KEY_OLD) };
+          }
+          if (!bundle || bundle.version !== 1 || !Array.isArray(bundle.activeCards) || !Array.isArray(bundle.oldCards)) {
+            throw new Error("統合保存データの形式が正しくありません。");
+          }
+          return { activeCards: bundle.activeCards, oldCards: bundle.oldCards };
+        }
+
+        // 旧バージョンの2キー形式から読み込みます。元データは保存成功まで残します。
+        return {
+          activeCards: loadLegacyArray(STORAGE_KEY_ACTIVE),
+          oldCards: loadLegacyArray(STORAGE_KEY_OLD)
+        };
+      } catch (error) {
+        storageInitializationError = error;
+        alert(`保存データを読み込めませんでした。データを上書きしないよう、保存機能を停止しました。\n詳細：${error?.message || error}`);
+        return { activeCards: [], oldCards: [] };
       }
     }
 
+    function restoreLastSavedData() {
+      activeCards = JSON.parse(JSON.stringify(persistedSnapshot.activeCards));
+      oldCards = JSON.parse(JSON.stringify(persistedSnapshot.oldCards));
+    }
+
     function saveData() {
-      localStorage.setItem(STORAGE_KEY_ACTIVE, JSON.stringify(activeCards));
-      localStorage.setItem(STORAGE_KEY_OLD, JSON.stringify(oldCards));
+      if (storageInitializationError) {
+        restoreLastSavedData();
+        alert("保存データを正常に読み込めていないため、変更を保存できません。既存データ保護のため保存を中止しました。");
+        return false;
+      }
+
+      try {
+        const nextSnapshot = {
+          activeCards: JSON.parse(JSON.stringify(activeCards)),
+          oldCards: JSON.parse(JSON.stringify(oldCards))
+        };
+        const payload = JSON.stringify({ version: 1, ...nextSnapshot });
+
+        // 一覧とoldを1回のsetItemで保存するため、片方だけ更新される状態を防ぎます。
+        localStorage.setItem(STORAGE_KEY_BUNDLE, payload);
+        persistedSnapshot = nextSnapshot;
+
+        // 統合保存が成功した後にだけ、別キーで残る旧oldデータを整理します。
+        if (STORAGE_KEY_BUNDLE !== STORAGE_KEY_ACTIVE) {
+          try { localStorage.removeItem(STORAGE_KEY_ACTIVE); } catch (_) {}
+        }
+        try { localStorage.removeItem(STORAGE_KEY_OLD); } catch (_) {}
+        return true;
+      } catch (error) {
+        restoreLastSavedData();
+        const reason = error?.name === "QuotaExceededError"
+          ? "ブラウザーの保存容量が不足している可能性があります。"
+          : `原因：${error?.message || error}`;
+        alert(`保存に失敗しました。\n変更は保存されず、保存前のデータに戻しました。\n${reason}`);
+        return false;
+      }
     }
 
     photoOcrBtn.addEventListener("click", () => {
@@ -985,6 +1061,7 @@
       ];
 
       const lines = [
+        CSV_FORMAT_MARKER,
         CSV_HEADERS.join(","),
         ...combinedRows.map((c) =>
           CSV_HEADERS.map((key) => {
@@ -1046,7 +1123,17 @@
       let row = [];
       let field = "";
       let inQuotes = false;
+      let afterQuote = false;
+      let lineNumber = 1;
       const text = String(csvText || "").replace(/^\uFEFF/, "");
+
+      const pushRow = () => {
+        row.push(field);
+        if (row.some((cell) => String(cell).trim() !== "")) rows.push(row);
+        row = [];
+        field = "";
+        afterQuote = false;
+      };
 
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
@@ -1058,36 +1145,105 @@
             i++;
           } else if (ch === '"') {
             inQuotes = false;
+            afterQuote = true;
           } else {
             field += ch;
+            if (ch === "\n") lineNumber++;
           }
+          continue;
+        }
+
+        if (ch === ",") {
+          row.push(field);
+          field = "";
+          afterQuote = false;
+        } else if (ch === "\r" || ch === "\n") {
+          pushRow();
+          if (ch === "\r" && next === "\n") i++;
+          lineNumber++;
+        } else if (ch === '"') {
+          if (field.length !== 0 || afterQuote) {
+            throw new Error(`${lineNumber}行目：引用符の位置が正しくありません。`);
+          }
+          inQuotes = true;
         } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ",") {
-            row.push(field);
-            field = "";
-          } else if (ch === "\r" && next === "\n") {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = "";
-            i++;
-          } else if (ch === "\n" || ch === "\r") {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = "";
+          if (afterQuote) {
+            if (ch !== " " && ch !== "\t") {
+              throw new Error(`${lineNumber}行目：閉じ引用符の後に不正な文字があります。`);
+            }
           } else {
             field += ch;
           }
         }
       }
-      if (field.length > 0 || row.length > 0) {
-        row.push(field);
-        rows.push(row);
+
+      if (inQuotes) {
+        throw new Error(`${lineNumber}行目：引用符が閉じられていません。`);
       }
-      return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+      if (field.length > 0 || row.length > 0 || afterQuote) pushRow();
+      return rows;
+    }
+
+    function validateCsvRows(parsedRows) {
+      if (!parsedRows.length) {
+        throw new Error("CSVにデータがありません。");
+      }
+
+      let headerIndex = 0;
+      const firstRow = parsedRows[0];
+      if (firstRow.length === 1 && firstRow[0] === CSV_FORMAT_MARKER) {
+        headerIndex = 1;
+      } else if (firstRow.length === 1 && firstRow[0].startsWith("#MEISHI_APP_CSV_FORMAT_")) {
+        throw new Error("このCSVのバージョンには対応していません。現在のアプリからCSVを出力し直してください。");
+      }
+
+      const headerRow = parsedRows[headerIndex];
+      if (!headerRow || headerRow.length !== CSV_HEADERS.length ||
+          !CSV_HEADERS.every((header, index) => String(headerRow[index]).trim() === header)) {
+        throw new Error("このアプリのCSV形式ではありません。ヘッダー名・列数・列順を確認してください。");
+      }
+
+      const dataRows = parsedRows.slice(headerIndex + 1);
+      if (dataRows.length === 0) {
+        throw new Error("CSVに名刺データがありません。");
+      }
+
+      dataRows.forEach((cols, index) => {
+        const line = headerIndex + index + 2;
+        if (cols.length !== CSV_HEADERS.length) {
+          throw new Error(`${line}行目：列数が正しくありません（${CSV_HEADERS.length}列必要ですが、${cols.length}列です）。`);
+        }
+
+        const record = {};
+        CSV_HEADERS.forEach((header, colIndex) => {
+          record[header] = String(cols[colIndex] ?? "").trim();
+        });
+
+        if (record.dataStatus !== "active" && record.dataStatus !== "old") {
+          throw new Error(`${line}行目：dataStatus は active または old である必要があります。`);
+        }
+        if (!record.id) {
+          throw new Error(`${line}行目：名刺IDがありません。アプリから出力したCSVか確認してください。`);
+        }
+        if (!record.name || !record.company) {
+          throw new Error(`${line}行目：氏名または会社名が空欄です。`);
+        }
+        if (record.favorite !== "0" && record.favorite !== "1") {
+          throw new Error(`${line}行目：お気に入りの値が正しくありません（0 または 1 が必要です）。`);
+        }
+        if (record.inputDate && !isValidCsvDate(record.inputDate)) {
+          throw new Error(`${line}行目：入力日の形式が正しくありません（YYYY-MM-DD が必要です）。`);
+        }
+      });
+
+      return { headerRow, dataRows };
+    }
+
+    function isValidCsvDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const [year, month, day] = value.split("-").map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
     }
 
     function findMatchingCardIndexInList(list, candidate) {
@@ -1191,7 +1347,10 @@
 
       activeCards = nextActive;
       oldCards = nextOld;
-      saveData();
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
       renderAll();
       setMode("list");
       renderCrossStatusWarnings(crossWarnings);
@@ -1260,7 +1419,10 @@
         }
       }
 
-      saveData();
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
       renderAll();
       setMode("list");
       renderCrossStatusWarnings(crossWarnings);
@@ -1342,34 +1504,22 @@
       reader.onload = () => {
         try {
           const parsedRows = parseCsvText(reader.result);
-          if (parsedRows.length < 2) {
-            alert("読み込める名刺データが見つかりませんでした。");
-            return;
-          }
-
-          const headerRow = parsedRows[0].map((h) => h.trim());
-          const hasHeader = headerRow.includes("name") || headerRow.includes("company");
-          const dataRows = hasHeader ? parsedRows.slice(1) : parsedRows;
+          const validatedCsv = validateCsvRows(parsedRows);
+          const headerRow = validatedCsv.headerRow;
+          const dataRows = validatedCsv.dataRows;
 
           const parsedEntries = [];
           for (const cols of dataRows) {
             const recordObj = {};
-            if (hasHeader) {
-              headerRow.forEach((h, idx) => {
-                recordObj[h] = (cols[idx] ?? "").trim();
-              });
-            } else {
-              CSV_HEADERS.forEach((h, idx) => {
-                recordObj[h] = (cols[idx] ?? "").trim();
-              });
-            }
+            headerRow.forEach((h, idx) => {
+              recordObj[h] = String(cols[idx] ?? "").trim();
+            });
             const built = buildParsedCardFromRecord(recordObj);
             if (built) parsedEntries.push(built);
           }
 
           if (parsedEntries.length === 0) {
-            alert("読み込める名刺データが見つかりませんでした。");
-            return;
+            throw new Error("読み込める名刺データがありません。");
           }
 
           const crossWarnings = [];
@@ -1423,9 +1573,12 @@
           } else {
             applyCsvImport(newItems, [], crossWarnings, "skip");
           }
-        } catch {
-          alert("CSVファイルの読み込みに失敗しました。形式をご確認ください。");
+        } catch (error) {
+          alert(`CSVの読み込みを中止しました。\n既存データは変更していません。\n理由：${error?.message || "CSVファイルの形式を確認してください。"}`);
         }
+      };
+      reader.onerror = () => {
+        alert("CSVファイルを読み込めませんでした。ファイルが破損していないか確認してください。");
       };
       reader.readAsText(file, "UTF-8");
     });
@@ -1868,10 +2021,14 @@
     });
 
     function finalizeSave() {
-      saveData();
+      if (!saveData()) {
+        renderAll();
+        return false;
+      }
       renderAll();
       hideConfirmBox();
       resetForm();
+      return true;
     }
 
     function resetForm() {
@@ -1944,9 +2101,45 @@
         memo: document.getElementById("editMemo").value.trim()
       };
 
+      const editDuplicates = activeCards.filter((card) => {
+        if (card === oldCard) return false;
+        const sameName = normalizeSpace(card.name) === normalizeSpace(updatedCard.name);
+        return Boolean(normalizeSpace(updatedCard.name)) && sameName;
+      });
+
+      if (editDuplicates.length > 0) {
+        const sameNameAndCompany = editDuplicates.filter((card) =>
+          normalizeSpace(card.company) !== "" &&
+          normalizeSpace(card.company) === normalizeSpace(updatedCard.company)
+        );
+        const sameNameOnly = editDuplicates.filter((card) =>
+          !sameNameAndCompany.includes(card)
+        );
+        const warningLines = [];
+        if (sameNameAndCompany.length > 0) {
+          warningLines.push(
+            "【氏名と会社名が一致】",
+            ...sameNameAndCompany.map((card) => `・${card.name} ／ ${card.company}`)
+          );
+        }
+        if (sameNameOnly.length > 0) {
+          warningLines.push(
+            "【氏名のみ一致】",
+            ...sameNameOnly.map((card) => `・${card.name} ／ ${card.company || "会社名なし"}`)
+          );
+        }
+        const proceed = confirm(
+          `編集後のデータと一致する可能性がある名刺が一覧に存在します。\n\n${warningLines.join("\n")}\n\n重複を確認したうえで、このまま保存しますか？\n「OK」：保存する\n「キャンセル」：編集に戻る`
+        );
+        if (!proceed) return;
+      }
+
       moveToOld(oldCard, "編集（更新前データ）");
       activeCards[idx] = updatedCard;
-      saveData();
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
       renderAll();
       editSection.style.display = "none";
     });
@@ -1959,7 +2152,10 @@
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
       target.favorite = !Boolean(target.favorite);
-      saveData();
+      if (!saveData()) {
+        renderActiveList();
+        return;
+      }
       renderActiveList();
     };
 
@@ -2035,19 +2231,36 @@
           if (idx === -1) return;
           const [removed] = activeCards.splice(idx, 1);
           moveToOld(removed, "削除");
-          saveData();
+          if (!saveData()) {
+            renderAll();
+            return;
+          }
           renderAll();
         }
       );
     };
 
-    window.permanentlyDeleteOldCard = function (oldId, indexFallback) {
-      let idx = oldCards.findIndex((c) => c.oldId && c.oldId === oldId);
-      if (idx === -1 && typeof indexFallback === "number") {
-        idx = indexFallback;
+    window.permanentlyDeleteOldCard = function (oldId) {
+      const targetId = String(oldId ?? "");
+      if (!targetId) {
+        alert("完全削除できませんでした。対象データのoldIdが空欄です。データは削除していません。");
+        return;
       }
-      if (idx < 0 || idx >= oldCards.length) return;
 
+      const matchedIndexes = [];
+      oldCards.forEach((card, index) => {
+        if (card.oldId && card.oldId === targetId) matchedIndexes.push(index);
+      });
+      if (matchedIndexes.length === 0) {
+        alert("完全削除できませんでした。一致するoldIdが見つかりません。データは削除していません。");
+        return;
+      }
+      if (matchedIndexes.length > 1) {
+        alert("完全削除できませんでした。同じoldIdを持つデータが複数あります。誤削除防止のため削除を中止しました。");
+        return;
+      }
+
+      const idx = matchedIndexes[0];
       const target = oldCards[idx];
       const label = `${target.name || "(氏名なし)"} / ${target.company || "(会社名なし)"}`;
       if (!confirm(`このoldデータを完全に削除しますか？\n（${label}）\n※ 元に戻すことはできません。`)) {
@@ -2055,16 +2268,31 @@
       }
 
       oldCards.splice(idx, 1);
-      saveData();
+      if (!saveData()) {
+        renderOldList();
+        return;
+      }
       renderOldList();
     };
 
     function escapeHtml(str) {
-      return String(str || "")
+      return String(str ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeInlineJsString(str) {
+      const jsEscaped = String(str ?? "")
+        .replaceAll("\\", "\\\\")
+        .replaceAll("'", "\\'")
+        .replaceAll("\r", "\\r")
+        .replaceAll("\n", "\\n")
+        .replaceAll("\u2028", "\\u2028")
+        .replaceAll("\u2029", "\\u2029");
+      return escapeHtml(jsEscaped);
     }
 
     function renderActiveList() {
@@ -2086,7 +2314,7 @@
               <button
                 type="button"
                 class="star-btn ${isFav ? "is-fav" : ""}"
-                onclick="toggleFavorite('${escapeHtml(c.id)}')"
+                onclick="toggleFavorite('${escapeInlineJsString(c.id)}')"
                 title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
                 aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
               >${isFav ? "★" : "☆"}</button>
@@ -2101,8 +2329,8 @@
             <td>${escapeHtml(c.memo)}</td>
             <td>
               <div class="row-actions">
-                <button type="button" class="secondary" onclick="startEditCard('${escapeHtml(c.id)}')">編集</button>
-                <button type="button" class="danger" onclick="deleteCard('${escapeHtml(c.id)}')">oldへ移動</button>
+                <button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>
+                <button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>
               </div>
             </td>
           </tr>
@@ -2122,7 +2350,7 @@
 
       oldListEl.innerHTML = oldCards
         .map(
-          (c, idx) => `
+          (c) => `
           <tr>
             <td>${escapeHtml(c.archivedAt)}</td>
             <td>${escapeHtml(c.archiveReason)}</td>
@@ -2137,7 +2365,7 @@
               <button
                 type="button"
                 class="trash-btn"
-                onclick="permanentlyDeleteOldCard('${escapeHtml(c.oldId || "")}', ${idx})"
+                onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}')"
                 title="完全削除（元に戻せません）"
                 aria-label="完全削除"
               >🗑️</button>
