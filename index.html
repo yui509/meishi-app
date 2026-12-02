@@ -22,6 +22,54 @@
       margin-top: -10px;
       margin-bottom: 14px;
     }
+    .mode-select-box {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      background: #f5f7fa;
+    }
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .mode-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mode-card h3 {
+      margin: 0 0 6px 0;
+    }
+    .mode-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #444;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: #eef3f8;
+      border-radius: 8px;
+      border: 1px solid #d0d7de;
+    }
+    .current-mode-badge {
+      font-size: 14px;
+      font-weight: bold;
+      color: #0f3d7c;
+    }
     .menu-box {
       border: 1px solid #ccc;
       border-radius: 8px;
@@ -333,84 +381,279 @@
   <h1>名刺管理アプリ</h1>
   <p id="appUpdatedAtInfo" class="app-meta">アプリ更新日時：-</p>
 
-  <section class="menu-box">
-    <div class="menu-buttons">
-      <button type="button" class="menu-btn" data-mode="register">登録</button>
-      <button type="button" class="menu-btn" data-mode="search">検索</button>
-      <button type="button" class="menu-btn" data-mode="list">一覧</button>
-      <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
-    </div>
-    <div class="csv-actions">
-      <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
-      <div class="combo-import-btn" role="group" aria-label="CSV読込">
-        <select id="csvImportModeSelect" class="combo-import-select" aria-label="読込方式">
-          <option value="diff">差分</option>
-          <option value="overwrite_all">書き換え</option>
-        </select>
-        <button type="button" id="importCsvBtn" class="combo-import-trigger">CSV読込</button>
+  <section id="modeSelectScreen" class="mode-select-box">
+    <h2>利用モードの選択</h2>
+    <p class="note" style="margin-top: 0;">用途に合わせてモードを選択してください。</p>
+    <div class="mode-cards">
+      <div class="mode-card">
+        <div>
+          <h3>個人入力</h3>
+          <p>新規登録・編集・検索・一覧・CSV入出力・画面データ消去が可能です。編集や登録ではoldデータに履歴を残しません。</p>
+        </div>
+        <button type="button" class="primary select-mode-btn" data-app-mode="personal">個人入力で開く</button>
       </div>
-      <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
+      <div class="mode-card">
+        <div>
+          <h3>マスター更新</h3>
+          <p>登録・編集（元データをoldへ移動）・検索・一覧・oldデータ・oldへ移動・CSV入出力・画面データ消去が可能です。</p>
+        </div>
+        <button type="button" class="primary select-mode-btn" data-app-mode="master">マスター更新で開く</button>
+      </div>
+      <div class="mode-card">
+        <div>
+          <h3>閲覧</h3>
+          <p>検索・一覧・oldデータ・CSV読込が可能です。登録・編集・oldへ移動・CSV出力・画面データ消去はできません。</p>
+        </div>
+        <button type="button" class="secondary select-mode-btn" data-app-mode="view">閲覧で開く</button>
+      </div>
     </div>
-    <p class="note">※ 端末移行やキャッシュ削除に備えて、こまめに「CSV出力（old含む）」で保存し、必要なときに「CSV読込」で一覧とoldデータを復元できます。</p>
   </section>
 
-  <div id="csvCrossWarningBox" class="warn-box" style="display: none;"></div>
-
-  <section id="sectionRegister" class="box" style="display: none;">
-    <h2>名刺データの登録</h2>
-    <div class="actions" style="margin-top: 0; margin-bottom: 14px;">
-      <button type="button" id="photoOcrBtn" class="secondary">アルバム・写真から読込</button>
-      <input type="file" id="cardPhotoInput" accept="image/*" style="display: none;" />
-      <span id="ocrStatusText" class="note" style="margin-top: 0;"></span>
+  <div id="appWorkspace" style="display: none;">
+    <div class="top-bar">
+      <span id="currentModeLabel" class="current-mode-badge">現在のモード：-</span>
+      <button type="button" id="backToModeSelectBtn" class="secondary">モード選択画面へ戻る</button>
     </div>
-    <form id="cardForm">
-      <div class="row-4">
-        <label>氏名（必須）
-          <input type="text" id="name" required placeholder="例：山田 太郎" />
-        </label>
-        <label>氏名ふりがな（カタカナ）
-          <input type="text" id="nameKana" placeholder="例：ヤマダ タロウ" />
-          <span id="nameKanaError" class="field-error"></span>
-        </label>
-        <label>会社名（必須）
-          <input type="text" id="company" required placeholder="例：株式会社サンプル建設" />
-        </label>
-        <label>会社名ふりがな（カタカナ）
-          <input type="text" id="companyKana" placeholder="例：カブシキガイシャサンプルケンセツ" />
-          <span id="companyKanaError" class="field-error"></span>
-        </label>
-      </div>
 
-      <div class="row-3">
-        <label>住所
-          <input type="text" id="address" placeholder="例：愛知県豊明市..." />
-          <span id="addressError" class="field-error"></span>
-        </label>
-        <label>電話番号
-          <input type="tel" id="tel" placeholder="例：03-1234-5678" />
-        </label>
-        <label>メールアドレス
-          <input type="email" id="email" placeholder="例：taro@example.com" />
-        </label>
+    <section class="menu-box">
+      <div class="menu-buttons">
+        <button type="button" class="menu-btn" data-mode="register">登録</button>
+        <button type="button" class="menu-btn" data-mode="search">検索</button>
+        <button type="button" class="menu-btn" data-mode="list">一覧</button>
+        <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
       </div>
-
-      <div class="row-4">
-        <label>部署
-          <select id="departmentSelect">
-            <option value="">（選択なし）</option>
-            <option value="営業部">営業部</option>
-            <option value="企画部">企画部</option>
-            <option value="開発部・技術部">開発部・技術部</option>
-            <option value="総務・人事部">総務・人事部</option>
-            <option value="経理・財務部">経理・財務部</option>
-            <option value="広報・マーケティング部">広報・マーケティング部</option>
-            <option value="その他">その他</option>
+      <div class="csv-actions">
+        <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
+        <div class="combo-import-btn" role="group" aria-label="CSV読込">
+          <select id="csvImportModeSelect" class="combo-import-select" aria-label="読込方式">
+            <option value="diff">差分</option>
+            <option value="overwrite_all">書き換え</option>
           </select>
-        </label>
+          <button type="button" id="importCsvBtn" class="combo-import-trigger">CSV読込</button>
+        </div>
+        <button type="button" id="clearScreenDataBtn" class="danger">画面上のデータを空にする</button>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
+      </div>
+      <p id="modeGuideText" class="note"></p>
+    </section>
 
+    <section id="sectionRegister" class="box" style="display: none;">
+      <h2>名刺データの登録</h2>
+      <div class="actions" style="margin-top: 0; margin-bottom: 14px;">
+        <button type="button" id="photoOcrBtn" class="secondary">アルバム・写真から読込</button>
+        <input type="file" id="cardPhotoInput" accept="image/*" style="display: none;" />
+        <span id="ocrStatusText" class="note" style="margin-top: 0;"></span>
+      </div>
+      <form id="cardForm">
+        <div class="row-4">
+          <label>氏名（必須）
+            <input type="text" id="name" required placeholder="例：山田 太郎" />
+          </label>
+          <label>氏名ふりがな（カタカナ）
+            <input type="text" id="nameKana" placeholder="例：ヤマダ タロウ" />
+            <span id="nameKanaError" class="field-error"></span>
+          </label>
+          <label>会社名（必須）
+            <input type="text" id="company" required placeholder="例：株式会社サンプル建設" />
+          </label>
+          <label>会社名ふりがな（カタカナ）
+            <input type="text" id="companyKana" placeholder="例：カブシキガイシャサンプルケンセツ" />
+            <span id="companyKanaError" class="field-error"></span>
+          </label>
+        </div>
+
+        <div class="row-3">
+          <label>住所
+            <input type="text" id="address" placeholder="例：愛知県豊明市..." />
+            <span id="addressError" class="field-error"></span>
+          </label>
+          <label>電話番号
+            <input type="tel" id="tel" placeholder="例：03-1234-5678" />
+          </label>
+          <label>メールアドレス
+            <input type="email" id="email" placeholder="例：taro@example.com" />
+          </label>
+        </div>
+
+        <div class="row-4">
+          <label>部署
+            <select id="departmentSelect">
+              <option value="">（選択なし）</option>
+              <option value="営業部">営業部</option>
+              <option value="企画部">企画部</option>
+              <option value="開発部・技術部">開発部・技術部</option>
+              <option value="総務・人事部">総務・人事部</option>
+              <option value="経理・財務部">経理・財務部</option>
+              <option value="広報・マーケティング部">広報・マーケティング部</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+
+          <label>役職
+            <select id="positionSelect">
+              <option value="">（選択なし）</option>
+              <option value="代表取締役・社長">代表取締役・社長</option>
+              <option value="役員・取締役">役員・取締役</option>
+              <option value="本部長・事業部長">本部長・事業部長</option>
+              <option value="部長">部長</option>
+              <option value="次長・課長">次長・課長</option>
+              <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+              <option value="一般・担当">一般・担当</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+
+          <label>業種
+            <select id="industrySelect">
+              <option value="">（選択なし）</option>
+              <option value="建設・不動産">建設・不動産</option>
+              <option value="IT・情報通信">IT・情報通信</option>
+              <option value="金融・保険">金融・保険</option>
+              <option value="製造・メーカー">製造・メーカー</option>
+              <option value="医療・福祉">医療・福祉</option>
+              <option value="流通・小売・商社">流通・小売・商社</option>
+              <option value="運輸・物流">運輸・物流</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+
+          <label>入力日（交換時期）
+            <input type="date" id="inputDate" />
+          </label>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="checkbox-label">
+            <input type="checkbox" id="favorite" />
+            <span>お気に入り登録</span>
+          </label>
+        </div>
+
+        <div>
+          <label>メモ（手入力のみ）
+            <textarea id="memo" placeholder="例：展示会で名刺交換。次回は来月連絡予定"></textarea>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="submitBtn" class="primary">登録する</button>
+          <button type="button" id="clearFormBtn" class="secondary">入力クリア</button>
+        </div>
+        <p class="note">
+          ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。登録済みの会社名と同じ場合は、登録済み住所・業種を自動で反映します。
+        </p>
+      </form>
+
+      <div id="confirmArea" class="warn-box" style="display: none;"></div>
+    </section>
+
+    <section id="editSection" class="edit-box" style="display: none;">
+      <h2>登録済みデータの編集</h2>
+      <form id="editForm">
+        <input type="hidden" id="editId" />
+        <div class="row-4">
+          <label>氏名（必須）
+            <input type="text" id="editName" required />
+          </label>
+          <label>氏名ふりがな（カタカナ）
+            <input type="text" id="editNameKana" />
+            <span id="editNameKanaError" class="field-error"></span>
+          </label>
+          <label>会社名（必須）
+            <input type="text" id="editCompany" required />
+          </label>
+          <label>会社名ふりがな（カタカナ）
+            <input type="text" id="editCompanyKana" />
+            <span id="editCompanyKanaError" class="field-error"></span>
+          </label>
+        </div>
+
+        <div class="row-3">
+          <label>住所
+            <input type="text" id="editAddress" />
+            <span id="editAddressError" class="field-error"></span>
+          </label>
+          <label>電話番号
+            <input type="tel" id="editTel" />
+          </label>
+          <label>メールアドレス
+            <input type="email" id="editEmail" />
+          </label>
+        </div>
+
+        <div class="row-4">
+          <label>部署
+            <select id="editDepartmentSelect">
+              <option value="">（選択なし）</option>
+              <option value="営業部">営業部</option>
+              <option value="企画部">企画部</option>
+              <option value="開発部・技術部">開発部・技術部</option>
+              <option value="総務・人事部">総務・人事部</option>
+              <option value="経理・財務部">経理・財務部</option>
+              <option value="広報・マーケティング部">広報・マーケティング部</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+
+          <label>役職
+            <select id="editPositionSelect">
+              <option value="">（選択なし）</option>
+              <option value="代表取締役・社長">代表取締役・社長</option>
+              <option value="役員・取締役">役員・取締役</option>
+              <option value="本部長・事業部長">本部長・事業部長</option>
+              <option value="部長">部長</option>
+              <option value="次長・課長">次長・課長</option>
+              <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+              <option value="一般・担当">一般・担当</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+
+          <label>業種
+            <select id="editIndustrySelect">
+              <option value="">（選択なし）</option>
+              <option value="建設・不動産">建設・不動産</option>
+              <option value="IT・情報通信">IT・情報通信</option>
+              <option value="金融・保険">金融・保険</option>
+              <option value="製造・メーカー">製造・メーカー</option>
+              <option value="医療・福祉">医療・福祉</option>
+              <option value="流通・小売・商社">流通・小売・商社</option>
+              <option value="運輸・物流">運輸・物流</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+
+          <label>入力日（交換時期）
+            <input type="date" id="editInputDate" />
+          </label>
+        </div>
+
+        <div>
+          <label>メモ（手入力のみ）
+            <textarea id="editMemo"></textarea>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="saveEditBtn" class="primary">変更を保存</button>
+          <button type="button" id="cancelEditBtn" class="secondary">編集キャンセル</button>
+        </div>
+        <p id="editSaveNote" class="note"></p>
+      </form>
+    </section>
+
+    <section id="sectionSearch" class="box" style="display: none;">
+      <h2>検索・絞り込み</h2>
+      <div class="grid">
+        <label>氏名
+          <input type="text" id="searchName" placeholder="例：あ / やまだたろう / 山田太郎" />
+        </label>
+        <label>会社名
+          <input type="text" id="searchCompany" placeholder="例：あ / やまだ / ヤマダ" />
+        </label>
         <label>役職
-          <select id="positionSelect">
-            <option value="">（選択なし）</option>
+          <select id="searchPosition">
+            <option value="">すべて</option>
             <option value="代表取締役・社長">代表取締役・社長</option>
             <option value="役員・取締役">役員・取締役</option>
             <option value="本部長・事業部長">本部長・事業部長</option>
@@ -421,10 +664,9 @@
             <option value="その他">その他</option>
           </select>
         </label>
-
         <label>業種
-          <select id="industrySelect">
-            <option value="">（選択なし）</option>
+          <select id="searchIndustry">
+            <option value="">すべて</option>
             <option value="建設・不動産">建設・不動産</option>
             <option value="IT・情報通信">IT・情報通信</option>
             <option value="金融・保険">金融・保険</option>
@@ -435,36 +677,120 @@
             <option value="その他">その他</option>
           </select>
         </label>
-
-        <label>入力日（交換時期）
-          <input type="date" id="inputDate" />
+        <label>地域
+          <select id="searchRegion">
+            <option value="">すべて</option>
+            <option value="北海道">北海道</option>
+            <option value="青森県">青森県</option>
+            <option value="岩手県">岩手県</option>
+            <option value="宮城県">宮城県</option>
+            <option value="秋田県">秋田県</option>
+            <option value="山形県">山形県</option>
+            <option value="福島県">福島県</option>
+            <option value="茨城県">茨城県</option>
+            <option value="栃木県">栃木県</option>
+            <option value="群馬県">群馬県</option>
+            <option value="埼玉県">埼玉県</option>
+            <option value="千葉県">千葉県</option>
+            <option value="東京都">東京都</option>
+            <option value="神奈川県">神奈川県</option>
+            <option value="新潟県">新潟県</option>
+            <option value="富山県">富山県</option>
+            <option value="石川県">石川県</option>
+            <option value="福井県">福井県</option>
+            <option value="山梨県">山梨県</option>
+            <option value="長野県">長野県</option>
+            <option value="岐阜県">岐阜県</option>
+            <option value="静岡県">静岡県</option>
+            <option value="愛知県">愛知県</option>
+            <option value="三重県">三重県</option>
+            <option value="滋賀県">滋賀県</option>
+            <option value="京都府">京都府</option>
+            <option value="大阪府">大阪府</option>
+            <option value="兵庫県">兵庫県</option>
+            <option value="奈良県">奈良県</option>
+            <option value="和歌山県">和歌山県</option>
+            <option value="鳥取県">鳥取県</option>
+            <option value="島根県">島根県</option>
+            <option value="岡山県">岡山県</option>
+            <option value="広島県">広島県</option>
+            <option value="山口県">山口県</option>
+            <option value="徳島県">徳島県</option>
+            <option value="香川県">香川県</option>
+            <option value="愛媛県">愛媛県</option>
+            <option value="高知県">高知県</option>
+            <option value="福岡県">福岡県</option>
+            <option value="佐賀県">佐賀県</option>
+            <option value="長崎県">長崎県</option>
+            <option value="熊本県">熊本県</option>
+            <option value="大分県">大分県</option>
+            <option value="宮崎県">宮崎県</option>
+            <option value="鹿児島県">鹿児島県</option>
+            <option value="沖縄県">沖縄県</option>
+            <option value="不明">不明</option>
+          </select>
+        </label>
+        <label>交換時期（入力日 開始〜終了）
+          <div style="display: flex; gap: 4px;">
+            <input type="date" id="searchDateFrom" style="width: 50%;" />
+            <input type="date" id="searchDateTo" style="width: 50%;" />
+          </div>
         </label>
       </div>
-
-      <div style="margin-bottom: 12px;">
-        <label class="checkbox-label">
-          <input type="checkbox" id="favorite" />
-          <span>お気に入り登録</span>
-        </label>
-      </div>
-
-      <div>
-        <label>メモ（手入力のみ）
-          <textarea id="memo" placeholder="例：展示会で名刺交換。次回は来月連絡予定"></textarea>
-        </label>
-      </div>
-
       <div class="actions">
-        <button type="submit" id="submitBtn" class="primary">登録する</button>
-        <button type="button" id="clearFormBtn" class="secondary">入力クリア</button>
+        <button type="button" id="resetSearchBtn" class="secondary">検索条件をリセット</button>
       </div>
       <p class="note">
-        ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。登録済みの会社名と同じ場合は、登録済み住所・業種を自動で反映します。
+        ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。
       </p>
-    </form>
+    </section>
 
-    <div id="confirmArea" class="warn-box" style="display: none;"></div>
-  </section>
+    <section id="sectionList" class="box" style="display: none;">
+      <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>お気に入り</th>
+              <th>入力日</th>
+              <th>氏名（カタカナ）</th>
+              <th>会社名（カタカナ）</th>
+              <th>部署・役職</th>
+              <th>連絡先</th>
+              <th>住所 / 地域</th>
+              <th>業種</th>
+              <th>メモ</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="activeList"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sectionOld" class="box" style="display: none;">
+      <h2>old保管データ（削除・書き換え前の履歴：<span id="oldCount">0</span>件）</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>移動日時</th>
+              <th>理由</th>
+              <th>入力日</th>
+              <th>氏名</th>
+              <th>会社名</th>
+              <th>部署・役職</th>
+              <th>連絡先</th>
+              <th>住所 / 地域 / 業種</th>
+              <th>メモ</th>
+              <th>完全削除</th>
+            </tr>
+          </thead>
+          <tbody id="oldList"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 
   <div id="finalConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalConfirmTitle">
     <div class="modal-window">
@@ -506,256 +832,12 @@
     </div>
   </div>
 
-  <section id="editSection" class="edit-box" style="display: none;">
-    <h2>登録済みデータの編集</h2>
-    <form id="editForm">
-      <input type="hidden" id="editId" />
-      <div class="row-4">
-        <label>氏名（必須）
-          <input type="text" id="editName" required />
-        </label>
-        <label>氏名ふりがな（カタカナ）
-          <input type="text" id="editNameKana" />
-          <span id="editNameKanaError" class="field-error"></span>
-        </label>
-        <label>会社名（必須）
-          <input type="text" id="editCompany" required />
-        </label>
-        <label>会社名ふりがな（カタカナ）
-          <input type="text" id="editCompanyKana" />
-          <span id="editCompanyKanaError" class="field-error"></span>
-        </label>
-      </div>
-
-      <div class="row-3">
-        <label>住所
-          <input type="text" id="editAddress" />
-          <span id="editAddressError" class="field-error"></span>
-        </label>
-        <label>電話番号
-          <input type="tel" id="editTel" />
-        </label>
-        <label>メールアドレス
-          <input type="email" id="editEmail" />
-        </label>
-      </div>
-
-      <div class="row-4">
-        <label>部署
-          <select id="editDepartmentSelect">
-            <option value="">（選択なし）</option>
-            <option value="営業部">営業部</option>
-            <option value="企画部">企画部</option>
-            <option value="開発部・技術部">開発部・技術部</option>
-            <option value="総務・人事部">総務・人事部</option>
-            <option value="経理・財務部">経理・財務部</option>
-            <option value="広報・マーケティング部">広報・マーケティング部</option>
-            <option value="その他">その他</option>
-          </select>
-        </label>
-
-        <label>役職
-          <select id="editPositionSelect">
-            <option value="">（選択なし）</option>
-            <option value="代表取締役・社長">代表取締役・社長</option>
-            <option value="役員・取締役">役員・取締役</option>
-            <option value="本部長・事業部長">本部長・事業部長</option>
-            <option value="部長">部長</option>
-            <option value="次長・課長">次長・課長</option>
-            <option value="係長・主任・リーダー">係長・主任・リーダー</option>
-            <option value="一般・担当">一般・担当</option>
-            <option value="その他">その他</option>
-          </select>
-        </label>
-
-        <label>業種
-          <select id="editIndustrySelect">
-            <option value="">（選択なし）</option>
-            <option value="建設・不動産">建設・不動産</option>
-            <option value="IT・情報通信">IT・情報通信</option>
-            <option value="金融・保険">金融・保険</option>
-            <option value="製造・メーカー">製造・メーカー</option>
-            <option value="医療・福祉">医療・福祉</option>
-            <option value="流通・小売・商社">流通・小売・商社</option>
-            <option value="運輸・物流">運輸・物流</option>
-            <option value="その他">その他</option>
-          </select>
-        </label>
-
-        <label>入力日（交換時期）
-          <input type="date" id="editInputDate" />
-        </label>
-      </div>
-
-      <div>
-        <label>メモ（手入力のみ）
-          <textarea id="editMemo"></textarea>
-        </label>
-      </div>
-
-      <div class="actions">
-        <button type="submit" id="saveEditBtn" class="primary">変更を保存（元データはoldへ）</button>
-        <button type="button" id="cancelEditBtn" class="secondary">編集キャンセル</button>
-      </div>
-    </form>
-  </section>
-
-  <section id="sectionSearch" class="box" style="display: none;">
-    <h2>検索・絞り込み</h2>
-    <div class="grid">
-      <label>氏名
-        <input type="text" id="searchName" placeholder="例：あ / やまだたろう / 山田太郎" />
-      </label>
-      <label>会社名
-        <input type="text" id="searchCompany" placeholder="例：あ / やまだ / ヤマダ" />
-      </label>
-      <label>役職
-        <select id="searchPosition">
-          <option value="">すべて</option>
-          <option value="代表取締役・社長">代表取締役・社長</option>
-          <option value="役員・取締役">役員・取締役</option>
-          <option value="本部長・事業部長">本部長・事業部長</option>
-          <option value="部長">部長</option>
-          <option value="次長・課長">次長・課長</option>
-          <option value="係長・主任・リーダー">係長・主任・リーダー</option>
-          <option value="一般・担当">一般・担当</option>
-          <option value="その他">その他</option>
-        </select>
-      </label>
-      <label>業種
-        <select id="searchIndustry">
-          <option value="">すべて</option>
-          <option value="建設・不動産">建設・不動産</option>
-          <option value="IT・情報通信">IT・情報通信</option>
-          <option value="金融・保険">金融・保険</option>
-          <option value="製造・メーカー">製造・メーカー</option>
-          <option value="医療・福祉">医療・福祉</option>
-          <option value="流通・小売・商社">流通・小売・商社</option>
-          <option value="運輸・物流">運輸・物流</option>
-          <option value="その他">その他</option>
-        </select>
-      </label>
-      <label>地域
-        <select id="searchRegion">
-          <option value="">すべて</option>
-          <option value="北海道">北海道</option>
-          <option value="青森県">青森県</option>
-          <option value="岩手県">岩手県</option>
-          <option value="宮城県">宮城県</option>
-          <option value="秋田県">秋田県</option>
-          <option value="山形県">山形県</option>
-          <option value="福島県">福島県</option>
-          <option value="茨城県">茨城県</option>
-          <option value="栃木県">栃木県</option>
-          <option value="群馬県">群馬県</option>
-          <option value="埼玉県">埼玉県</option>
-          <option value="千葉県">千葉県</option>
-          <option value="東京都">東京都</option>
-          <option value="神奈川県">神奈川県</option>
-          <option value="新潟県">新潟県</option>
-          <option value="富山県">富山県</option>
-          <option value="石川県">石川県</option>
-          <option value="福井県">福井県</option>
-          <option value="山梨県">山梨県</option>
-          <option value="長野県">長野県</option>
-          <option value="岐阜県">岐阜県</option>
-          <option value="静岡県">静岡県</option>
-          <option value="愛知県">愛知県</option>
-          <option value="三重県">三重県</option>
-          <option value="滋賀県">滋賀県</option>
-          <option value="京都府">京都府</option>
-          <option value="大阪府">大阪府</option>
-          <option value="兵庫県">兵庫県</option>
-          <option value="奈良県">奈良県</option>
-          <option value="和歌山県">和歌山県</option>
-          <option value="鳥取県">鳥取県</option>
-          <option value="島根県">島根県</option>
-          <option value="岡山県">岡山県</option>
-          <option value="広島県">広島県</option>
-          <option value="山口県">山口県</option>
-          <option value="徳島県">徳島県</option>
-          <option value="香川県">香川県</option>
-          <option value="愛媛県">愛媛県</option>
-          <option value="高知県">高知県</option>
-          <option value="福岡県">福岡県</option>
-          <option value="佐賀県">佐賀県</option>
-          <option value="長崎県">長崎県</option>
-          <option value="熊本県">熊本県</option>
-          <option value="大分県">大分県</option>
-          <option value="宮崎県">宮崎県</option>
-          <option value="鹿児島県">鹿児島県</option>
-          <option value="沖縄県">沖縄県</option>
-          <option value="不明">不明</option>
-        </select>
-      </label>
-      <label>交換時期（入力日 開始〜終了）
-        <div style="display: flex; gap: 4px;">
-          <input type="date" id="searchDateFrom" style="width: 50%;" />
-          <input type="date" id="searchDateTo" style="width: 50%;" />
-        </div>
-      </label>
-    </div>
-    <div class="actions">
-      <button type="button" id="resetSearchBtn" class="secondary">検索条件をリセット</button>
-    </div>
-    <p class="note">
-      ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。
-    </p>
-  </section>
-
-  <section id="sectionList" class="box" style="display: none;">
-    <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
-    <div style="overflow-x: auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>お気に入り</th>
-            <th>入力日</th>
-            <th>氏名（カタカナ）</th>
-            <th>会社名（カタカナ）</th>
-            <th>部署・役職</th>
-            <th>連絡先</th>
-            <th>住所 / 地域</th>
-            <th>業種</th>
-            <th>メモ</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody id="activeList"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="sectionOld" class="box" style="display: none;">
-    <h2>old保管データ（削除・書き換え前の履歴：<span id="oldCount">0</span>件）</h2>
-    <div style="overflow-x: auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>移動日時</th>
-            <th>理由</th>
-            <th>入力日</th>
-            <th>氏名</th>
-            <th>会社名</th>
-            <th>部署・役職</th>
-            <th>連絡先</th>
-            <th>住所 / 地域 / 業種</th>
-            <th>メモ</th>
-            <th>完全削除</th>
-          </tr>
-        </thead>
-        <tbody id="oldList"></tbody>
-      </table>
-    </div>
-  </section>
-
   <script>
     // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 13:20";
+    const APP_UPDATED_AT = "2026/12/02 14:52";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
-    // 既存の一覧キーを統合データの保存先として再利用し、移行時の容量増加を抑えます。
     const STORAGE_KEY_BUNDLE = STORAGE_KEY_ACTIVE;
     const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V1";
 
@@ -808,11 +890,13 @@
       "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
     ];
 
+    // "personal" | "master" | "view" | null
+    let currentAppMode = null;
+    let currentTabMode = "list";
     let storageInitializationError = null;
     const initialData = loadInitialData();
     let activeCards = initialData.activeCards;
     let oldCards = initialData.oldCards;
-    // 最後に保存が成功した状態。保存に失敗した場合は必ずここへ戻します。
     let persistedSnapshot = cloneSnapshot(initialData);
     let pendingAction = null;
     let pendingFinalCallback = null;
@@ -821,12 +905,19 @@
     let industryManualOverride = false;
 
     const appUpdatedAtInfo = document.getElementById("appUpdatedAtInfo");
+    const modeSelectScreen = document.getElementById("modeSelectScreen");
+    const appWorkspace = document.getElementById("appWorkspace");
+    const currentModeLabel = document.getElementById("currentModeLabel");
+    const backToModeSelectBtn = document.getElementById("backToModeSelectBtn");
+    const modeGuideText = document.getElementById("modeGuideText");
+    const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
+    const editSaveNote = document.getElementById("editSaveNote");
+
     const sectionRegister = document.getElementById("sectionRegister");
     const sectionSearch = document.getElementById("sectionSearch");
     const sectionList = document.getElementById("sectionList");
     const sectionOld = document.getElementById("sectionOld");
     const editSection = document.getElementById("editSection");
-    const csvCrossWarningBox = document.getElementById("csvCrossWarningBox");
 
     const exportCsvBtn = document.getElementById("exportCsvBtn");
     const csvImportModeSelect = document.getElementById("csvImportModeSelect");
@@ -881,7 +972,95 @@
       appUpdatedAtInfo.textContent = `アプリ更新日時：${APP_UPDATED_AT}`;
     }
 
+    function applyAppModeUI() {
+      if (!currentAppMode) {
+        modeSelectScreen.style.display = "block";
+        appWorkspace.style.display = "none";
+        return;
+      }
+
+      modeSelectScreen.style.display = "none";
+      appWorkspace.style.display = "block";
+
+      const regBtn = document.querySelector('.menu-btn[data-mode="register"]');
+      const oldBtn = document.querySelector('.menu-btn[data-mode="old"]');
+
+      if (currentAppMode === "personal") {
+        currentModeLabel.textContent = "現在のモード：個人入力";
+        regBtn.style.display = "";
+        oldBtn.style.display = "none";
+        exportCsvBtn.style.display = "";
+        clearScreenDataBtn.style.display = "";
+        saveEditBtn.textContent = "変更を保存";
+        editSaveNote.textContent = "※ 個人入力モードでは、編集してもoldデータには履歴を残しません。";
+        modeGuideText.textContent =
+          "※ 個人入力モード：編集・登録ではoldデータに履歴を残しません。各人のフォルダへCSV出力し、マスター更新で差分読込してください。";
+      } else if (currentAppMode === "master") {
+        currentModeLabel.textContent = "現在のモード：マスター更新";
+        regBtn.style.display = "";
+        oldBtn.style.display = "";
+        exportCsvBtn.style.display = "";
+        clearScreenDataBtn.style.display = "";
+        saveEditBtn.textContent = "変更を保存（元データはoldへ）";
+        editSaveNote.textContent = "※ マスター更新モードでは、変更前のデータがoldデータへ移動します。";
+        modeGuideText.textContent =
+          "※ マスター更新モード：個人入力フォルダのCSVを「差分」で読み込み、名刺の持ち主都合などの履歴はoldデータへ移動できます。";
+      } else {
+        currentModeLabel.textContent = "現在のモード：閲覧";
+        regBtn.style.display = "none";
+        oldBtn.style.display = "";
+        exportCsvBtn.style.display = "none";
+        clearScreenDataBtn.style.display = "none";
+        editSection.style.display = "none";
+        modeGuideText.textContent =
+          "※ 閲覧モード：検索・一覧・oldデータの確認とCSV読込（差分・書き換え）ができます。登録・編集・old移動・CSV出力・画面データ消去はできません。";
+      }
+
+      if (currentAppMode === "view" && currentTabMode === "register") {
+        currentTabMode = "list";
+      }
+      if (currentAppMode === "personal" && currentTabMode === "old") {
+        currentTabMode = "list";
+      }
+
+      setMode(currentTabMode);
+      renderAll();
+    }
+
+    function enterAppMode(mode) {
+      currentAppMode = mode;
+      if (mode === "personal") {
+        currentTabMode = "register";
+      } else {
+        currentTabMode = "list";
+      }
+      editSection.style.display = "none";
+      hideConfirmBox();
+      applyAppModeUI();
+    }
+
+    document.querySelectorAll(".select-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        enterAppMode(btn.dataset.appMode);
+      });
+    });
+
+    backToModeSelectBtn.addEventListener("click", () => {
+      currentAppMode = null;
+      editSection.style.display = "none";
+      hideConfirmBox();
+      applyAppModeUI();
+    });
+
     function setMode(mode) {
+      if (currentAppMode === "view" && mode === "register") {
+        mode = "list";
+      }
+      if (currentAppMode === "personal" && mode === "old") {
+        mode = "list";
+      }
+      currentTabMode = mode;
+
       sectionRegister.style.display = mode === "register" ? "block" : "none";
       sectionSearch.style.display = mode === "search" ? "block" : "none";
       sectionList.style.display = (mode === "list" || mode === "search") ? "block" : "none";
@@ -900,6 +1079,28 @@
       btn.addEventListener("click", () => {
         setMode(btn.dataset.mode);
       });
+    });
+
+    clearScreenDataBtn.addEventListener("click", () => {
+      if (currentAppMode === "view") return;
+
+      const confirmed = confirm(
+        "画面上のデータを空にしますか？\n\n" +
+        "※ 画面上の一覧データとoldデータの両方がすべて消去されます。\n" +
+        "※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
+      );
+      if (!confirmed) return;
+
+      activeCards = [];
+      oldCards = [];
+      editSection.style.display = "none";
+      hideConfirmBox();
+
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
+      renderAll();
     });
 
     function cloneSnapshot(snapshot) {
@@ -924,7 +1125,6 @@
         const bundleRaw = localStorage.getItem(STORAGE_KEY_BUNDLE);
         if (bundleRaw !== null) {
           const bundle = JSON.parse(bundleRaw);
-          // 配列なら旧バージョンの一覧データなので、oldキーと組み合わせて読み込みます。
           if (Array.isArray(bundle)) {
             return { activeCards: bundle, oldCards: loadLegacyArray(STORAGE_KEY_OLD) };
           }
@@ -934,7 +1134,6 @@
           return { activeCards: bundle.activeCards, oldCards: bundle.oldCards };
         }
 
-        // 旧バージョンの2キー形式から読み込みます。元データは保存成功まで残します。
         return {
           activeCards: loadLegacyArray(STORAGE_KEY_ACTIVE),
           oldCards: loadLegacyArray(STORAGE_KEY_OLD)
@@ -965,11 +1164,9 @@
         };
         const payload = JSON.stringify({ version: 1, ...nextSnapshot });
 
-        // 一覧とoldを1回のsetItemで保存するため、片方だけ更新される状態を防ぎます。
         localStorage.setItem(STORAGE_KEY_BUNDLE, payload);
         persistedSnapshot = nextSnapshot;
 
-        // 統合保存が成功した後にだけ、別キーで残る旧oldデータを整理します。
         if (STORAGE_KEY_BUNDLE !== STORAGE_KEY_ACTIVE) {
           try { localStorage.removeItem(STORAGE_KEY_ACTIVE); } catch (_) {}
         }
@@ -1071,15 +1268,19 @@
     }
 
     function exportCsvAll() {
-      const combinedRows = [
-        ...activeCards.map((c) => ({ ...c, dataStatus: "active" })),
-        ...oldCards.map((c) => ({ ...c, dataStatus: "old" }))
-      ];
+      if (currentAppMode === "view") return;
+
+      const rowsSource = currentAppMode === "personal"
+        ? activeCards.map((c) => ({ ...c, dataStatus: "active" }))
+        : [
+            ...activeCards.map((c) => ({ ...c, dataStatus: "active" })),
+            ...oldCards.map((c) => ({ ...c, dataStatus: "old" }))
+          ];
 
       const lines = [
         CSV_FORMAT_MARKER,
         CSV_HEADERS.join(","),
-        ...combinedRows.map((c) =>
+        ...rowsSource.map((c) =>
           CSV_HEADERS.map((key) => {
             if (key === "dataStatus") return escapeCsvCell(c.dataStatus || "active");
             if (key === "favorite") return escapeCsvCell(c.favorite ? "1" : "0");
@@ -1262,52 +1463,76 @@
       return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
     }
 
-    function findMatchingCardIndexInList(list, candidate) {
-      return list.findIndex(
-        (existing) =>
-          (existing.id && candidate.id && existing.id === candidate.id) ||
-          (normalizeSpace(existing.name) === normalizeSpace(candidate.name) &&
-            normalizeSpace(existing.company) === normalizeSpace(candidate.company) &&
-            normalizeSpace(existing.tel) === normalizeSpace(candidate.tel) &&
-            normalizeSpace(existing.email) === normalizeSpace(candidate.email))
-      );
+    function isSameCardIdentity(a, b) {
+      if (!a || !b) return false;
+      if (a.id && b.id && String(a.id).trim() === String(b.id).trim()) {
+        return true;
+      }
+      const nameA = normalizeForSearch(a.name);
+      const nameB = normalizeForSearch(b.name);
+      const companyA = normalizeForSearch(a.company);
+      const companyB = normalizeForSearch(b.company);
+      return Boolean(nameA && companyA && nameA === nameB && companyA === companyB);
     }
 
-    function renderCrossStatusWarnings(crossWarnings) {
-      if (!crossWarnings || crossWarnings.length === 0) {
-        csvCrossWarningBox.style.display = "none";
-        csvCrossWarningBox.innerHTML = "";
-        return;
+    function findMatchingCardIndexInList(list, candidate) {
+      return list.findIndex((existing) => isSameCardIdentity(existing, candidate));
+    }
+
+    function findCrossStatusConflicts(parsedEntries) {
+      const conflicts = [];
+
+      for (const entry of parsedEntries) {
+        const incomingArea = entry.dataStatus === "old" ? "old" : "一覧";
+        const oppositeStatus = entry.dataStatus === "old" ? "active" : "old";
+        const oppositeArea = oppositeStatus === "old" ? "old" : "一覧";
+        const oppositeList = oppositeStatus === "old" ? oldCards : activeCards;
+
+        const matchIndex = findMatchingCardIndexInList(oppositeList, entry.card);
+        if (matchIndex !== -1) {
+          conflicts.push({
+            card: entry.card,
+            incomingArea,
+            targetArea: oppositeArea,
+            existing: oppositeList[matchIndex]
+          });
+        }
       }
 
-      const itemsHtml = crossWarnings
-        .map((w) => {
-          const name = w.card.name || "(氏名なし)";
-          const company = w.card.company || "(会社名なし)";
-          const incomingLabel = w.dataStatus === "old" ? "CSV: old" : "CSV: 一覧";
-          const existingLabel = w.dataStatus === "old" ? "既存: 一覧" : "既存: old保管";
-          return `<li><strong>${escapeHtml(name)}</strong> ／ ${escapeHtml(company)}（${escapeHtml(incomingLabel)} ⇔ ${escapeHtml(existingLabel)}）</li>`;
+      for (let i = 0; i < parsedEntries.length; i++) {
+        for (let j = i + 1; j < parsedEntries.length; j++) {
+          const a = parsedEntries[i];
+          const b = parsedEntries[j];
+          if (a.dataStatus !== b.dataStatus && isSameCardIdentity(a.card, b.card)) {
+            const areaA = a.dataStatus === "old" ? "old" : "一覧";
+            const areaB = b.dataStatus === "old" ? "old" : "一覧";
+            conflicts.push({
+              card: a.card,
+              incomingArea: `${areaA} と ${areaB}`,
+              targetArea: `${areaA} と ${areaB}（CSV内）`,
+              existing: b.card
+            });
+          }
+        }
+      }
+
+      return conflicts;
+    }
+
+    function formatCrossConflictAbortMessage(conflicts) {
+      const details = conflicts
+        .map((item) => {
+          const name = item.card.name || "(氏名なし)";
+          const company = item.card.company || "(会社名なし)";
+          return `・${name} ／ ${company}（取り込むデータ：${item.incomingArea} ／ 取り込み先：${item.targetArea}）`;
         })
-        .join("");
+        .join("\n");
 
-      csvCrossWarningBox.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
-          <div>
-            <strong>【警告】一覧のデータとoldデータの間で重複が見つかりました（${crossWarnings.length}件）</strong>
-            <p class="note" style="margin-top: 4px; margin-bottom: 6px;">
-              誤更新を防ぐため、一覧とoldをまたぐ重複は自動上書き・自動移動していません。必要に応じて「一覧」や「oldデータ」から内容をご確認ください。
-            </p>
-            <ul style="margin: 4px 0 0 0; padding-left: 20px; font-size: 13px;">${itemsHtml}</ul>
-          </div>
-          <button type="button" id="closeCrossWarningBtn" class="secondary">閉じる</button>
-        </div>
-      `;
-      csvCrossWarningBox.style.display = "block";
-
-      document.getElementById("closeCrossWarningBtn")?.addEventListener("click", () => {
-        csvCrossWarningBox.style.display = "none";
-        csvCrossWarningBox.innerHTML = "";
-      });
+      return (
+        "一覧とoldをまたぐ重複が見つかったため、CSV全体の取り込みを中止しました。\n" +
+        "他のデータも含め取り込みは行っておらず、既存データは変更していません。\n\n" +
+        `【該当データ】\n${details}`
+      );
     }
 
     function buildParsedCardFromRecord(recordObj) {
@@ -1344,7 +1569,7 @@
       return { dataStatus: isOldRow ? "old" : "active", card: cardObj };
     }
 
-    function applyOverwriteAllImport(parsedEntries, crossWarnings) {
+    function applyOverwriteAllImport(parsedEntries) {
       const nextActive = [];
       const nextOld = [];
 
@@ -1369,18 +1594,10 @@
       }
       renderAll();
       setMode("list");
-      renderCrossStatusWarnings(crossWarnings);
-
-      const parts = [
-        `書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`
-      ];
-      if (crossWarnings.length > 0) {
-        parts.push(`一覧/oldまたぎ重複警告：${crossWarnings.length}件`);
-      }
-      alert(`CSVの書き換え読込が完了しました。\n${parts.join(" / ")}`);
+      alert(`CSVの書き換え読込が完了しました。\n書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`);
     }
 
-    function applyCsvImport(newItems, duplicatePairs, crossWarnings, mode) {
+    function applyCsvImport(newItems, duplicatePairs, mode) {
       let addedActiveCount = 0;
       let addedOldCount = 0;
       let updatedActiveCount = 0;
@@ -1424,7 +1641,9 @@
             const idx = activeCards.findIndex((c) => c.id === pair.existing.id);
             if (idx !== -1) {
               const oldCard = activeCards[idx];
-              moveToOld(oldCard, "CSV読込（上書き更新前）");
+              if (currentAppMode === "master") {
+                moveToOld(oldCard, "CSV読込（上書き更新前）");
+              }
               activeCards[idx] = {
                 ...pair.incoming.card,
                 id: oldCard.id
@@ -1441,7 +1660,6 @@
       }
       renderAll();
       setMode("list");
-      renderCrossStatusWarnings(crossWarnings);
 
       const summaryParts = [
         `一覧新規：${addedActiveCount}件`,
@@ -1452,14 +1670,11 @@
       } else {
         summaryParts.push(`重複スキップ：${skippedCount}件`);
       }
-      if (crossWarnings.length > 0) {
-        summaryParts.push(`一覧/oldまたぎ重複警告：${crossWarnings.length}件`);
-      }
       alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
     }
 
-    function openCsvDupModal(newItems, duplicatePairs, crossWarnings) {
-      pendingCsvImport = { newItems, duplicatePairs, crossWarnings };
+    function openCsvDupModal(newItems, duplicatePairs) {
+      pendingCsvImport = { newItems, duplicatePairs };
       csvDupSummaryText.textContent =
         `新規データ ${newItems.length}件、同区分で重複するデータ ${duplicatePairs.length}件が見つかりました。重複データの扱いを指定してください。`;
 
@@ -1491,16 +1706,16 @@
 
     csvDupSkipBtn.addEventListener("click", () => {
       if (!pendingCsvImport) return;
-      const { newItems, duplicatePairs, crossWarnings } = pendingCsvImport;
+      const { newItems, duplicatePairs } = pendingCsvImport;
       closeCsvDupModal();
-      applyCsvImport(newItems, duplicatePairs, crossWarnings, "skip");
+      applyCsvImport(newItems, duplicatePairs, "skip");
     });
 
     csvDupOverwriteBtn.addEventListener("click", () => {
       if (!pendingCsvImport) return;
-      const { newItems, duplicatePairs, crossWarnings } = pendingCsvImport;
+      const { newItems, duplicatePairs } = pendingCsvImport;
       closeCsvDupModal();
-      applyCsvImport(newItems, duplicatePairs, crossWarnings, "overwrite");
+      applyCsvImport(newItems, duplicatePairs, "overwrite");
     });
 
     importCsvBtn.addEventListener("click", () => {
@@ -1538,21 +1753,14 @@
             throw new Error("読み込める名刺データがありません。");
           }
 
-          const crossWarnings = [];
-          for (const entry of parsedEntries) {
-            const oppositeList = entry.dataStatus === "old" ? activeCards : oldCards;
-            const oppositeMatchIdx = findMatchingCardIndexInList(oppositeList, entry.card);
-            if (oppositeMatchIdx !== -1) {
-              crossWarnings.push({
-                dataStatus: entry.dataStatus,
-                existing: oppositeList[oppositeMatchIdx],
-                card: entry.card
-              });
-            }
+          const crossConflicts = findCrossStatusConflicts(parsedEntries);
+          if (crossConflicts.length > 0) {
+            alert(formatCrossConflictAbortMessage(crossConflicts));
+            return;
           }
 
           if (importMode === "overwrite_all") {
-            applyOverwriteAllImport(parsedEntries, crossWarnings);
+            applyOverwriteAllImport(parsedEntries);
             return;
           }
 
@@ -1561,12 +1769,6 @@
 
           for (const entry of parsedEntries) {
             const sameList = entry.dataStatus === "old" ? oldCards : activeCards;
-            const oppositeList = entry.dataStatus === "old" ? activeCards : oldCards;
-            const oppositeMatchIdx = findMatchingCardIndexInList(oppositeList, entry.card);
-            if (oppositeMatchIdx !== -1) {
-              continue;
-            }
-
             const sameMatchIdx = findMatchingCardIndexInList(sameList, entry.card);
             if (sameMatchIdx !== -1) {
               duplicatePairs.push({
@@ -1579,15 +1781,15 @@
             }
           }
 
-          if (newItems.length === 0 && duplicatePairs.length === 0 && crossWarnings.length === 0) {
+          if (newItems.length === 0 && duplicatePairs.length === 0) {
             alert("読み込める名刺データが見つかりませんでした。");
             return;
           }
 
           if (duplicatePairs.length > 0) {
-            openCsvDupModal(newItems, duplicatePairs, crossWarnings);
+            openCsvDupModal(newItems, duplicatePairs);
           } else {
-            applyCsvImport(newItems, [], crossWarnings, "skip");
+            applyCsvImport(newItems, [], "skip");
           }
         } catch (error) {
           alert(`CSVの読み込みを中止しました。\n既存データは変更していません。\n理由：${error?.message || "CSVファイルの形式を確認してください。"}`);
@@ -1941,6 +2143,7 @@
 
     cardForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (currentAppMode === "view") return;
       updateCreateSubmitState();
       if (submitBtn.disabled) return;
 
@@ -1963,12 +2166,16 @@
           .map((d) => `<li><strong>${escapeHtml(d.label)}：</strong>「${escapeHtml(d.oldVal)}」 → 「${escapeHtml(d.newVal)}」</li>`)
           .join("");
 
+        const overwriteLabel = currentAppMode === "master"
+          ? "上書き更新する（元データはoldへ保管）"
+          : "上書き更新する";
+
         showConfirmBox(
           `
           <strong>同氏名・同会社名で一部情報が異なる既存データがあります。どうしますか？</strong>
           <ul style="margin: 6px 0;">${diffHtml || "<li>（スペース差などの軽微な違いがあります）</li>"}</ul>
           <div class="actions" style="margin-top: 8px;">
-            <button type="button" id="confirmOverwriteBtn" class="primary">上書き更新する（元データはoldへ保管）</button>
+            <button type="button" id="confirmOverwriteBtn" class="primary">${escapeHtml(overwriteLabel)}</button>
             <button type="button" id="confirmAddNewBtn">別件として新規登録する</button>
             <button type="button" id="cancelConfirmBtn" class="secondary">キャンセル</button>
           </div>
@@ -1979,7 +2186,9 @@
               const actionCopy = { ...pendingAction };
               openFinalConfirmModal(actionCopy.candidate, () => {
                 const oldItem = activeCards[actionCopy.existingIndex];
-                moveToOld(oldItem, "書き換え（上書き更新前）");
+                if (currentAppMode === "master") {
+                  moveToOld(oldItem, "書き換え（上書き更新前）");
+                }
                 activeCards[actionCopy.existingIndex] = actionCopy.candidate;
                 finalizeSave();
               });
@@ -2065,6 +2274,7 @@
     });
 
     window.startEditCard = function (id) {
+      if (currentAppMode === "view") return;
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
 
@@ -2089,6 +2299,7 @@
 
     editForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (currentAppMode === "view") return;
       updateEditSubmitState();
       if (saveEditBtn.disabled) return;
 
@@ -2150,7 +2361,9 @@
         if (!proceed) return;
       }
 
-      moveToOld(oldCard, "編集（更新前データ）");
+      if (currentAppMode === "master") {
+        moveToOld(oldCard, "編集（更新前データ）");
+      }
       activeCards[idx] = updatedCard;
       if (!saveData()) {
         renderAll();
@@ -2165,6 +2378,7 @@
     });
 
     window.toggleFavorite = function (id) {
+      if (currentAppMode === "view") return;
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
       target.favorite = !Boolean(target.favorite);
@@ -2231,6 +2445,7 @@
     });
 
     window.deleteCard = function (id) {
+      if (currentAppMode !== "master") return;
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
 
@@ -2257,6 +2472,7 @@
     };
 
     window.permanentlyDeleteOldCard = function (oldId) {
+      if (currentAppMode === "view") return;
       const targetId = String(oldId ?? "");
       if (!targetId) {
         alert("完全削除できませんでした。対象データのoldIdが空欄です。データは削除していません。");
@@ -2320,21 +2536,41 @@
         return;
       }
 
+      const isViewMode = currentAppMode === "view";
+      const canMoveToOld = currentAppMode === "master";
+
       activeListEl.innerHTML = filtered
         .map(
           (c) => {
             const isFav = Boolean(c.favorite);
+            const favControlHtml = isViewMode
+              ? `<span title="${isFav ? "お気に入り登録中" : "お気に入り未登録"}">${isFav ? "★" : "☆"}</span>`
+              : `<button
+                  type="button"
+                  class="star-btn ${isFav ? "is-fav" : ""}"
+                  onclick="toggleFavorite('${escapeInlineJsString(c.id)}')"
+                  title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
+                  aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
+                >${isFav ? "★" : "☆"}</button>`;
+
+            const actionButtons = [];
+            if (!isViewMode) {
+              actionButtons.push(
+                `<button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>`
+              );
+            }
+            if (canMoveToOld) {
+              actionButtons.push(
+                `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
+              );
+            }
+            const actionCellHtml = actionButtons.length > 0
+              ? `<div class="row-actions">${actionButtons.join("")}</div>`
+              : `<span class="note">閲覧のみ</span>`;
+
             return `
           <tr>
-            <td>
-              <button
-                type="button"
-                class="star-btn ${isFav ? "is-fav" : ""}"
-                onclick="toggleFavorite('${escapeInlineJsString(c.id)}')"
-                title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
-                aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
-              >${isFav ? "★" : "☆"}</button>
-            </td>
+            <td>${favControlHtml}</td>
             <td>${escapeHtml(c.inputDate)}</td>
             <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
             <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
@@ -2343,12 +2579,7 @@
             <td>${escapeHtml(c.address)}<br><span style="color:#0b57d0;">地域: ${escapeHtml(c.region)}</span></td>
             <td>${escapeHtml(c.industry)}</td>
             <td>${escapeHtml(c.memo)}</td>
-            <td>
-              <div class="row-actions">
-                <button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>
-                <button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>
-              </div>
-            </td>
+            <td>${actionCellHtml}</td>
           </tr>
         `;
           }
@@ -2364,6 +2595,8 @@
         return;
       }
 
+      const isViewMode = currentAppMode === "view";
+
       oldListEl.innerHTML = oldCards
         .map(
           (c) => `
@@ -2378,13 +2611,17 @@
             <td>${escapeHtml(c.address)}（地域: ${escapeHtml(c.region)} / 業種: ${escapeHtml(c.industry)}）</td>
             <td>${escapeHtml(c.memo)}</td>
             <td>
-              <button
-                type="button"
-                class="trash-btn"
-                onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}')"
-                title="完全削除（元に戻せません）"
-                aria-label="完全削除"
-              >🗑️</button>
+              ${
+                isViewMode
+                  ? `<span class="note">閲覧のみ</span>`
+                  : `<button
+                      type="button"
+                      class="trash-btn"
+                      onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}')"
+                      title="完全削除（元に戻せません）"
+                      aria-label="完全削除"
+                    >🗑️</button>`
+              }
             </td>
           </tr>
         `
@@ -2399,7 +2636,7 @@
     }
 
     updateCreateSubmitState();
-    renderAll();
+    applyAppModeUI();
   </script>
 </body>
 </html>
