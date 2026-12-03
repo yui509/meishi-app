@@ -1,0 +1,4584 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>名刺管理アプリ</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 16px;
+      line-height: 1.5;
+      color: #222;
+    }
+    h1 {
+      display: inline-block;
+      margin-top: 0;
+      margin-bottom: 14px;
+      padding: 7px 16px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #0f172a;
+      background: linear-gradient(135deg, #fff7ed 0%, #fef9c3 55%, #e0f2fe 100%);
+      border: none;
+      border-radius: 0;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+      transform: none;
+    }
+    h2 {
+      margin-top: 0;
+    }
+    #appWorkspace .box h2,
+    #appWorkspace .edit-box h2 {
+      margin: 0 0 12px 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #cbd5e1;
+    }
+    .app-meta {
+      font-size: 12px;
+      color: #555;
+      margin-top: -10px;
+      margin-bottom: 14px;
+    }
+    .mode-select-box {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      background: #f5f7fa;
+    }
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .mode-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mode-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #cbd5e1;
+    }
+    .mode-card p {
+      margin: 0;
+      font-size: 13px;
+      color: #555;
+    }
+    .mode-capable-list {
+      margin: 0 0 10px 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.65;
+    }
+    .mode-capable-list li {
+      margin-bottom: 2px;
+    }
+    .mode-incapable-note {
+      margin: 0;
+      font-size: 12px;
+      color: #555;
+      line-height: 1.5;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: #eef3f8;
+      border-radius: 8px;
+      border: 1px solid #d0d7de;
+    }
+    .current-mode-badge {
+      font-size: 14px;
+      font-weight: bold;
+      color: #0f3d7c;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #dce8f8;
+    }
+    .menu-box {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+      background: #f5f7fa;
+    }
+    body.mode-personal .top-bar {
+      background: #ebf4ff;
+      border-color: #74a9ff;
+    }
+    body.mode-personal .current-mode-badge {
+      background: #1f6feb;
+      color: #fff;
+    }
+    body.mode-personal .menu-box {
+      background: #f4f9ff;
+      border-color: #91bfff;
+    }
+    body.mode-master .top-bar {
+      background: #fff4e5;
+      border-color: #f59f00;
+    }
+    body.mode-master .current-mode-badge {
+      background: #d9480f;
+      color: #fff;
+    }
+    body.mode-master .menu-box {
+      background: #fffaf2;
+      border-color: #ffc078;
+    }
+    body.mode-view .top-bar {
+      background: #ebfbee;
+      border-color: #69db7c;
+    }
+    body.mode-view .current-mode-badge {
+      background: #2b8a3e;
+      color: #fff;
+    }
+    body.mode-view .menu-box {
+      background: #f4fcf6;
+      border-color: #8ce99a;
+    }
+    .csv-source-info {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #222;
+    }
+    .folder-hint-text {
+      font-size: 12px;
+      color: #333;
+      font-weight: bold;
+      margin: 8px 0 0 0;
+    }
+    .clear-data-spacer {
+      margin-left: auto;
+      padding-left: 28px;
+    }
+    .menu-section-divider {
+      border: 0;
+      border-top: 1px solid #cbd5e1;
+      margin: 14px -16px 12px -16px;
+    }
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 220px;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .menu-btn {
+      text-align: center;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    .menu-btn.active {
+      background: #1f6feb;
+      color: #fff;
+      border-color: #1f6feb;
+      font-weight: bold;
+    }
+    .csv-actions {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .combo-import-btn {
+      display: inline-flex;
+      align-items: stretch;
+      border: 1px solid #adb5bd;
+      border-radius: 4px;
+      background: #e9ecef;
+      overflow: hidden;
+      height: 36px;
+    }
+    .combo-import-select {
+      border: none;
+      border-right: 1px solid #adb5bd;
+      background: #fff;
+      color: #222;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 0 8px;
+      border-radius: 0;
+      cursor: pointer;
+      outline: none;
+    }
+    .combo-import-select:focus {
+      background: #eef6ff;
+    }
+    .combo-import-trigger {
+      border: none;
+      background: #e9ecef;
+      color: #222;
+      font-size: 14px;
+      padding: 0 12px;
+      border-radius: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .combo-import-trigger:hover {
+      background: #dfe4e8;
+    }
+    .box {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+      background: #fafafa;
+    }
+    .row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .row-postal-address {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 860px) {
+      .row-4, .row-3, .row-postal-address {
+        grid-template-columns: 1fr;
+      }
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      font-weight: bold;
+      gap: 4px;
+    }
+    label.checkbox-label {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    label.checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      cursor: pointer;
+    }
+    input, select, textarea, button {
+      padding: 8px;
+      font-size: 14px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      background: #fff;
+      font-family: inherit;
+    }
+    .custom-other-input {
+      margin-top: 4px;
+      font-size: 13px;
+      padding: 6px 8px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: #1f6feb;
+      color: #fff;
+      border-color: #1f6feb;
+    }
+    button.danger {
+      background: #fff;
+      color: #111;
+      border: 2px solid #c92a2a;
+    }
+    button.danger:hover {
+      background: #fff5f5;
+      border-color: #a61e1e;
+    }
+    button.secondary {
+      background: #e9ecef;
+      color: #222;
+      border-color: #adb5bd;
+    }
+    button.star-btn {
+      padding: 4px 10px;
+      font-size: 18px;
+      line-height: 1;
+      border-radius: 6px;
+      background: #fff;
+      color: #adb5bd;
+      border: 1px solid #ced4da;
+    }
+    button.star-btn:hover {
+      border-color: #eab308;
+    }
+    button.star-btn.is-fav {
+      background: #fef9c3;
+      color: #eab308;
+      border-color: #eab308;
+    }
+    button.trash-btn {
+      padding: 3px 9px;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.1;
+      border-radius: 6px;
+      background: #fff5f5;
+      color: #c92a2a;
+      border: 1px solid #ffa8a8;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button.trash-btn:hover,
+    button.trash-btn:focus-visible {
+      background: #ffe3e3;
+      border-color: #c92a2a;
+      transform: scale(1.05);
+    }
+    .actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    #sectionList table,
+    #sectionSearchResult table {
+      table-layout: fixed;
+      width: 100%;
+    }
+    #sectionList th,
+    #sectionList td,
+    #sectionSearchResult th,
+    #sectionSearchResult td {
+      padding: 7px 6px;
+      line-height: 1.4;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    #sectionList th:nth-child(1),
+    #sectionList td:nth-child(1),
+    #sectionSearchResult th:nth-child(1),
+    #sectionSearchResult td:nth-child(1) {
+      width: 52px;
+      text-align: center;
+    }
+    #sectionList th:nth-child(2),
+    #sectionList td:nth-child(2),
+    #sectionSearchResult th:nth-child(2),
+    #sectionSearchResult td:nth-child(2) {
+      width: 15%;
+    }
+    #sectionList th:nth-child(3),
+    #sectionList td:nth-child(3),
+    #sectionSearchResult th:nth-child(3),
+    #sectionSearchResult td:nth-child(3) {
+      width: 17%;
+    }
+    #sectionList th:nth-child(4),
+    #sectionList td:nth-child(4),
+    #sectionSearchResult th:nth-child(4),
+    #sectionSearchResult td:nth-child(4) {
+      width: 16%;
+    }
+    #sectionList th:nth-child(5),
+    #sectionList td:nth-child(5),
+    #sectionSearchResult th:nth-child(5),
+    #sectionSearchResult td:nth-child(5) {
+      width: 138px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    #sectionList th:nth-child(6),
+    #sectionList td:nth-child(6),
+    #sectionSearchResult th:nth-child(6),
+    #sectionSearchResult td:nth-child(6) {
+      width: auto;
+    }
+    #sectionList th:nth-child(7),
+    #sectionList td:nth-child(7),
+    #sectionSearchResult th:nth-child(7),
+    #sectionSearchResult td:nth-child(7) {
+      width: 146px;
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    #sectionList .row-actions,
+    #sectionSearchResult .row-actions {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 4px;
+    }
+    #sectionList .row-actions button,
+    #sectionSearchResult .row-actions button {
+      padding: 3px 5px;
+      font-size: 11px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    #sectionList .star-btn,
+    #sectionSearchResult .star-btn {
+      padding: 2px 5px;
+      font-size: 14px;
+      line-height: 1.1;
+    }
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: #334155;
+    }
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pagination-bar button {
+      padding: 3px 8px;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .pagination-page-info {
+      font-weight: bold;
+      color: #0f172a;
+    }
+    th {
+      background: #efefef;
+    }
+    .note {
+      font-size: 12px;
+      color: #555;
+      margin-top: 6px;
+    }
+    .field-error {
+      font-size: 12px;
+      font-weight: normal;
+      color: #c92a2a;
+      min-height: 16px;
+    }
+    .input-error {
+      border-color: #c92a2a !important;
+      background: #fff5f5 !important;
+    }
+    .warn-box {
+      background: #fff8e6;
+      border: 1px solid #e6b800;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+      margin-bottom: 16px;
+    }
+    .edit-box {
+      background: #eef6ff;
+      border: 1px solid #74a9ff;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .row-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-window {
+      background: #fff;
+      border-radius: 8px;
+      max-width: 560px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      border: 1px solid #ccc;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-window h3 {
+      margin-top: 0;
+      margin-bottom: 12px;
+    }
+    .confirm-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 16px 0;
+      border-top: 1px solid #e5e5e5;
+    }
+    .confirm-list li {
+      padding: 6px 0;
+      border-bottom: 1px solid #e5e5e5;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .confirm-label {
+      color: #555;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+    .confirm-val {
+      text-align: right;
+      word-break: break-word;
+    }
+    .dup-preview-list {
+      background: #fff8e6;
+      border: 1px solid #e6b800;
+      border-radius: 6px;
+      padding: 10px 12px 10px 26px;
+      margin: 10px 0 16px 0;
+      font-size: 13px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .dup-preview-list li {
+      margin-bottom: 4px;
+    }
+    .detail-modal-backdrop {
+      z-index: 1100;
+    }
+    .detail-modal-window {
+      max-width: 640px;
+    }
+
+    .auto-sign {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: normal;
+      color: #64748b;
+      background: #f1f5f9;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+    .home-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .view-switch-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 6px;
+      background: #fff;
+      color: #0f172a;
+      border: 1px solid #94a3b8;
+      white-space: nowrap;
+    }
+    .view-switch-btn:hover {
+      background: #f1f5f9;
+    }
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 860px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #sectionList th:nth-child(1),
+    #sectionList td:nth-child(1),
+    #sectionSearchResult th:nth-child(1),
+    #sectionSearchResult td:nth-child(1) {
+      width: 78px;
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+      text-align: center;
+    }
+    #sectionList th:nth-child(2),
+    #sectionList td:nth-child(2),
+    #sectionSearchResult th:nth-child(2),
+    #sectionSearchResult td:nth-child(2) {
+      width: 21%;
+    }
+    #sectionList th:nth-child(3),
+    #sectionList td:nth-child(3),
+    #sectionSearchResult th:nth-child(3),
+    #sectionSearchResult td:nth-child(3) {
+      width: 23%;
+    }
+    #sectionList th:nth-child(4),
+    #sectionList td:nth-child(4),
+    #sectionSearchResult th:nth-child(4),
+    #sectionSearchResult td:nth-child(4) {
+      width: 21%;
+    }
+    #sectionList th:nth-child(5),
+    #sectionList td:nth-child(5),
+    #sectionSearchResult th:nth-child(5),
+    #sectionSearchResult td:nth-child(5) {
+      width: auto;
+    }
+    #sectionList th:nth-child(6),
+    #sectionList td:nth-child(6),
+    #sectionSearchResult th:nth-child(6),
+    #sectionSearchResult td:nth-child(6) {
+      width: 142px;
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+
+    body.mobile-view {
+      max-width: 100%;
+      margin: 12px auto;
+      padding: 0 12px;
+      overflow-x: hidden;
+    }
+    body.mobile-view *,
+    body.mobile-view *::before,
+    body.mobile-view *::after {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+    body.mobile-view h1 {
+      font-size: 20px;
+      padding: 6px 12px;
+    }
+    body.mobile-view .row-4,
+    body.mobile-view .row-3,
+    body.mobile-view .row-2,
+    body.mobile-view .row-postal-address,
+    body.mobile-view .grid,
+    body.mobile-view .mode-cards {
+      grid-template-columns: 1fr;
+    }
+    body.mobile-view input,
+    body.mobile-view select,
+    body.mobile-view textarea,
+    body.mobile-view button {
+      min-height: 44px;
+      font-size: 16px;
+      padding: 10px 12px;
+    }
+    body.mobile-view button.star-btn {
+      min-height: 40px;
+      min-width: 40px;
+      padding: 6px 10px;
+      font-size: 18px;
+    }
+    body.mobile-view .menu-buttons {
+      max-width: 100%;
+    }
+    body.mobile-view .csv-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    body.mobile-view .combo-import-btn {
+      width: 100%;
+      height: auto;
+      min-height: 44px;
+    }
+    body.mobile-view .combo-import-select {
+      min-height: 44px;
+      font-size: 15px;
+    }
+    body.mobile-view .combo-import-trigger {
+      flex: 1;
+      min-height: 44px;
+      font-size: 15px;
+    }
+    body.mobile-view .clear-data-spacer {
+      margin-left: 0;
+      padding-left: 0;
+    }
+    body.mobile-view .clear-data-spacer button {
+      width: 100%;
+    }
+    body.mobile-view #sectionList table,
+    body.mobile-view #sectionSearchResult table,
+    body.mobile-view #sectionOld table {
+      table-layout: auto;
+      width: 100%;
+      border: none;
+      background: transparent;
+    }
+    body.mobile-view #sectionList thead,
+    body.mobile-view #sectionSearchResult thead,
+    body.mobile-view #sectionOld thead {
+      display: none;
+    }
+    body.mobile-view #sectionList tbody,
+    body.mobile-view #sectionSearchResult tbody,
+    body.mobile-view #sectionOld tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    body.mobile-view #sectionList tr,
+    body.mobile-view #sectionSearchResult tr,
+    body.mobile-view #sectionOld tr {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    body.mobile-view #sectionList td,
+    body.mobile-view #sectionSearchResult td,
+    body.mobile-view #sectionOld td {
+      display: block;
+      width: 100% !important;
+      border: none;
+      padding: 0;
+      text-align: left;
+      white-space: normal !important;
+      overflow: visible !important;
+      text-overflow: clip !important;
+      word-break: break-word;
+    }
+    .mobile-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .mobile-card-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .mobile-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .mobile-card-sub {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .mobile-old-summary {
+      cursor: pointer;
+    }
+    .mobile-old-meta {
+      font-size: 12px;
+      color: #64748b;
+    }
+    .mobile-old-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .mobile-old-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="home-header-row">
+    <div>
+      <h1>名刺管理アプリ</h1>
+      <p id="appUpdatedAtInfo" class="app-meta">アプリ更新日時：-</p>
+    </div>
+  </div>
+
+  <section id="modeSelectScreen" class="mode-select-box">
+    <h2>利用モードの選択</h2>
+    <p class="note" style="margin-top: 0;">用途に合わせてモードを選択してください。</p>
+    <div class="mode-cards">
+      <div class="mode-card">
+        <div>
+          <h3>個人入力</h3>
+          <ul class="mode-capable-list">
+            <li>登録</li>
+            <li>編集</li>
+            <li>検索</li>
+            <li>一覧</li>
+            <li>CSV読込/出力</li>
+            <li>登録データを空にする</li>
+          </ul>
+          <p class="mode-incapable-note">※ 編集や登録ではoldデータに履歴を残しません。</p>
+        </div>
+        <button type="button" class="primary select-mode-btn" data-app-mode="personal">個人入力で開く</button>
+      </div>
+      <div class="mode-card">
+        <div>
+          <h3>マスター更新</h3>
+          <ul class="mode-capable-list">
+            <li>登録</li>
+            <li>編集（oldデータの管理も含む）</li>
+            <li>検索</li>
+            <li>一覧</li>
+            <li>oldデータ</li>
+            <li>oldへ移動</li>
+            <li>CSV読込/出力</li>
+            <li>登録データ（old含む）を空にする</li>
+          </ul>
+        </div>
+        <button type="button" class="primary select-mode-btn" data-app-mode="master">マスター更新で開く</button>
+      </div>
+      <div class="mode-card">
+        <div>
+          <h3>閲覧</h3>
+          <ul class="mode-capable-list">
+            <li>検索</li>
+            <li>一覧</li>
+            <li>oldデータ</li>
+            <li>CSV読込</li>
+          </ul>
+        </div>
+        <button type="button" class="secondary select-mode-btn" data-app-mode="view">閲覧で開く</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="appWorkspace" style="display: none;">
+    <div class="top-bar">
+      <button type="button" id="backToModeSelectBtn" class="secondary">モード選択画面へ戻る</button>
+      <div class="top-bar-right">
+        <span id="currentModeLabel" class="current-mode-badge">現在のモード：-</span>
+        <button type="button" class="view-switch-btn" data-toggle-view="true">モバイル版に切替</button>
+      </div>
+    </div>
+
+    <section class="menu-box">
+      <div class="csv-actions">
+        <button type="button" id="exportCsvBtn" class="secondary">CSV出力（old含む）</button>
+        <div class="combo-import-btn" role="group" aria-label="CSV読込">
+          <select id="csvImportModeSelect" class="combo-import-select" aria-label="読込方式">
+            <option value="diff">差分</option>
+            <option value="overwrite_all">書き換え</option>
+          </select>
+          <button type="button" id="importCsvBtn" class="combo-import-trigger">CSV読込</button>
+        </div>
+        <span class="clear-data-spacer">
+          <button type="button" id="clearScreenDataBtn" class="danger">登録データを空にする</button>
+        </span>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
+      </div>
+      <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし</div>
+      <p id="folderHintText" class="folder-hint-text"></p>
+      <hr class="menu-section-divider" />
+      <div class="menu-buttons">
+        <button type="button" class="menu-btn" data-mode="register">登録</button>
+        <button type="button" class="menu-btn" data-mode="search">検索</button>
+        <button type="button" class="menu-btn" data-mode="list">一覧</button>
+        <button type="button" class="menu-btn" data-mode="old">oldデータ</button>
+      </div>
+      <p id="modeGuideText" class="note"></p>
+    </section>
+
+    <section id="sectionRegister" class="box" style="display: none;">
+      <h2>名刺データの登録</h2>
+      <div class="actions" style="margin-top: 0; margin-bottom: 14px;">
+        <button type="button" id="photoOcrBtn" class="secondary">アルバム・写真から読込</button>
+        <input type="file" id="cardPhotoInput" accept="image/*" style="display: none;" />
+        <span id="ocrStatusText" class="note" style="margin-top: 0;"></span>
+      </div>
+      <form id="cardForm">
+        <div class="row-4">
+          <label>氏名（必須）
+            <input type="text" id="name" required placeholder="例：山田 太郎" />
+          </label>
+          <label>氏名フリガナ
+            <input type="text" id="nameKana" placeholder="例：ヤマダ タロウ" />
+            <span id="nameKanaError" class="field-error"></span>
+          </label>
+          <label>会社名（必須）
+            <input type="text" id="company" required placeholder="例：株式会社サンプル建設" />
+          </label>
+          <label>会社名フリガナ
+            <input type="text" id="companyKana" placeholder="例：カブシキガイシャサンプルケンセツ" />
+            <span id="companyKanaError" class="field-error"></span>
+          </label>
+        </div>
+
+        <div class="row-postal-address">
+          <label><span>郵便番号<span id="postalAutoSign" class="auto-sign" style="display:none;"></span></span>
+            <input type="text" id="postalCode" inputmode="numeric" placeholder="例：470-1101" />
+            <span id="postalCodeStatus" class="note" style="margin-top: 0;"></span>
+          </label>
+          <label><span>住所<span id="addressAutoSign" class="auto-sign" style="display:none;"></span></span>
+            <input type="text" id="address" placeholder="例：愛知県豊明市..." />
+            <span id="addressError" class="field-error"></span>
+          </label>
+        </div>
+
+        <div class="row-3">
+          <label>TEL
+            <input type="tel" id="tel" inputmode="tel" placeholder="例：03-1234-5678" />
+          </label>
+          <label>Mobile
+            <input type="tel" id="mobile" inputmode="tel" placeholder="例：090-1234-5678" />
+          </label>
+          <label>FAX
+            <input type="tel" id="fax" inputmode="tel" placeholder="例：03-1234-5679" />
+          </label>
+        </div>
+
+        <div class="row-2">
+          <label>E-mail
+            <input type="email" id="email" inputmode="email" placeholder="例：taro@example.com" />
+          </label>
+          <label>URL
+            <input type="url" id="url" inputmode="url" placeholder="例：https://example.com" />
+          </label>
+        </div>
+
+        <div class="row-4">
+          <label>部署
+            <select id="departmentSelect">
+              <option value="">（選択なし）</option>
+              <option value="営業部">営業部</option>
+              <option value="企画部">企画部</option>
+              <option value="開発部・技術部">開発部・技術部</option>
+              <option value="総務・人事部">総務・人事部</option>
+              <option value="経理・財務部">経理・財務部</option>
+              <option value="広報・マーケティング部">広報・マーケティング部</option>
+              <option value="その他（手入力）">その他（手入力）</option>
+            </select>
+            <input type="text" id="departmentCustom" class="custom-other-input" style="display: none;" placeholder="部署名を手入力" />
+          </label>
+
+          <label>役職
+            <select id="positionSelect">
+              <option value="">（選択なし）</option>
+              <option value="代表取締役・社長">代表取締役・社長</option>
+              <option value="役員・取締役">役員・取締役</option>
+              <option value="本部長・事業部長">本部長・事業部長</option>
+              <option value="部長">部長</option>
+              <option value="次長・課長">次長・課長</option>
+              <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+              <option value="一般・担当">一般・担当</option>
+              <option value="その他（手入力）">その他（手入力）</option>
+            </select>
+            <input type="text" id="positionCustom" class="custom-other-input" style="display: none;" placeholder="役職名を手入力" />
+          </label>
+
+          <label>業種
+            <select id="industrySelect">
+              <option value="">（選択なし）</option>
+              <option value="建設・不動産">建設・不動産</option>
+              <option value="IT・情報通信">IT・情報通信</option>
+              <option value="金融・保険">金融・保険</option>
+              <option value="製造・メーカー">製造・メーカー</option>
+              <option value="医療・福祉">医療・福祉</option>
+              <option value="流通・小売・商社">流通・小売・商社</option>
+              <option value="運輸・物流">運輸・物流</option>
+              <option value="その他（手入力）">その他（手入力）</option>
+            </select>
+            <input type="text" id="industryCustom" class="custom-other-input" style="display: none;" placeholder="業種名を手入力" />
+          </label>
+
+          <label>入力日（交換時期）
+            <input type="date" id="inputDate" />
+          </label>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label class="checkbox-label">
+            <input type="checkbox" id="favorite" />
+            <span>お気に入り登録</span>
+          </label>
+        </div>
+
+        <div>
+          <label>メモ（手入力のみ）
+            <textarea id="memo" placeholder="例：展示会で名刺交換。次回は来月連絡予定"></textarea>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="submitBtn" class="primary">登録する</button>
+          <button type="button" id="clearFormBtn" class="secondary">入力クリア</button>
+        </div>
+        <p class="note">
+          ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。郵便番号を入力すると住所を自動補完します。氏名・会社名は入力完了時にフリガナ下書きを自動補完します（必要に応じて修正してください）。
+        </p>
+      </form>
+
+      <div id="confirmArea" class="warn-box" style="display: none;"></div>
+    </section>
+
+    <section id="editSection" class="edit-box" style="display: none;">
+      <h2>登録済みデータの編集</h2>
+      <form id="editForm">
+        <input type="hidden" id="editId" />
+        <div class="row-4">
+          <label>氏名（必須）
+            <input type="text" id="editName" required />
+          </label>
+          <label>氏名フリガナ
+            <input type="text" id="editNameKana" />
+            <span id="editNameKanaError" class="field-error"></span>
+          </label>
+          <label>会社名（必須）
+            <input type="text" id="editCompany" required />
+          </label>
+          <label>会社名フリガナ
+            <input type="text" id="editCompanyKana" />
+            <span id="editCompanyKanaError" class="field-error"></span>
+          </label>
+        </div>
+
+        <div class="row-postal-address">
+          <label><span>郵便番号<span id="editPostalAutoSign" class="auto-sign" style="display:none;"></span></span>
+            <input type="text" id="editPostalCode" inputmode="numeric" placeholder="例：470-1101" />
+            <span id="editPostalCodeStatus" class="note" style="margin-top: 0;"></span>
+          </label>
+          <label><span>住所<span id="editAddressAutoSign" class="auto-sign" style="display:none;"></span></span>
+            <input type="text" id="editAddress" inputmode="text" />
+            <span id="editAddressError" class="field-error"></span>
+          </label>
+        </div>
+
+        <div class="row-3">
+          <label>TEL
+            <input type="tel" id="editTel" inputmode="tel" />
+          </label>
+          <label>Mobile
+            <input type="tel" id="editMobile" inputmode="tel" />
+          </label>
+          <label>FAX
+            <input type="tel" id="editFax" inputmode="tel" />
+          </label>
+        </div>
+
+        <div class="row-2">
+          <label>E-mail
+            <input type="email" id="editEmail" inputmode="email" />
+          </label>
+          <label>URL
+            <input type="url" id="editUrl" inputmode="url" />
+          </label>
+        </div>
+
+        <div class="row-4">
+          <label>部署
+            <select id="editDepartmentSelect">
+              <option value="">（選択なし）</option>
+              <option value="営業部">営業部</option>
+              <option value="企画部">企画部</option>
+              <option value="開発部・技術部">開発部・技術部</option>
+              <option value="総務・人事部">総務・人事部</option>
+              <option value="経理・財務部">経理・財務部</option>
+              <option value="広報・マーケティング部">広報・マーケティング部</option>
+              <option value="その他（手入力）">その他（手入力）</option>
+            </select>
+            <input type="text" id="editDepartmentCustom" class="custom-other-input" style="display: none;" placeholder="部署名を手入力" />
+          </label>
+
+          <label>役職
+            <select id="editPositionSelect">
+              <option value="">（選択なし）</option>
+              <option value="代表取締役・社長">代表取締役・社長</option>
+              <option value="役員・取締役">役員・取締役</option>
+              <option value="本部長・事業部長">本部長・事業部長</option>
+              <option value="部長">部長</option>
+              <option value="次長・課長">次長・課長</option>
+              <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+              <option value="一般・担当">一般・担当</option>
+              <option value="その他（手入力）">その他（手入力）</option>
+            </select>
+            <input type="text" id="editPositionCustom" class="custom-other-input" style="display: none;" placeholder="役職名を手入力" />
+          </label>
+
+          <label>業種
+            <select id="editIndustrySelect">
+              <option value="">（選択なし）</option>
+              <option value="建設・不動産">建設・不動産</option>
+              <option value="IT・情報通信">IT・情報通信</option>
+              <option value="金融・保険">金融・保険</option>
+              <option value="製造・メーカー">製造・メーカー</option>
+              <option value="医療・福祉">医療・福祉</option>
+              <option value="流通・小売・商社">流通・小売・商社</option>
+              <option value="運輸・物流">運輸・物流</option>
+              <option value="その他（手入力）">その他（手入力）</option>
+            </select>
+            <input type="text" id="editIndustryCustom" class="custom-other-input" style="display: none;" placeholder="業種名を手入力" />
+          </label>
+
+          <label>入力日（交換時期）
+            <input type="date" id="editInputDate" />
+          </label>
+        </div>
+
+        <div>
+          <label>メモ（手入力のみ）
+            <textarea id="editMemo"></textarea>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="saveEditBtn" class="primary">変更を保存</button>
+          <button type="button" id="cancelEditBtn" class="secondary">編集キャンセル</button>
+        </div>
+        <p id="editSaveNote" class="note"></p>
+      </form>
+    </section>
+
+    <section id="sectionSearch" class="box" style="display: none;">
+      <h2>検索・絞り込み</h2>
+      <div class="grid">
+        <label>氏名
+          <input type="text" id="searchName" placeholder="例：あ / やまだたろう / 山田太郎" />
+        </label>
+        <label>会社名
+          <input type="text" id="searchCompany" placeholder="例：あ / やまだ / ヤマダ" />
+        </label>
+        <label>役職
+          <select id="searchPosition">
+            <option value="">すべて</option>
+            <option value="代表取締役・社長">代表取締役・社長</option>
+            <option value="役員・取締役">役員・取締役</option>
+            <option value="本部長・事業部長">本部長・事業部長</option>
+            <option value="部長">部長</option>
+            <option value="次長・課長">次長・課長</option>
+            <option value="係長・主任・リーダー">係長・主任・リーダー</option>
+            <option value="一般・担当">一般・担当</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+        <label>業種
+          <select id="searchIndustry">
+            <option value="">すべて</option>
+            <option value="建設・不動産">建設・不動産</option>
+            <option value="IT・情報通信">IT・情報通信</option>
+            <option value="金融・保険">金融・保険</option>
+            <option value="製造・メーカー">製造・メーカー</option>
+            <option value="医療・福祉">医療・福祉</option>
+            <option value="流通・小売・商社">流通・小売・商社</option>
+            <option value="運輸・物流">運輸・物流</option>
+            <option value="その他">その他</option>
+          </select>
+        </label>
+        <label>地域
+          <select id="searchRegion">
+            <option value="">すべて</option>
+            <option value="北海道">北海道</option>
+            <option value="青森県">青森県</option>
+            <option value="岩手県">岩手県</option>
+            <option value="宮城県">宮城県</option>
+            <option value="秋田県">秋田県</option>
+            <option value="山形県">山形県</option>
+            <option value="福島県">福島県</option>
+            <option value="茨城県">茨城県</option>
+            <option value="栃木県">栃木県</option>
+            <option value="群馬県">群馬県</option>
+            <option value="埼玉県">埼玉県</option>
+            <option value="千葉県">千葉県</option>
+            <option value="東京都">東京都</option>
+            <option value="神奈川県">神奈川県</option>
+            <option value="新潟県">新潟県</option>
+            <option value="富山県">富山県</option>
+            <option value="石川県">石川県</option>
+            <option value="福井県">福井県</option>
+            <option value="山梨県">山梨県</option>
+            <option value="長野県">長野県</option>
+            <option value="岐阜県">岐阜県</option>
+            <option value="静岡県">静岡県</option>
+            <option value="愛知県">愛知県</option>
+            <option value="三重県">三重県</option>
+            <option value="滋賀県">滋賀県</option>
+            <option value="京都府">京都府</option>
+            <option value="大阪府">大阪府</option>
+            <option value="兵庫県">兵庫県</option>
+            <option value="奈良県">奈良県</option>
+            <option value="和歌山県">和歌山県</option>
+            <option value="鳥取県">鳥取県</option>
+            <option value="島根県">島根県</option>
+            <option value="岡山県">岡山県</option>
+            <option value="広島県">広島県</option>
+            <option value="山口県">山口県</option>
+            <option value="徳島県">徳島県</option>
+            <option value="香川県">香川県</option>
+            <option value="愛媛県">愛媛県</option>
+            <option value="高知県">高知県</option>
+            <option value="福岡県">福岡県</option>
+            <option value="佐賀県">佐賀県</option>
+            <option value="長崎県">長崎県</option>
+            <option value="熊本県">熊本県</option>
+            <option value="大分県">大分県</option>
+            <option value="宮崎県">宮崎県</option>
+            <option value="鹿児島県">鹿児島県</option>
+            <option value="沖縄県">沖縄県</option>
+            <option value="不明">不明</option>
+          </select>
+        </label>
+        <label>交換時期（入力日 開始〜終了）
+          <div style="display: flex; gap: 4px;">
+            <input type="date" id="searchDateFrom" style="width: 50%;" />
+            <input type="date" id="searchDateTo" style="width: 50%;" />
+          </div>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="resetSearchBtn" class="secondary">検索条件をリセット</button>
+      </div>
+      <p class="note">
+        ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。「その他」は手入力された値も対象になります。
+      </p>
+    </section>
+
+    <section id="sectionSearchResult" class="box" style="display: none;">
+      <h2>検索結果（<span id="searchResultCount">0</span>件）</h2>
+      <div style="overflow-x: hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>お気に入り</th>
+              <th>氏名（フリガナ）</th>
+              <th>会社名（フリガナ）</th>
+              <th>部署・役職</th>
+              <th>業種</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="searchResultList"></tbody>
+        </table>
+      </div>
+      <div id="searchPaginationBar" class="pagination-bar"></div>
+    </section>
+
+    <section id="sectionList" class="box" style="display: none;">
+      <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
+      <div style="overflow-x: hidden;">
+        <table>
+          <thead>
+            <tr>
+              <th>お気に入り</th>
+              <th>氏名（フリガナ）</th>
+              <th>会社名（フリガナ）</th>
+              <th>部署・役職</th>
+              <th>業種</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="activeList"></tbody>
+        </table>
+      </div>
+      <div id="listPaginationBar" class="pagination-bar"></div>
+    </section>
+
+    <section id="sectionOld" class="box" style="display: none;">
+      <h2>old保管データ（削除・書き換え前の履歴：<span id="oldCount">0</span>件）</h2>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>移動日時</th>
+              <th>理由</th>
+              <th>入力日</th>
+              <th>氏名</th>
+              <th>会社名</th>
+              <th>部署・役職</th>
+              <th>連絡先</th>
+              <th>住所 / 地域 / 業種</th>
+              <th>メモ</th>
+              <th>完全削除</th>
+            </tr>
+          </thead>
+          <tbody id="oldList"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="finalConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalConfirmTitle">
+    <div class="modal-window">
+      <h3 id="finalConfirmTitle">登録内容の最終確認</h3>
+      <p id="finalConfirmMessage" style="margin-top: 0; font-size: 13px; color: #444;">この内容で名刺データを登録しますか？</p>
+      <ul id="finalConfirmSummary" class="confirm-list"></ul>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="finalCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="finalConfirmBtn" class="primary">登録する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="csvDupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvDupTitle">
+    <div class="modal-window">
+      <h3 id="csvDupTitle">CSV読込の重複確認</h3>
+      <p id="csvDupSummaryText" style="margin-top: 0; font-size: 13px; color: #333;"></p>
+      <ul id="csvDupList" class="dup-preview-list"></ul>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="csvDupCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="csvDupSkipBtn">重複をスキップして取込</button>
+        <button type="button" id="csvDupOverwriteBtn" class="primary">重複を上書き更新して取込</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overwriteExportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="overwriteExportTitle">
+    <div class="modal-window">
+      <h3 id="overwriteExportTitle">書き換え読込の確認</h3>
+      <p style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;">
+        画面上のデータは全て書き換えられます。現在のデータをCSV出力しますか？<br>
+        <span class="note">※ 選択後、読み込むCSVを選択する画面が開きます。</span>
+      </p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="overwriteExportCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="overwriteExportNoBtn" class="secondary">いいえ</button>
+        <button type="button" id="overwriteExportYesBtn" class="primary">はい</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="personalExportClearModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="personalExportClearTitle">
+    <div class="modal-window">
+      <h3 id="personalExportClearTitle">CSV出力後の確認</h3>
+      <p style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;">
+        登録データを空にしますか？<br>
+        <span class="note">※ 出力ごとにデータに被りがない別のCSVを残すため、「はい（推奨）」がおすすめです。</span>
+      </p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="personalExportKeepBtn" class="secondary">いいえ</button>
+        <button type="button" id="personalExportClearBtn" class="primary">はい（推奨）</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="csvExportConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvExportConfirmTitle">
+    <div class="modal-window">
+      <h3 id="csvExportConfirmTitle">CSV出力の確認</h3>
+      <p id="csvExportConfirmMessage" style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;"></p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="csvExportCancelBtn" class="secondary">キャンセル</button>
+        <button type="button" id="csvExportOkBtn" class="primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cardDetailModal" class="modal-backdrop detail-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cardDetailTitle">
+    <div class="modal-window detail-modal-window">
+      <h3 id="cardDetailTitle">名刺データ詳細</h3>
+      <ul id="cardDetailSummary" class="confirm-list"></ul>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="cardDetailCloseBtn" class="primary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mobilePromptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mobilePromptTitle">
+    <div class="modal-window">
+      <h3 id="mobilePromptTitle">モバイル版への切り替え案内</h3>
+      <p style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;">
+        スマートフォンで開かれています。見やすく操作しやすいモバイル版に切り替えますか？
+      </p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="mobilePromptKeepPcBtn" class="secondary">PC版のまま使う</button>
+        <button type="button" id="mobilePromptSwitchBtn" class="primary">モバイル版に切り替える</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APP_UPDATED_AT = "2026/12/03 17:30";
+    const OTHER_MANUAL_OPTION = "その他（手入力）";
+
+    const STORAGE_KEY_ACTIVE = "meishi_active_v14";
+    const STORAGE_KEY_OLD = "meishi_old_v14";
+    const STORAGE_KEY_BUNDLE = STORAGE_KEY_ACTIVE;
+    const STORAGE_KEY_BY_MODE = {
+      personal: "meishi_bundle_personal_v16",
+      master: "meishi_bundle_master_v16",
+      view: "meishi_bundle_view_v16"
+    };
+    const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V2";
+
+    const CSV_HEADERS = [
+      "dataStatus", "id", "favorite", "inputDate", "name", "nameKana",
+      "company", "companyKana", "postalCode", "address", "region",
+      "tel", "fax", "email", "department", "position", "industry",
+      "memo", "archivedAt", "archiveReason", "oldId"
+    ];
+
+    const A_GYO_CHARS = new Set([
+      "あ", "い", "う", "え", "お",
+      "ぁ", "ぃ", "ぅ", "ぇ", "ぉ",
+      "ア", "イ", "ウ", "エ", "オ",
+      "ァ", "ィ", "ゥ", "ェ", "ォ"
+    ]);
+
+    const INDUSTRY_RULES = [
+      { industry: "建設・不動産", keywords: ["建設", "工務店", "土木", "建築", "不動産", "住宅"] },
+      { industry: "IT・情報通信", keywords: ["システム", "ソフト", "デジタル", "クラウド", "IT", "通信", "ネット"] },
+      { industry: "金融・保険", keywords: ["銀行", "信用金庫", "証券", "保険", "ファイナンス", "信託"] },
+      { industry: "製造・メーカー", keywords: ["工業", "製作所", "電機", "機械", "化学", "食品", "製造"] },
+      { industry: "医療・福祉", keywords: ["医療", "病院", "クリニック", "薬局", "介護", "福祉"] },
+      { industry: "流通・小売・商社", keywords: ["商事", "商店", "ストア", "マート", "販売", "卸"] },
+      { industry: "運輸・物流", keywords: ["運輸", "運送", "物流", "倉庫", "海運", "航空"] }
+    ];
+
+    const PREFECTURES = [
+      "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
+      "茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県",
+      "新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県",
+      "静岡県", "愛知県", "三重県", "滋賀県", "京都府", "大阪府", "兵庫県",
+      "奈良県", "和歌山県", "鳥取県", "島根県", "岡山県", "広島県", "山口県",
+      "徳島県", "香川県", "愛媛県", "高知県", "福岡県", "佐賀県", "長崎県",
+      "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
+    ];
+
+    const NAME_KANA_DICT = {
+      "山田": "ヤマダ", "佐藤": "サトウ", "鈴木": "スズキ", "高橋": "タカハシ",
+      "田中": "タナカ", "伊藤": "イトウ", "渡辺": "ワタナベ", "山本": "ヤマモト",
+      "中村": "ナカムラ", "小林": "コバヤシ", "加藤": "カトウ", "吉田": "ヨシダ",
+      "山口": "ヤマグチ", "松本": "マツモト", "井上": "イノウエ", "木村": "キムラ",
+      "林": "ハヤシ", "清水": "シミズ", "山崎": "ヤマザキ", "森": "モリ",
+      "阿部": "アベ", "池田": "イケダ", "橋本": "ハシモト", "山下": "ヤマシタ",
+      "石川": "イシカワ", "中島": "ナカジマ", "前田": "マエダ", "藤田": "フジタ",
+      "小川": "オガワ", "後藤": "ゴトウ", "岡田": "オカダ", "長谷川": "ハセガワ",
+      "村上": "ムラカミ", "近藤": "コンドウ", "坂本": "サカモト", "遠藤": "エンドウ",
+      "青木": "アオキ", "藤井": "フジイ", "西村": "ニシムラ", "福田": "フクダ",
+      "太田": "オオタ", "三浦": "ミウラ", "藤原": "フジワラ", "岡本": "オカモト",
+      "松田": "マツダ", "中川": "ナカガワ", "中野": "ナカノ", "原田": "ハラダ",
+      "小野": "オノ", "田村": "タムラ", "竹内": "タケウチ", "金子": "カネコ",
+      "和田": "ワダ", "中山": "ナカヤマ", "石田": "イシダ", "上田": "ウエダ",
+      "森田": "モリタ", "原": "ハラ", "柴田": "シバタ", "酒井": "サカイ",
+      "工藤": "クドウ", "横山": "ヨコヤマ", "宮崎": "ミヤザキ", "宮本": "ミヤモト",
+      "内田": "ウチダ", "高木": "タカギ", "安藤": "アンドウ", "島田": "シマダ",
+      "谷口": "タニグチ", "大野": "オオノ", "今井": "イマイ", "丸山": "マルヤマ",
+      "河野": "コウノ", "武田": "タケダ", "藤本": "フジモト", "猪股": "イノマタ",
+      "太郎": "タロウ", "次郎": "ジロウ", "三郎": "サブロウ", "健太": "ケンタ",
+      "翔太": "ショウタ", "拓也": "タクヤ", "直樹": "ナオキ", "浩二": "コウジ",
+      "陽子": "ヨウコ", "由美": "ユミ", "裕子": "ユウコ", "恵子": "ケイコ",
+      "真由美": "マユミ", "千尋": "チヒロ", "美咲": "ミサキ", "さくら": "サクラ",
+      "花子": "ハナコ", "一郎": "イチロウ"
+    };
+
+    const COMPANY_KANA_DICT = {
+      "株式会社": "カブシキガイシャ", "有限会社": "ユウゲンガイシャ",
+      "合同会社": "ゴウドウガイシャ", "合資会社": "ゴウシガイシャ",
+      "一般社団法人": "イッパンシャダンホウジン", "公益社団法人": "コウエキシャダンホウジン",
+      "一般財団法人": "イッパンザイダンホウジン", "サンプル": "サンプル",
+      "建設": "ケンセツ", "不動産": "フドウサン", "商事": "ショウジ",
+      "工業": "コウギョウ", "製作所": "セイサクショ", "システム": "システム",
+      "デジタル": "デジタル", "情報": "ジョウホウ", "通信": "ツウシン",
+      "物流": "ブツリュウ", "運輸": "ウンユ", "医療": "イリョウ",
+      "企画": "キカク", "開発": "カイハツ"
+    };
+
+    const LETTER_TO_KANA = {
+      A: "エー", B: "ビー", C: "シー", D: "ディー", E: "イー", F: "エフ",
+      G: "ジー", H: "エイチ", I: "アイ", J: "ジェイ", K: "ケー", L: "エル",
+      M: "エム", N: "エヌ", O: "オー", P: "ピー", Q: "キュー", R: "アール",
+      S: "エス", T: "ティー", U: "ユー", V: "ブイ", W: "ダブリュー",
+      X: "エックス", Y: "ワイ", Z: "ゼット"
+    };
+
+    function romanTokenToKatakana(token) {
+      const upper = String(token || "").toUpperCase();
+      if (!upper) return "";
+      if (upper === "ABC") return "エービーシー";
+
+      let s = upper.toLowerCase();
+      let out = "";
+      let i = 0;
+
+      const digraphs = [
+        ["sh", "シュ"], ["ch", "チ"], ["ts", "ツ"], ["ph", "フ"],
+        ["th", "ス"], ["dh", "ズ"], ["wh", "ウ"]
+      ];
+      const consonants = {
+        k: "カ", g: "ガ", s: "サ", z: "ザ", t: "タ", d: "ダ",
+        n: "ナ", h: "ハ", b: "バ", p: "パ", m: "マ", y: "ヤ",
+        r: "ラ", w: "ワ", f: "フ", j: "ジ", c: "カ", l: "ラ",
+        q: "ク", v: "ブ", x: "クス"
+      };
+      const vowels = {
+        a: "ア", i: "イ", u: "ウ", e: "エ", o: "オ"
+      };
+
+      while (i < s.length) {
+        const ch = s[i];
+        if (!/[a-z]/.test(ch)) {
+          out += ch === "-" ? "ー" : "";
+          i++;
+          continue;
+        }
+
+        if (i + 1 < s.length && ch === s[i + 1] && !vowels[ch] && ch !== "n") {
+          out += "ッ";
+          i++;
+          continue;
+        }
+
+        if (ch === "n") {
+          const next = s[i + 1] || "";
+          if (!next || (!vowels[next] && next !== "y")) {
+            out += "ン";
+            i++;
+            continue;
+          }
+        }
+
+        const two = s.slice(i, i + 2);
+        const dg = digraphs.find(([k]) => two === k);
+        if (dg) {
+          const nextV = s[i + 2] || "";
+          const base = dg[1];
+          if (vowels[nextV]) {
+            const stem = base.slice(0, -1);
+            const vMap = { a: "ァ", i: "ィ", u: "ゥ", e: "ェ", o: "ォ" };
+            out += stem + (vMap[nextV] || "");
+            i += 3;
+          } else {
+            out += base;
+            i += 2;
+          }
+          continue;
+        }
+
+        if (consonants[ch]) {
+          const next1 = s[i + 1] || "";
+          const next2 = s[i + 2] || "";
+          if (next1 === "y" && vowels[next2]) {
+            const yStemMap = {
+              k: "キャ", g: "ギャ", s: "シャ", z: "ジャ", t: "チャ", d: "ヂャ",
+              n: "ニャ", h: "ヒャ", b: "ビャ", p: "ピャ", m: "ミャ", r: "リャ",
+              f: "フャ", j: "ジャ", c: "チャ", l: "リャ", v: "ヴャ"
+            };
+            const baseY = yStemMap[ch] || (consonants[ch].slice(0, -1) + "ャ");
+            if (next2 === "a") out += baseY;
+            else if (next2 === "i") out += baseY.slice(0, -1) + "ィ";
+            else if (next2 === "u") out += baseY.slice(0, -1) + "ュ";
+            else if (next2 === "e") out += baseY.slice(0, -1) + "ェ";
+            else if (next2 === "o") out += baseY.slice(0, -1) + "ョ";
+            i += 3;
+            continue;
+          }
+          if (vowels[next1]) {
+            const cStem = consonants[ch].slice(0, -1);
+            const vCharMap = { a: "ア", i: "イ", u: "ウ", e: "エ", o: "オ" };
+            out += cStem + vCharMap[next1];
+            i += 2;
+            continue;
+          }
+          out += consonants[ch];
+          i += 1;
+          continue;
+        }
+
+        if (vowels[ch]) {
+          const prev = s[i - 1] || "";
+          if (prev && vowels[prev] && prev === ch) {
+            out += "ー";
+          } else {
+            out += vowels[ch];
+          }
+          i += 1;
+          continue;
+        }
+
+        i++;
+      }
+
+      if (out) return out;
+      return upper.split("").map((c) => LETTER_TO_KANA[c] || "").join("");
+    }
+
+    function convertRomanWordsInText(text) {
+      return String(text || "").replace(/[A-Za-z][A-Za-z'-]*/g, (token) => {
+        const upper = token.toUpperCase();
+        if (upper === "ABC") return "エービーシー";
+        if (token.length <= 4 && token === upper) {
+          return token.split("").map((ch) => LETTER_TO_KANA[ch] || "").join("");
+        }
+        return romanTokenToKatakana(token);
+      });
+    }
+
+    function normalizeKanaForFurigana(rawStr) {
+      const s = normalizeFullWidthAscii(String(rawStr || ""));
+      const onlyKana = s.replace(/[^\u3041-\u3096\u30A1-\u30FAー・\s\u3000]/g, " ");
+      return hiraToKata(onlyKana).replace(/\s+/g, " ").trim();
+    }
+
+    function extractImeReadingFromEventOrInput(eventData, sourceInputEl, fallbackDraft) {
+      const fromEvent = normalizeKanaForFurigana(eventData || "");
+      if (fromEvent) return fromEvent;
+      const fromInput = normalizeKanaForFurigana(sourceInputEl.value || "");
+      if (fromInput) return fromInput;
+      return normalizeKanaForFurigana(fallbackDraft || "");
+    }
+
+    function bindImeCompositionFurigana(sourceInputEl, kanaInputEl, errorEl) {
+      let composingKanaDraft = "";
+      let committedKana = "";
+      let isComposing = false;
+      let manualKanaEdited = false;
+
+      kanaInputEl.addEventListener("input", () => {
+        if (kanaInputEl.dataset.autoWriting === "1") return;
+        const val = kanaInputEl.value.trim();
+        manualKanaEdited = val.length > 0 && val !== committedKana;
+      });
+
+      const writeAutoKana = (text) => {
+        if (manualKanaEdited) return;
+        kanaInputEl.dataset.autoWriting = "1";
+        kanaInputEl.value = text;
+        validateKanaField(kanaInputEl, errorEl);
+        updateCreateSubmitState();
+        updateEditSubmitState();
+        kanaInputEl.dataset.autoWriting = "0";
+      };
+
+      const composeDisplayText = (draftChunk) => {
+        const base = committedKana.trim();
+        const draft = (draftChunk || "").trim();
+        if (base && draft) return `${base} ${draft}`;
+        return base || draft;
+      };
+
+      sourceInputEl.addEventListener("compositionstart", (e) => {
+        isComposing = true;
+        if (!kanaInputEl.value.trim()) {
+          committedKana = "";
+          manualKanaEdited = false;
+        }
+        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
+        if (chunk) {
+          composingKanaDraft = chunk;
+          writeAutoKana(composeDisplayText(composingKanaDraft));
+        }
+      });
+
+      sourceInputEl.addEventListener("compositionupdate", (e) => {
+        isComposing = true;
+        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
+        if (chunk) {
+          composingKanaDraft = chunk;
+          writeAutoKana(composeDisplayText(composingKanaDraft));
+        }
+      });
+
+      sourceInputEl.addEventListener("compositionend", (e) => {
+        isComposing = false;
+        const finalChunk = normalizeKanaForFurigana(e.data || "") || composingKanaDraft;
+        composingKanaDraft = "";
+        if (finalChunk && !manualKanaEdited) {
+          committedKana = committedKana
+            ? (committedKana.endsWith(finalChunk) ? committedKana : `${committedKana} ${finalChunk}`)
+            : finalChunk;
+          writeAutoKana(committedKana);
+        }
+      });
+
+      sourceInputEl.addEventListener("input", (e) => {
+        if (!sourceInputEl.value.trim()) {
+          composingKanaDraft = "";
+          committedKana = "";
+          manualKanaEdited = false;
+          writeAutoKana("");
+          return;
+        }
+        if (isComposing) {
+          const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
+          if (chunk) {
+            composingKanaDraft = chunk;
+            writeAutoKana(composeDisplayText(composingKanaDraft));
+          }
+        }
+      });
+    }
+
+    const KNOWN_DEPARTMENTS = [
+      "営業部", "企画部", "開発部・技術部", "総務・人事部",
+      "経理・財務部", "広報・マーケティング部"
+    ];
+    const KNOWN_POSITIONS = [
+      "代表取締役・社長", "役員・取締役", "本部長・事業部長", "部長",
+      "次長・課長", "係長・主任・リーダー", "一般・担当"
+    ];
+    const KNOWN_INDUSTRIES = [
+      "建設・不動産", "IT・情報通信", "金融・保険", "製造・メーカー",
+      "医療・福祉", "流通・小売・商社", "運輸・物流"
+    ];
+
+    let currentAppMode = null;
+    let currentTabMode = "list";
+    let storageInitializationError = null;
+    let activeCards = [];
+    let oldCards = [];
+    let csvSourceMeta = { fileName: "", loadedAt: "" };
+    let persistedSnapshot = { activeCards: [], oldCards: [], csvSourceMeta: { fileName: "", loadedAt: "" } };
+    let pendingAction = null;
+    let pendingFinalCallback = null;
+    let pendingCsvImport = null;
+    let pendingCsvExportCallback = null;
+    let activeCsvImportMode = "diff";
+    let industryManualOverride = false;
+    let postalPrefixForCreate = "";
+    let postalPrefixForEdit = "";
+    let listCurrentPage = 1;
+    let searchCurrentPage = 1;
+    const PAGE_SIZE = 10;
+
+    const appUpdatedAtInfo = document.getElementById("appUpdatedAtInfo");
+    const modeSelectScreen = document.getElementById("modeSelectScreen");
+    const appWorkspace = document.getElementById("appWorkspace");
+    const currentModeLabel = document.getElementById("currentModeLabel");
+    const backToModeSelectBtn = document.getElementById("backToModeSelectBtn");
+    const csvSourceInfo = document.getElementById("csvSourceInfo");
+    const folderHintText = document.getElementById("folderHintText");
+    const modeGuideText = document.getElementById("modeGuideText");
+    const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
+    const editSaveNote = document.getElementById("editSaveNote");
+
+    const sectionRegister = document.getElementById("sectionRegister");
+    const sectionSearch = document.getElementById("sectionSearch");
+    const sectionSearchResult = document.getElementById("sectionSearchResult");
+    const sectionList = document.getElementById("sectionList");
+    const sectionOld = document.getElementById("sectionOld");
+    const editSection = document.getElementById("editSection");
+    const searchResultListEl = document.getElementById("searchResultList");
+    const listPaginationBar = document.getElementById("listPaginationBar");
+    const searchPaginationBar = document.getElementById("searchPaginationBar");
+
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const csvImportModeSelect = document.getElementById("csvImportModeSelect");
+    const importCsvBtn = document.getElementById("importCsvBtn");
+    const csvFileInput = document.getElementById("csvFileInput");
+
+    const overwriteExportModal = document.getElementById("overwriteExportModal");
+    const overwriteExportYesBtn = document.getElementById("overwriteExportYesBtn");
+    const overwriteExportNoBtn = document.getElementById("overwriteExportNoBtn");
+    const overwriteExportCancelBtn = document.getElementById("overwriteExportCancelBtn");
+
+    const personalExportClearModal = document.getElementById("personalExportClearModal");
+    const personalExportClearBtn = document.getElementById("personalExportClearBtn");
+    const personalExportKeepBtn = document.getElementById("personalExportKeepBtn");
+
+    const csvExportConfirmModal = document.getElementById("csvExportConfirmModal");
+    const csvExportConfirmMessage = document.getElementById("csvExportConfirmMessage");
+    const csvExportOkBtn = document.getElementById("csvExportOkBtn");
+    const csvExportCancelBtn = document.getElementById("csvExportCancelBtn");
+
+    const photoOcrBtn = document.getElementById("photoOcrBtn");
+    const cardPhotoInput = document.getElementById("cardPhotoInput");
+    const ocrStatusText = document.getElementById("ocrStatusText");
+
+    const csvDupModal = document.getElementById("csvDupModal");
+    const csvDupSummaryText = document.getElementById("csvDupSummaryText");
+    const csvDupList = document.getElementById("csvDupList");
+    const csvDupCancelBtn = document.getElementById("csvDupCancelBtn");
+    const csvDupSkipBtn = document.getElementById("csvDupSkipBtn");
+    const csvDupOverwriteBtn = document.getElementById("csvDupOverwriteBtn");
+
+    const cardForm = document.getElementById("cardForm");
+    const confirmArea = document.getElementById("confirmArea");
+    const finalConfirmModal = document.getElementById("finalConfirmModal");
+    const finalConfirmTitle = document.getElementById("finalConfirmTitle");
+    const finalConfirmMessage = document.getElementById("finalConfirmMessage");
+    const finalConfirmSummary = document.getElementById("finalConfirmSummary");
+    const finalConfirmBtn = document.getElementById("finalConfirmBtn");
+    const finalCancelBtn = document.getElementById("finalCancelBtn");
+
+    const editForm = document.getElementById("editForm");
+    const activeListEl = document.getElementById("activeList");
+    const oldListEl = document.getElementById("oldList");
+    const submitBtn = document.getElementById("submitBtn");
+    const saveEditBtn = document.getElementById("saveEditBtn");
+
+    const postalCodeInputEl = document.getElementById("postalCode");
+    const postalCodeStatusEl = document.getElementById("postalCodeStatus");
+    const departmentSelectEl = document.getElementById("departmentSelect");
+    const departmentCustomEl = document.getElementById("departmentCustom");
+    const positionSelectEl = document.getElementById("positionSelect");
+    const positionCustomEl = document.getElementById("positionCustom");
+    const industrySelectEl = document.getElementById("industrySelect");
+    const industryCustomEl = document.getElementById("industryCustom");
+    const addressInputEl = document.getElementById("address");
+    const favoriteInputEl = document.getElementById("favorite");
+
+    const editPostalCodeInputEl = document.getElementById("editPostalCode");
+    const editPostalCodeStatusEl = document.getElementById("editPostalCodeStatus");
+    const editDepartmentSelectEl = document.getElementById("editDepartmentSelect");
+    const editDepartmentCustomEl = document.getElementById("editDepartmentCustom");
+    const editPositionSelectEl = document.getElementById("editPositionSelect");
+    const editPositionCustomEl = document.getElementById("editPositionCustom");
+    const editIndustrySelectEl = document.getElementById("editIndustrySelect");
+    const editIndustryCustomEl = document.getElementById("editIndustryCustom");
+
+    const cardDetailModal = document.getElementById("cardDetailModal");
+    const cardDetailSummary = document.getElementById("cardDetailSummary");
+    const cardDetailCloseBtn = document.getElementById("cardDetailCloseBtn");
+
+    document.getElementById("inputDate").valueAsDate = new Date();
+
+    function bindOtherInputToggle(selectEl, customEl) {
+      selectEl.addEventListener("change", () => {
+        const isOther = selectEl.value === OTHER_MANUAL_OPTION;
+        customEl.style.display = isOther ? "block" : "none";
+        if (!isOther) {
+          customEl.value = "";
+        } else {
+          customEl.focus();
+        }
+      });
+    }
+
+    bindOtherInputToggle(departmentSelectEl, departmentCustomEl);
+    bindOtherInputToggle(positionSelectEl, positionCustomEl);
+    bindOtherInputToggle(industrySelectEl, industryCustomEl);
+    bindOtherInputToggle(editDepartmentSelectEl, editDepartmentCustomEl);
+    bindOtherInputToggle(editPositionSelectEl, editPositionCustomEl);
+    bindOtherInputToggle(editIndustrySelectEl, editIndustryCustomEl);
+
+    function getFieldValueWithOther(selectEl, customEl) {
+      if (selectEl.value === OTHER_MANUAL_OPTION) {
+        return customEl.value.trim();
+      }
+      return selectEl.value.trim();
+    }
+
+    function setSelectOrCustomValue(selectEl, customEl, value) {
+      const val = String(value || "").trim();
+      if (!val) {
+        selectEl.value = "";
+        customEl.value = "";
+        customEl.style.display = "none";
+        return;
+      }
+      const options = Array.from(selectEl.options).map((o) => o.value);
+      if (options.includes(val) && val !== OTHER_MANUAL_OPTION) {
+        selectEl.value = val;
+        customEl.value = "";
+        customEl.style.display = "none";
+      } else {
+        selectEl.value = OTHER_MANUAL_OPTION;
+        customEl.value = val;
+        customEl.style.display = "block";
+      }
+    }
+
+    function isOtherCategoryValue(val, knownOptions) {
+      const v = String(val || "").trim();
+      if (!v) return false;
+      if (v === "その他" || v === OTHER_MANUAL_OPTION) return true;
+      return !knownOptions.includes(v);
+    }
+
+    function hiraToKata(str) {
+      return String(str || "").replace(/[\u3041-\u3096]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) + 0x60)
+      );
+    }
+
+    function guessNameKatakana(rawName) {
+      const trimmed = String(rawName || "").trim();
+      if (!trimmed) return "";
+      const parts = trimmed.split(/[\s\u3000]+/).filter(Boolean);
+      const convertedParts = parts.map((part) => {
+        if (NAME_KANA_DICT[part]) return NAME_KANA_DICT[part];
+        let temp = hiraToKata(part);
+        for (const [kanji, kana] of Object.entries(NAME_KANA_DICT)) {
+          if (temp.includes(kanji)) {
+            temp = temp.replaceAll(kanji, kana);
+          }
+        }
+        return temp;
+      });
+      return convertedParts.join(" ");
+    }
+
+    function guessCompanyKatakana(rawCompany) {
+      const trimmed = String(rawCompany || "").trim();
+      if (!trimmed) return "";
+      let temp = hiraToKata(trimmed).replace(/[\s\u3000]+/g, " ");
+      for (const [kanji, kana] of Object.entries(COMPANY_KANA_DICT)) {
+        if (temp.includes(kanji)) {
+          temp = temp.replaceAll(kanji, " " + kana + " ");
+        }
+      }
+      temp = convertRomanWordsInText(temp);
+      return temp.replace(/[^ァ-ヶー・\s\u3000]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    function bindAutoKanaOnBlur(sourceInputEl, kanaInputEl, errorEl, converterFn) {
+      const applyGuess = () => {
+        if (kanaInputEl.value.trim() !== "") return;
+        const guessed = converterFn(sourceInputEl.value);
+        if (guessed) {
+          kanaInputEl.value = guessed;
+          validateKanaField(kanaInputEl, errorEl);
+          updateCreateSubmitState();
+          updateEditSubmitState();
+        }
+      };
+      sourceInputEl.addEventListener("blur", applyGuess);
+      sourceInputEl.addEventListener("change", applyGuess);
+    }
+
+    bindAutoKanaOnBlur(
+      document.getElementById("name"),
+      document.getElementById("nameKana"),
+      document.getElementById("nameKanaError"),
+      guessNameKatakana
+    );
+    bindAutoKanaOnBlur(
+      document.getElementById("company"),
+      document.getElementById("companyKana"),
+      document.getElementById("companyKanaError"),
+      guessCompanyKatakana
+    );
+    bindAutoKanaOnBlur(
+      document.getElementById("editName"),
+      document.getElementById("editNameKana"),
+      document.getElementById("editNameKanaError"),
+      guessNameKatakana
+    );
+    bindAutoKanaOnBlur(
+      document.getElementById("editCompany"),
+      document.getElementById("editCompanyKana"),
+      document.getElementById("editCompanyKanaError"),
+      guessCompanyKatakana
+    );
+
+    bindImeCompositionFurigana(
+      document.getElementById("name"),
+      document.getElementById("nameKana"),
+      document.getElementById("nameKanaError")
+    );
+    bindImeCompositionFurigana(
+      document.getElementById("company"),
+      document.getElementById("companyKana"),
+      document.getElementById("companyKanaError")
+    );
+    bindImeCompositionFurigana(
+      document.getElementById("editName"),
+      document.getElementById("editNameKana"),
+      document.getElementById("editNameKanaError")
+    );
+    bindImeCompositionFurigana(
+      document.getElementById("editCompany"),
+      document.getElementById("editCompanyKana"),
+      document.getElementById("editCompanyKanaError")
+    );
+
+    async function fetchAddressByPostalCode(rawZip) {
+      const digits = String(rawZip || "").replace(/\D/g, "");
+      if (digits.length !== 7) return null;
+      const res = await fetch(`https://zipcloud.ibsnet.co.jp/api/search?zipcode=${encodeURIComponent(digits)}`);
+      if (!res.ok) throw new Error("郵便番号検索APIの通信に失敗しました。");
+      const data = await res.json();
+      if (!data || !Array.isArray(data.results) || data.results.length === 0) {
+        return null;
+      }
+      const first = data.results[0];
+      const pref = first.address1 || "";
+      const city = first.address2 || "";
+      const prefCity = `${pref}${city}`;
+      const rawTown = first.address3 || "";
+      const town = rawTown === "以下に掲載がない場合" ? "" : rawTown;
+      return {
+        pref,
+        city,
+        prefCity,
+        town,
+        fullPrefix: `${prefCity}${town}`.trim()
+      };
+    }
+
+    function setSubtleAutoSign(signEl, text) {
+      if (!signEl) return;
+      if (text) {
+        signEl.textContent = text;
+        signEl.style.display = "inline-block";
+      } else {
+        signEl.textContent = "";
+        signEl.style.display = "none";
+      }
+    }
+
+    function extractStreetRemainderFromAddress(currentAddr, result) {
+      const normAddr = normalizeFullWidthAscii(currentAddr).trim();
+      if (!normAddr) return "";
+      const candidates = [
+        result.fullPrefix,
+        result.prefCity,
+        `${result.pref || ""}${result.city || ""}`,
+        result.town
+      ].filter(Boolean);
+
+      for (const cand of candidates) {
+        const idx = normAddr.indexOf(cand);
+        if (idx !== -1) {
+          return normAddr.slice(idx + cand.length).trim();
+        }
+      }
+      if (result.city && normAddr.includes(result.city)) {
+        return normAddr.slice(normAddr.indexOf(result.city) + result.city.length).trim();
+      }
+      if (result.pref && normAddr.startsWith(result.pref)) {
+        return normAddr.slice(result.pref.length).trim();
+      }
+      return "";
+    }
+
+    function applyPostalResultToAddress(addrInput, errorEl, statusEl, result, setPrefixFn, signEl) {
+      const prefix = result.fullPrefix || result.prefCity || "";
+      setPrefixFn(prefix);
+      const currentAddr = addrInput.value.trim();
+      let complemented = false;
+
+      if (!currentAddr) {
+        addrInput.value = prefix;
+        complemented = Boolean(prefix);
+      } else {
+        const remainder = extractStreetRemainderFromAddress(currentAddr, result);
+        if (prefix && !currentAddr.startsWith(prefix)) {
+          addrInput.value = remainder ? `${prefix} ${remainder}` : prefix;
+          complemented = true;
+        } else if (result.town && !currentAddr.includes(result.town)) {
+          addrInput.value = remainder ? `${prefix} ${remainder}` : prefix;
+          complemented = true;
+        } else {
+          complemented = Boolean(prefix);
+        }
+      }
+
+      if (statusEl) statusEl.textContent = "";
+      if (complemented) {
+        setSubtleAutoSign(signEl, "自動補完");
+      }
+      validateAddressField(addrInput, errorEl);
+    }
+
+    async function handlePostalCodeLookup(zipInput, addrInput, errorEl, statusEl, setPrefixFn, signEl) {
+      const digits = String(zipInput.value || "").replace(/\D/g, "");
+      if (!digits || digits.length !== 7) {
+        if (statusEl) statusEl.textContent = "";
+        return null;
+      }
+      try {
+        const found = await fetchAddressByPostalCode(digits);
+        if (!found) {
+          return null;
+        }
+        applyPostalResultToAddress(addrInput, errorEl, statusEl, found, setPrefixFn, signEl);
+        updateCreateSubmitState();
+        updateEditSubmitState();
+        return found;
+      } catch {
+        return null;
+      }
+    }
+
+    postalCodeInputEl.addEventListener("input", () => {
+      const digits = postalCodeInputEl.value.replace(/\D/g, "");
+      if (digits.length === 7) {
+        handlePostalCodeLookup(
+          postalCodeInputEl,
+          addressInputEl,
+          document.getElementById("addressError"),
+          postalCodeStatusEl,
+          (p) => { postalPrefixForCreate = p; },
+          document.getElementById("addressAutoSign")
+        );
+      }
+    });
+    postalCodeInputEl.addEventListener("blur", () => {
+      handlePostalCodeLookup(
+        postalCodeInputEl,
+        addressInputEl,
+        document.getElementById("addressError"),
+        postalCodeStatusEl,
+        (p) => { postalPrefixForCreate = p; }
+      );
+    });
+
+    editPostalCodeInputEl.addEventListener("input", () => {
+      const digits = editPostalCodeInputEl.value.replace(/\D/g, "");
+      if (digits.length === 7) {
+        handlePostalCodeLookup(
+          editPostalCodeInputEl,
+          document.getElementById("editAddress"),
+          document.getElementById("editAddressError"),
+          editPostalCodeStatusEl,
+          (p) => { postalPrefixForEdit = p; },
+          document.getElementById("editAddressAutoSign")
+        );
+      }
+    });
+    editPostalCodeInputEl.addEventListener("blur", () => {
+      handlePostalCodeLookup(
+        editPostalCodeInputEl,
+        document.getElementById("editAddress"),
+        document.getElementById("editAddressError"),
+        editPostalCodeStatusEl,
+        (p) => { postalPrefixForEdit = p; }
+      );
+    });
+
+    function renderAppUpdatedAt() {
+      if (!appUpdatedAtInfo) return;
+      appUpdatedAtInfo.textContent = `アプリ更新日時：${APP_UPDATED_AT}`;
+    }
+
+    function updateClearButtonVisibility() {
+      const canShowInMode = currentAppMode === "personal" || currentAppMode === "master";
+      const canShowInTab = currentTabMode === "list" || currentTabMode === "old";
+      const show = canShowInMode && canShowInTab;
+      clearScreenDataBtn.textContent = currentAppMode === "personal"
+        ? "登録データを空にする"
+        : "登録データ（old含む）を空にする";
+      clearScreenDataBtn.parentElement.style.display = show ? "" : "none";
+      clearScreenDataBtn.style.display = show ? "" : "none";
+    }
+
+    function renderCsvSourceInfo() {
+      if (!csvSourceInfo) return;
+      if (csvSourceMeta && csvSourceMeta.fileName) {
+        const loadedPart = csvSourceMeta.loadedAt ? `（${csvSourceMeta.loadedAt} 読込）` : "";
+        csvSourceInfo.textContent = `読込元CSV：${csvSourceMeta.fileName}${loadedPart}`;
+      } else {
+        csvSourceInfo.textContent = "読込元CSV：なし";
+      }
+    }
+
+    function applyAppModeUI() {
+      document.body.classList.remove("mode-personal", "mode-master", "mode-view", "home-screen");
+
+      if (!currentAppMode) {
+        document.body.classList.add("home-screen");
+        modeSelectScreen.style.display = "block";
+        appWorkspace.style.display = "none";
+        return;
+      }
+
+      document.body.classList.add(`mode-${currentAppMode}`);
+      modeSelectScreen.style.display = "none";
+      appWorkspace.style.display = "block";
+
+      const regBtn = document.querySelector('.menu-btn[data-mode="register"]');
+      const oldBtn = document.querySelector('.menu-btn[data-mode="old"]');
+
+      if (currentAppMode === "personal") {
+        currentModeLabel.textContent = "現在のモード：個人入力";
+        regBtn.style.display = "";
+        oldBtn.style.display = "none";
+        exportCsvBtn.style.display = "";
+        exportCsvBtn.textContent = "CSV出力";
+        folderHintText.textContent = "※個人入力モードでは、マスターフォルダにあるCSVを読み込まないで下さい";
+        saveEditBtn.textContent = "変更を保存";
+        editSaveNote.textContent = "※ 個人入力モードでは、編集してもoldデータには履歴を残しません。";
+        modeGuideText.textContent =
+          "※ 個人入力モード：編集・登録ではoldデータに履歴を残しません。各人のフォルダへCSV出力し、マスター更新で差分読込してください。";
+      } else if (currentAppMode === "master") {
+        currentModeLabel.textContent = "現在のモード：マスター更新";
+        regBtn.style.display = "";
+        oldBtn.style.display = "";
+        exportCsvBtn.style.display = "";
+        exportCsvBtn.textContent = "CSV出力（old含む）";
+        folderHintText.textContent = "";
+        saveEditBtn.textContent = "変更を保存（元データはoldへ）";
+        editSaveNote.textContent = "※ マスター更新モードでは、変更前のデータがoldデータへ移動します。";
+        modeGuideText.textContent =
+          "※ マスター更新モード：個人入力フォルダのCSVを「差分」で読み込み、名刺の持ち主都合などの履歴はoldデータへ移動できます。";
+      } else {
+        currentModeLabel.textContent = "現在のモード：閲覧";
+        regBtn.style.display = "none";
+        oldBtn.style.display = "";
+        exportCsvBtn.style.display = "none";
+        exportCsvBtn.textContent = "CSV出力（old含む）";
+        folderHintText.textContent = "";
+        editSection.style.display = "none";
+        modeGuideText.textContent =
+          "※ 閲覧モード：検索・一覧・oldデータの確認とCSV読込（差分・書き換え）ができます。登録・編集・old移動・CSV出力・登録データ消去はできません。";
+      }
+
+      if (currentAppMode === "view" && currentTabMode === "register") {
+        currentTabMode = "list";
+      }
+      if (currentAppMode === "personal" && currentTabMode === "old") {
+        currentTabMode = "list";
+      }
+
+      setMode(currentTabMode);
+      renderAll();
+    }
+
+    function enterAppMode(mode) {
+      currentAppMode = mode;
+      const loaded = loadDataForMode(mode);
+      activeCards = loaded.activeCards;
+      oldCards = loaded.oldCards;
+      csvSourceMeta = loaded.csvSourceMeta;
+      persistedSnapshot = cloneSnapshot(loaded);
+
+      if (mode === "personal") {
+        currentTabMode = "register";
+      } else {
+        currentTabMode = "list";
+      }
+      editSection.style.display = "none";
+      hideConfirmBox();
+      applyAppModeUI();
+    }
+
+    document.querySelectorAll(".select-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        enterAppMode(btn.dataset.appMode);
+      });
+    });
+
+    backToModeSelectBtn.addEventListener("click", () => {
+      currentAppMode = null;
+      editSection.style.display = "none";
+      hideConfirmBox();
+      applyAppModeUI();
+    });
+
+    function setMode(mode) {
+      if (currentAppMode === "view" && mode === "register") {
+        mode = "list";
+      }
+      if (currentAppMode === "personal" && mode === "old") {
+        mode = "list";
+      }
+      currentTabMode = mode;
+
+      if (mode === "list") {
+        listCurrentPage = 1;
+      } else if (mode === "search") {
+        searchCurrentPage = 1;
+      }
+
+      sectionRegister.style.display = mode === "register" ? "block" : "none";
+      sectionSearch.style.display = mode === "search" ? "block" : "none";
+      sectionList.style.display = mode === "list" ? "block" : "none";
+      sectionOld.style.display = mode === "old" ? "block" : "none";
+      updateSearchResultVisibility();
+
+      if (mode !== "list" && mode !== "search") {
+        editSection.style.display = "none";
+      }
+
+      document.querySelectorAll(".menu-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+      updateClearButtonVisibility();
+    }
+
+    document.querySelectorAll(".menu-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMode(btn.dataset.mode);
+      });
+    });
+
+    clearScreenDataBtn.addEventListener("click", () => {
+      if (currentAppMode !== "personal" && currentAppMode !== "master") return;
+
+      const confirmMsg = currentAppMode === "personal"
+        ? "画面上の登録データを空にしますか？\n\n※ 画面上の登録データがすべて消去されます。\n※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
+        : "画面上の登録データ（old含む）を空にしますか？\n\n※ 画面上の一覧データとoldデータの両方がすべて消去されます。\n※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。";
+
+      const confirmed = confirm(confirmMsg);
+      if (!confirmed) return;
+
+      activeCards = [];
+      oldCards = [];
+      csvSourceMeta = { fileName: "", loadedAt: "" };
+      editSection.style.display = "none";
+      hideConfirmBox();
+
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
+      renderAll();
+    });
+
+    function cloneSnapshot(snapshot) {
+      return {
+        activeCards: JSON.parse(JSON.stringify(snapshot.activeCards || [])),
+        oldCards: JSON.parse(JSON.stringify(snapshot.oldCards || [])),
+        csvSourceMeta: {
+          fileName: snapshot.csvSourceMeta?.fileName || "",
+          loadedAt: snapshot.csvSourceMeta?.loadedAt || ""
+        }
+      };
+    }
+
+    function loadLegacyArray(key) {
+      const raw = localStorage.getItem(key);
+      if (raw === null || raw === "") return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        throw new Error(`${key} の保存形式が正しくありません。`);
+      }
+      return parsed;
+    }
+
+    function parseBundleObject(raw, label) {
+      const bundle = JSON.parse(raw);
+      if (Array.isArray(bundle)) {
+        return {
+          activeCards: bundle,
+          oldCards: loadLegacyArray(STORAGE_KEY_OLD),
+          csvSourceMeta: { fileName: "", loadedAt: "" }
+        };
+      }
+      if (!bundle || bundle.version !== 1 || !Array.isArray(bundle.activeCards) || !Array.isArray(bundle.oldCards)) {
+        throw new Error(`${label} の保存形式が正しくありません。`);
+      }
+      return {
+        activeCards: bundle.activeCards,
+        oldCards: bundle.oldCards,
+        csvSourceMeta: {
+          fileName: typeof bundle.csvSourceMeta?.fileName === "string" ? bundle.csvSourceMeta.fileName : "",
+          loadedAt: typeof bundle.csvSourceMeta?.loadedAt === "string" ? bundle.csvSourceMeta.loadedAt : ""
+        }
+      };
+    }
+
+    function loadDataForMode(mode) {
+      storageInitializationError = null;
+      const modeKey = STORAGE_KEY_BY_MODE[mode];
+      try {
+        if (modeKey) {
+          const modeRaw = localStorage.getItem(modeKey);
+          if (modeRaw !== null && modeRaw !== "") {
+            return parseBundleObject(modeRaw, modeKey);
+          }
+        }
+
+        const bundleRaw = localStorage.getItem(STORAGE_KEY_BUNDLE);
+        if (bundleRaw !== null) {
+          return parseBundleObject(bundleRaw, "統合保存データ");
+        }
+
+        return {
+          activeCards: loadLegacyArray(STORAGE_KEY_ACTIVE),
+          oldCards: loadLegacyArray(STORAGE_KEY_OLD),
+          csvSourceMeta: { fileName: "", loadedAt: "" }
+        };
+      } catch (error) {
+        storageInitializationError = error;
+        alert(`保存データを読み込めませんでした。データを上書きしないよう、保存機能を停止しました。\n詳細：${error?.message || error}`);
+        return { activeCards: [], oldCards: [], csvSourceMeta: { fileName: "", loadedAt: "" } };
+      }
+    }
+
+    function restoreLastSavedData() {
+      activeCards = JSON.parse(JSON.stringify(persistedSnapshot.activeCards));
+      oldCards = JSON.parse(JSON.stringify(persistedSnapshot.oldCards));
+      csvSourceMeta = {
+        fileName: persistedSnapshot.csvSourceMeta?.fileName || "",
+        loadedAt: persistedSnapshot.csvSourceMeta?.loadedAt || ""
+      };
+    }
+
+    function saveData() {
+      if (storageInitializationError) {
+        restoreLastSavedData();
+        alert("保存データを正常に読み込めていないため、変更を保存できません。既存データ保護のため保存を中止しました。");
+        return false;
+      }
+
+      try {
+        const nextSnapshot = {
+          activeCards: JSON.parse(JSON.stringify(activeCards)),
+          oldCards: JSON.parse(JSON.stringify(oldCards)),
+          csvSourceMeta: {
+            fileName: csvSourceMeta.fileName || "",
+            loadedAt: csvSourceMeta.loadedAt || ""
+          }
+        };
+        const payload = JSON.stringify({ version: 1, ...nextSnapshot });
+        const targetKey = STORAGE_KEY_BY_MODE[currentAppMode] || STORAGE_KEY_BUNDLE;
+
+        localStorage.setItem(targetKey, payload);
+        persistedSnapshot = nextSnapshot;
+
+        if (!currentAppMode) {
+          if (STORAGE_KEY_BUNDLE !== STORAGE_KEY_ACTIVE) {
+            try { localStorage.removeItem(STORAGE_KEY_ACTIVE); } catch (_) {}
+          }
+          try { localStorage.removeItem(STORAGE_KEY_OLD); } catch (_) {}
+        }
+        return true;
+      } catch (error) {
+        restoreLastSavedData();
+        const reason = error?.name === "QuotaExceededError"
+          ? "ブラウザーの保存容量が不足している可能性があります。"
+          : `原因：${error?.message || error}`;
+        alert(`保存に失敗しました。\n変更は保存されず、保存前のデータに戻しました。\n${reason}`);
+        return false;
+      }
+    }
+
+    photoOcrBtn.addEventListener("click", () => {
+      cardPhotoInput.value = "";
+      cardPhotoInput.click();
+    });
+
+    cardPhotoInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      if (typeof Tesseract === "undefined") {
+        alert("文字認識ライブラリを読み込めませんでした。通信環境をご確認ください。");
+        return;
+      }
+
+      photoOcrBtn.disabled = true;
+      ocrStatusText.textContent = "写真を解析中（数秒〜十数秒かかります）...";
+
+      try {
+        const result = await Tesseract.recognize(file, "jpn+eng");
+        const rawText = (result?.data?.text || "").trim();
+
+        if (!rawText) {
+          ocrStatusText.textContent = "文字を検出できませんでした。明るい場所で撮り直してください。";
+          return;
+        }
+
+        const matchedLabels = await applyOcrTextToForm(rawText);
+        if (matchedLabels.length > 0) {
+          ocrStatusText.textContent = `判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`;
+        } else {
+          ocrStatusText.textContent = "自動判別できる項目はありませんでした。必要な項目を手入力してください。";
+        }
+      } catch {
+        ocrStatusText.textContent = "読み取り中にエラーが発生しました。";
+      } finally {
+        photoOcrBtn.disabled = false;
+      }
+    });
+
+    function normalizeFullWidthAscii(str) {
+      return String(str || "").replace(/[！-～]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+      );
+    }
+
+    function stripAddressLabelsAndZip(line) {
+      return normalizeFullWidthAscii(line)
+        .replace(/^〒\s*\d{3}-?\d{4}\s*/g, "")
+        .replace(/^(?:住所|所在地|本社|支店|営業所|事務所)[:：\s]*/i, "")
+        .replace(/\s*(?:tel|mobile|fax|e-?mail|mail|url|hp)[:：]?.*$/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isLikelyBuildingOrStreetLine(line) {
+      return /[0-9]+[-−ー－][0-9]+|[0-9]+\s*(丁目|番地|番|号)|(?:ビル|タワー|センター|プラザ|マンション|ハイツ|コーポ|メゾン|コート|パレス|館|号室|階|[0-9]+F)/.test(line);
+    }
+
+    function findMatchingOcrAddressLine(lines, postalInfo) {
+      const scored = [];
+      for (let i = 0; i < lines.length; i++) {
+        const cleanedLine = stripAddressLabelsAndZip(lines[i]);
+        if (!cleanedLine) continue;
+        if (/^\d{3}-?\d{4}$/.test(cleanedLine)) continue;
+        if (/^(?:tel|mobile|fax|e-?mail|mail|url|hp)[:：]?/i.test(cleanedLine)) continue;
+
+        let score = 0;
+        let matchedPostal = false;
+        if (postalInfo) {
+          if (postalInfo.town && cleanedLine.includes(postalInfo.town)) {
+            score += 10;
+            matchedPostal = true;
+          }
+          if (postalInfo.city && cleanedLine.includes(postalInfo.city)) {
+            score += 7;
+            matchedPostal = true;
+          }
+          if (postalInfo.pref && cleanedLine.includes(postalInfo.pref)) {
+            score += 4;
+            matchedPostal = true;
+          }
+        }
+        if (isLikelyBuildingOrStreetLine(cleanedLine)) {
+          score += 4;
+        }
+        if (PREFECTURES.some((p) => cleanedLine.startsWith(p) || cleanedLine.includes(p))) {
+          score += 3;
+        }
+        if (matchedPostal || score >= 4) {
+          let fullLine = cleanedLine;
+          const nextRaw = lines[i + 1] ? stripAddressLabelsAndZip(lines[i + 1]) : "";
+          if (
+            nextRaw &&
+            !PREFECTURES.some((p) => nextRaw.startsWith(p)) &&
+            !/^(?:tel|mobile|fax|e-?mail|mail|url|hp|〒)/i.test(nextRaw) &&
+            !/(株式会社|有限会社|合同会社|合資会社)/.test(nextRaw) &&
+            /(?:丁目|番地|番|号|ビル|タワー|センター|プラザ|マンション|ハイツ|コーポ|メゾン|コート|パレス|館|号室|階|[0-9]+F|[0-9]+[-−ー－][0-9]+)$/i.test(nextRaw)
+          ) {
+            fullLine = `${fullLine} ${nextRaw}`.trim();
+          }
+          scored.push({ line: fullLine, score, index: i });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || a.index - b.index);
+      return scored.length > 0 ? scored[0].line : "";
+    }
+
+    function findRemainingAddressFromOcr(postalInfo, ocrText, lines) {
+      const cleanPrefix = (postalInfo && (postalInfo.fullPrefix || postalInfo.prefCity)) || "";
+      const matchedLine = findMatchingOcrAddressLine(lines, postalInfo);
+
+      if (matchedLine) {
+        if (cleanPrefix) {
+          if (matchedLine.startsWith(cleanPrefix)) {
+            return matchedLine;
+          }
+          if (postalInfo && postalInfo.prefCity && matchedLine.startsWith(postalInfo.prefCity)) {
+            const afterCity = matchedLine.slice(postalInfo.prefCity.length).trim();
+            if (postalInfo.town && afterCity.startsWith(postalInfo.town)) {
+              return `${postalInfo.prefCity}${afterCity}`.trim();
+            }
+            return `${cleanPrefix}${afterCity ? " " + afterCity : ""}`.trim();
+          }
+          if (postalInfo && postalInfo.town && matchedLine.includes(postalInfo.town)) {
+            const townIdx = matchedLine.indexOf(postalInfo.town);
+            const fromTown = matchedLine.slice(townIdx).trim();
+            if (fromTown.startsWith(postalInfo.town)) {
+              const prefixWithoutTown = cleanPrefix.endsWith(postalInfo.town)
+                ? cleanPrefix.slice(0, -postalInfo.town.length)
+                : cleanPrefix;
+              return `${prefixWithoutTown}${fromTown}`.trim();
+            }
+          }
+          return `${cleanPrefix} ${matchedLine}`.trim();
+        }
+        return matchedLine;
+      }
+
+      const compactOcr = normalizeFullWidthAscii(ocrText).replace(/\s+/g, " ");
+      if (cleanPrefix) {
+        const idx = compactOcr.indexOf(cleanPrefix);
+        if (idx !== -1) {
+          const afterMatch = compactOcr.slice(idx + cleanPrefix.length).trim();
+          const lineEndMatch = afterMatch.match(/^([^\r\n]*(?:\r?\n|$))/);
+          let rest = lineEndMatch ? lineEndMatch[1].trim() : afterMatch;
+          rest = rest.replace(/\s*(?:tel|mobile|fax|e-?mail|mail|url|〒).*/i, "").trim();
+          if (rest && !cleanPrefix.endsWith(rest)) {
+            return `${cleanPrefix} ${rest}`.trim();
+          }
+          return cleanPrefix;
+        }
+      }
+
+      return cleanPrefix || "";
+    }
+
+    function extractLabeledPhone(lines, labelPattern) {
+      const line = lines.find((l) => labelPattern.test(l));
+      if (!line) return "";
+      const norm = normalizeFullWidthAscii(line);
+      const m = norm.match(/(?:0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}|\+?\d{1,3}[-\s]?\d{2,4}[-\s]?\d{2,4}[-\s]?\d{3,4})/);
+      return m ? m[0].replace(/\s+/g, "") : "";
+    }
+
+    async function applyOcrTextToForm(rawText) {
+      const normalizedRaw = normalizeFullWidthAscii(rawText);
+      const lines = normalizedRaw
+        .split(/\r?\n/)
+        .map((line) => line.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+
+      const matched = [];
+      const addrSignEl = document.getElementById("addressAutoSign");
+
+      const emailLine = lines.find((line) => /(?:e-?mail|mail|メール)/i.test(line));
+      const emailMatch = (emailLine || normalizedRaw).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      if (emailMatch && !document.getElementById("email").value.trim()) {
+        document.getElementById("email").value = emailMatch[0];
+        matched.push("E-mail");
+      }
+
+      const urlLine = lines.find((line) => /(?:url|hp|http|https)/i.test(line));
+      const urlMatch = (urlLine || normalizedRaw).match(/https?:\/\/[^\s]+|(?:www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}[^\s]*/i);
+      if (urlMatch && !document.getElementById("url").value.trim()) {
+        let u = urlMatch[0];
+        if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+        document.getElementById("url").value = u;
+        matched.push("URL");
+      }
+
+      const zipMatch = normalizedRaw.match(/〒?\s*(\d{3}-?\d{4})/);
+      let foundPostalInfo = null;
+      if (zipMatch) {
+        if (!postalCodeInputEl.value.trim()) {
+          postalCodeInputEl.value = zipMatch[1];
+          matched.push("郵便番号");
+        }
+        foundPostalInfo = await handlePostalCodeLookup(
+          postalCodeInputEl,
+          addressInputEl,
+          document.getElementById("addressError"),
+          postalCodeStatusEl,
+          (p) => { postalPrefixForCreate = p; },
+          addrSignEl
+        );
+      }
+
+      const mergedAddr = findRemainingAddressFromOcr(foundPostalInfo, normalizedRaw, lines);
+      if (mergedAddr) {
+        addressInputEl.value = mergedAddr;
+        setSubtleAutoSign(addrSignEl, "OCR+郵便番号補完");
+        validateAddressField(addressInputEl, document.getElementById("addressError"));
+        if (!matched.includes("住所")) matched.push("住所");
+      }
+
+      const faxVal = extractLabeledPhone(lines, /(?:^|[^a-z])f[-\s]*a[-\s]*x(?:[^a-z]|$)|ファックス/i);
+      if (faxVal && !document.getElementById("fax").value.trim()) {
+        document.getElementById("fax").value = faxVal;
+        matched.push("FAX");
+      }
+
+      const mobileVal = extractLabeledPhone(lines, /(?:mobile|mob|携帯|携帯電話)/i);
+      if (mobileVal && !document.getElementById("mobile").value.trim()) {
+        document.getElementById("mobile").value = mobileVal;
+        matched.push("Mobile");
+      }
+
+      let telVal = extractLabeledPhone(lines, /(?:^|[^a-z])t[-\s]*e[-\s]*l(?:[^a-z]|$)|電話|電話番号|代表/i);
+      if (!telVal) {
+        const anyTelMatch = normalizedRaw.match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/);
+        if (anyTelMatch) {
+          const candidate = anyTelMatch[0].replace(/\s+/g, "");
+          if (candidate !== document.getElementById("fax").value.trim() &&
+              candidate !== document.getElementById("mobile").value.trim()) {
+            telVal = candidate;
+          }
+        }
+      }
+      if (telVal && !document.getElementById("tel").value.trim()) {
+        document.getElementById("tel").value = telVal;
+        matched.push("TEL");
+      }
+
+      const companyLine = lines.find((line) => /(株式会社|有限会社|合同会社|合資会社)/.test(line));
+      if (companyLine && !document.getElementById("company").value.trim()) {
+        document.getElementById("company").value = companyLine;
+        document.getElementById("company").dispatchEvent(new Event("input"));
+        matched.push("会社名");
+      }
+
+      updateCreateSubmitState();
+      return matched;
+    }
+
+    function escapeCsvCell(val) {
+      let str = String(val ?? "");
+      if (/^[\s\u0000-\u001f]*[=+@-]/.test(str)) {
+        str = "'" + str;
+      }
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replaceAll('"', '""')}"`;
+      }
+      return str;
+    }
+
+    function restoreCsvCellValue(value) {
+      const str = String(value ?? "");
+      return /^'[\s\u0000-\u001f]*[=+@-]/.test(str) ? str.slice(1) : str;
+    }
+
+    function hasMeaningfulText(value) {
+      return String(value ?? "").replace(/[\s\u3000\uFEFF\u200B-\u200D]/g, "").length > 0;
+    }
+
+    function openPersonalExportClearModal() {
+      personalExportClearModal.classList.add("open");
+      personalExportClearBtn.focus();
+    }
+
+    function closePersonalExportClearModal() {
+      personalExportClearModal.classList.remove("open");
+    }
+
+    personalExportClearBtn.addEventListener("click", () => {
+      closePersonalExportClearModal();
+      activeCards = [];
+      oldCards = [];
+      csvSourceMeta = { fileName: "", loadedAt: "" };
+      editSection.style.display = "none";
+      hideConfirmBox();
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
+      renderAll();
+    });
+
+    personalExportKeepBtn.addEventListener("click", () => {
+      closePersonalExportClearModal();
+    });
+
+    function getCsvExportRowsSource() {
+      if (currentAppMode === "personal") {
+        return activeCards.map((c) => ({ ...c, dataStatus: "active" }));
+      }
+      return [
+        ...activeCards.map((c) => ({ ...c, dataStatus: "active" })),
+        ...oldCards.map((c) => ({ ...c, dataStatus: "old" }))
+      ];
+    }
+
+    function executeCsvExportDownload(rowsSource, shouldPromptPersonalClear) {
+      const lines = [
+        CSV_FORMAT_MARKER,
+        CSV_HEADERS.join(","),
+        ...rowsSource.map((c) =>
+          CSV_HEADERS.map((key) => {
+            if (key === "dataStatus") return escapeCsvCell(c.dataStatus || "active");
+            if (key === "favorite") return escapeCsvCell(c.favorite ? "1" : "0");
+            if (key === "region") return escapeCsvCell(c.region || detectRegion(c.address));
+            return escapeCsvCell(c[key] || "");
+          }).join(",")
+        )
+      ];
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `meishi_all_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      if (currentAppMode === "personal" && shouldPromptPersonalClear) {
+        openPersonalExportClearModal();
+      }
+    }
+
+    function closeCsvExportConfirmModal() {
+      csvExportConfirmModal.classList.remove("open");
+      pendingCsvExportCallback = null;
+    }
+
+    csvExportOkBtn.addEventListener("click", () => {
+      const cb = pendingCsvExportCallback;
+      closeCsvExportConfirmModal();
+      if (typeof cb === "function") {
+        cb();
+      }
+    });
+
+    csvExportCancelBtn.addEventListener("click", closeCsvExportConfirmModal);
+
+    csvExportConfirmModal.addEventListener("click", (e) => {
+      if (e.target === csvExportConfirmModal) {
+        closeCsvExportConfirmModal();
+      }
+    });
+
+    function exportCsvAll(options = {}) {
+      if (currentAppMode === "view") return;
+      const shouldPromptPersonalClear = options.promptPersonalClear !== false;
+      const rowsSource = getCsvExportRowsSource();
+      const totalCount = rowsSource.length;
+
+      csvExportConfirmMessage.textContent = `全${totalCount}件の名刺データをCSV出力します`;
+      pendingCsvExportCallback = () => {
+        executeCsvExportDownload(rowsSource, shouldPromptPersonalClear);
+      };
+      csvExportConfirmModal.classList.add("open");
+      csvExportOkBtn.focus();
+    }
+
+    exportCsvBtn.addEventListener("click", () => exportCsvAll({ promptPersonalClear: true }));
+
+    function openCsvFilePicker(mode) {
+      activeCsvImportMode = mode;
+      csvFileInput.value = "";
+      csvFileInput.click();
+    }
+
+    function openOverwriteExportModal() {
+      overwriteExportModal.classList.add("open");
+      overwriteExportYesBtn.focus();
+    }
+
+    function closeOverwriteExportModal() {
+      overwriteExportModal.classList.remove("open");
+    }
+
+    overwriteExportYesBtn.addEventListener("click", () => {
+      closeOverwriteExportModal();
+      exportCsvAll({ promptPersonalClear: false });
+      openCsvFilePicker("overwrite_all");
+    });
+
+    overwriteExportNoBtn.addEventListener("click", () => {
+      closeOverwriteExportModal();
+      openCsvFilePicker("overwrite_all");
+    });
+
+    overwriteExportCancelBtn.addEventListener("click", closeOverwriteExportModal);
+
+    overwriteExportModal.addEventListener("click", (e) => {
+      if (e.target === overwriteExportModal) {
+        closeOverwriteExportModal();
+      }
+    });
+
+    function parseCsvText(csvText) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      let afterQuote = false;
+      let lineNumber = 1;
+      const text = String(csvText || "").replace(/^\uFEFF/, "");
+
+      const pushRow = () => {
+        row.push(field);
+        if (row.some((cell) => String(cell).trim() !== "")) rows.push(row);
+        row = [];
+        field = "";
+        afterQuote = false;
+      };
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+            afterQuote = true;
+          } else {
+            field += ch;
+            if (ch === "\n") lineNumber++;
+          }
+          continue;
+        }
+
+        if (ch === ",") {
+          row.push(field);
+          field = "";
+          afterQuote = false;
+        } else if (ch === "\r" || ch === "\n") {
+          pushRow();
+          if (ch === "\r" && next === "\n") i++;
+          lineNumber++;
+        } else if (ch === '"') {
+          if (field.length !== 0 || afterQuote) {
+            throw new Error(`${lineNumber}行目：引用符の位置が正しくありません。`);
+          }
+          inQuotes = true;
+        } else {
+          if (afterQuote) {
+            if (ch !== " " && ch !== "\t") {
+              throw new Error(`${lineNumber}行目：閉じ引用符の後に不正な文字があります。`);
+            }
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (inQuotes) {
+        throw new Error(`${lineNumber}行目：引用符が閉じられていません。`);
+      }
+      if (field.length > 0 || row.length > 0 || afterQuote) pushRow();
+      return rows;
+    }
+
+    function validateCsvRows(parsedRows) {
+      if (!parsedRows.length) {
+        throw new Error("CSVにデータがありません。");
+      }
+
+      let headerIndex = 0;
+      const firstRow = parsedRows[0];
+      if (firstRow.length === 1 && firstRow[0] === CSV_FORMAT_MARKER) {
+        headerIndex = 1;
+      } else if (firstRow.length === 1 && firstRow[0].startsWith("#MEISHI_APP_CSV_FORMAT_")) {
+        throw new Error("このCSVのバージョンには対応していません。現在のアプリからCSVを出力し直してください。");
+      }
+
+      const headerRow = parsedRows[headerIndex];
+      if (!headerRow || headerRow.length !== CSV_HEADERS.length ||
+          !CSV_HEADERS.every((header, index) => String(headerRow[index]).trim() === header)) {
+        throw new Error("このアプリのCSV形式（郵便番号・FAXを含む最新形式）ではありません。ヘッダー名・列数・列順を確認してください。");
+      }
+
+      const dataRows = parsedRows.slice(headerIndex + 1);
+      if (dataRows.length === 0) {
+        throw new Error("CSVに名刺データがありません。");
+      }
+
+      dataRows.forEach((cols, index) => {
+        const line = headerIndex + index + 2;
+        if (cols.length !== CSV_HEADERS.length) {
+          throw new Error(`${line}行目：列数が正しくありません（${CSV_HEADERS.length}列必要ですが、${cols.length}列です）。`);
+        }
+
+        const record = {};
+        CSV_HEADERS.forEach((header, colIndex) => {
+          record[header] = String(cols[colIndex] ?? "").trim();
+        });
+
+        if (record.dataStatus !== "active" && record.dataStatus !== "old") {
+          throw new Error(`${line}行目：dataStatus は active または old である必要があります。`);
+        }
+        if (!record.id) {
+          throw new Error(`${line}行目：名刺IDがありません。アプリから出力したCSVか確認してください。`);
+        }
+        if (!hasMeaningfulText(record.name) || !hasMeaningfulText(record.company)) {
+          throw new Error(`${line}行目：氏名または会社名が空欄、または空白文字だけです。`);
+        }
+        if (record.favorite !== "0" && record.favorite !== "1") {
+          throw new Error(`${line}行目：お気に入りの値が正しくありません（0 または 1 が必要です）。`);
+        }
+        if (record.inputDate && !isValidCsvDate(record.inputDate)) {
+          throw new Error(`${line}行目：入力日の形式が正しくありません（YYYY-MM-DD が必要です）。`);
+        }
+      });
+
+      return { headerRow, dataRows };
+    }
+
+    function isValidCsvDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const [year, month, day] = value.split("-").map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+    }
+
+    function isSameCardIdentity(a, b) {
+      if (!a || !b) return false;
+      if (a.id && b.id && String(a.id).trim() === String(b.id).trim()) {
+        return true;
+      }
+      const nameA = normalizeForSearch(a.name);
+      const nameB = normalizeForSearch(b.name);
+      const companyA = normalizeForSearch(a.company);
+      const companyB = normalizeForSearch(b.company);
+      return Boolean(nameA && companyA && nameA === nameB && companyA === companyB);
+    }
+
+    function findMatchingCardIndexInList(list, candidate) {
+      return list.findIndex((existing) => isSameCardIdentity(existing, candidate));
+    }
+
+    function findCrossStatusConflicts(parsedEntries) {
+      const conflicts = [];
+
+      for (const entry of parsedEntries) {
+        const incomingArea = entry.dataStatus === "old" ? "old" : "一覧";
+        const oppositeStatus = entry.dataStatus === "old" ? "active" : "old";
+        const oppositeArea = oppositeStatus === "old" ? "old" : "一覧";
+        const oppositeList = oppositeStatus === "old" ? oldCards : activeCards;
+
+        const matchIndex = findMatchingCardIndexInList(oppositeList, entry.card);
+        if (matchIndex !== -1) {
+          conflicts.push({
+            card: entry.card,
+            incomingArea,
+            targetArea: oppositeArea,
+            existing: oppositeList[matchIndex]
+          });
+        }
+      }
+
+      for (let i = 0; i < parsedEntries.length; i++) {
+        for (let j = i + 1; j < parsedEntries.length; j++) {
+          const a = parsedEntries[i];
+          const b = parsedEntries[j];
+          if (a.dataStatus !== b.dataStatus && isSameCardIdentity(a.card, b.card)) {
+            const areaA = a.dataStatus === "old" ? "old" : "一覧";
+            const areaB = b.dataStatus === "old" ? "old" : "一覧";
+            conflicts.push({
+              card: a.card,
+              incomingArea: `${areaA} と ${areaB}`,
+              targetArea: `${areaA} と ${areaB}（CSV内）`,
+              existing: b.card
+            });
+          }
+        }
+      }
+
+      return conflicts;
+    }
+
+    function formatCrossConflictAbortMessage(conflicts) {
+      const details = conflicts
+        .map((item) => {
+          const name = item.card.name || "(氏名なし)";
+          const company = item.card.company || "(会社名なし)";
+          return `・${name} ／ ${company}（取り込むデータ：${item.incomingArea} ／ 取り込み先：${item.targetArea}）`;
+        })
+        .join("\n");
+
+      return (
+        "一覧とoldをまたぐ重複が見つかったため、CSV全体の取り込みを中止しました。\n" +
+        "他のデータも含め取り込みは行っておらず、既存データは変更していません。\n\n" +
+        `【該当データ】\n${details}`
+      );
+    }
+
+    function buildParsedCardFromRecord(recordObj) {
+      const name = recordObj.name || "";
+      const company = recordObj.company || "";
+      if (!name && !company) return null;
+
+      const isOldRow = String(recordObj.dataStatus || "").toLowerCase() === "old";
+      const address = recordObj.address || "";
+      const cardObj = {
+        id: recordObj.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+        name,
+        nameKana: recordObj.nameKana || "",
+        company,
+        companyKana: recordObj.companyKana || "",
+        postalCode: recordObj.postalCode || "",
+        address,
+        region: recordObj.region || detectRegion(address),
+        tel: recordObj.tel || "",
+        fax: recordObj.fax || "",
+        email: recordObj.email || "",
+        department: recordObj.department || "",
+        position: recordObj.position || "",
+        industry: recordObj.industry || "",
+        inputDate: recordObj.inputDate || new Date().toISOString().slice(0, 10),
+        favorite: recordObj.favorite === "1" || recordObj.favorite === "true",
+        memo: recordObj.memo || ""
+      };
+
+      if (isOldRow) {
+        cardObj.oldId = recordObj.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+        cardObj.archivedAt = recordObj.archivedAt || new Date().toLocaleString("ja-JP");
+        cardObj.archiveReason = recordObj.archiveReason || "CSV読込（old復元）";
+      }
+
+      return { dataStatus: isOldRow ? "old" : "active", card: cardObj };
+    }
+
+    function applyOverwriteAllImport(parsedEntries) {
+      const nextActive = [];
+      const nextOld = [];
+
+      for (const entry of parsedEntries) {
+        if (entry.dataStatus === "old") {
+          nextOld.push({
+            ...entry.card,
+            oldId: entry.card.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+            archivedAt: entry.card.archivedAt || new Date().toLocaleString("ja-JP"),
+            archiveReason: entry.card.archiveReason || "CSV書き換え読込（old）"
+          });
+        } else {
+          nextActive.push(entry.card);
+        }
+      }
+
+      activeCards = nextActive;
+      oldCards = nextOld;
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
+      renderAll();
+      setMode("list");
+      alert(`CSVの書き換え読込が完了しました。\n書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`);
+    }
+
+    function applyCsvImport(newItems, duplicatePairs, mode) {
+      let addedActiveCount = 0;
+      let addedOldCount = 0;
+      let updatedActiveCount = 0;
+      let updatedOldCount = 0;
+      let skippedCount = duplicatePairs.length;
+
+      for (const item of newItems) {
+        if (item.dataStatus === "old") {
+          oldCards.push({
+            ...item.card,
+            oldId: item.card.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+            archivedAt: item.card.archivedAt || new Date().toLocaleString("ja-JP"),
+            archiveReason: item.card.archiveReason || "CSV読込（old復元）"
+          });
+          addedOldCount++;
+        } else {
+          activeCards.push(item.card);
+          addedActiveCount++;
+        }
+      }
+
+      if (mode === "overwrite") {
+        skippedCount = 0;
+        for (const pair of duplicatePairs) {
+          if (pair.dataStatus === "old") {
+            const idx = oldCards.findIndex(
+              (c) => (pair.existing.oldId && c.oldId === pair.existing.oldId) || c.id === pair.existing.id
+            );
+            if (idx !== -1) {
+              const existingOld = oldCards[idx];
+              oldCards[idx] = {
+                ...pair.incoming.card,
+                id: existingOld.id,
+                oldId: existingOld.oldId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+                archivedAt: pair.incoming.card.archivedAt || existingOld.archivedAt || new Date().toLocaleString("ja-JP"),
+                archiveReason: pair.incoming.card.archiveReason || existingOld.archiveReason || "CSV読込（old上書き更新）"
+              };
+              updatedOldCount++;
+            }
+          } else {
+            const idx = activeCards.findIndex((c) => c.id === pair.existing.id);
+            if (idx !== -1) {
+              const oldCard = activeCards[idx];
+              if (currentAppMode === "master") {
+                moveToOld(oldCard, "CSV読込（上書き更新前）");
+              }
+              activeCards[idx] = {
+                ...pair.incoming.card,
+                id: oldCard.id
+              };
+              updatedActiveCount++;
+            }
+          }
+        }
+      }
+
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
+      renderAll();
+      setMode("list");
+
+      const summaryParts = [
+        `一覧新規：${addedActiveCount}件`,
+        `old新規：${addedOldCount}件`
+      ];
+      if (mode === "overwrite") {
+        summaryParts.push(`一覧更新：${updatedActiveCount}件`, `old更新：${updatedOldCount}件`);
+      } else {
+        summaryParts.push(`重複スキップ：${skippedCount}件`);
+      }
+      alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
+    }
+
+    function openCsvDupModal(newItems, duplicatePairs) {
+      pendingCsvImport = { newItems, duplicatePairs };
+      csvDupSummaryText.textContent =
+        `新規データ ${newItems.length}件、同区分で重複するデータ ${duplicatePairs.length}件が見つかりました。重複データの扱いを指定してください。`;
+
+      csvDupList.innerHTML = duplicatePairs
+        .map((p) => {
+          const statusLabel = p.dataStatus === "old" ? "〔old〕" : "〔一覧〕";
+          const name = p.incoming.card.name || "(氏名なし)";
+          const company = p.incoming.card.company || "(会社名なし)";
+          return `<li>${escapeHtml(statusLabel)} <strong>${escapeHtml(name)}</strong> ／ ${escapeHtml(company)}</li>`;
+        })
+        .join("");
+
+      csvDupModal.classList.add("open");
+      csvDupSkipBtn.focus();
+    }
+
+    function closeCsvDupModal() {
+      csvDupModal.classList.remove("open");
+      pendingCsvImport = null;
+    }
+
+    csvDupCancelBtn.addEventListener("click", closeCsvDupModal);
+
+    csvDupModal.addEventListener("click", (e) => {
+      if (e.target === csvDupModal) {
+        closeCsvDupModal();
+      }
+    });
+
+    csvDupSkipBtn.addEventListener("click", () => {
+      if (!pendingCsvImport) return;
+      const { newItems, duplicatePairs } = pendingCsvImport;
+      closeCsvDupModal();
+      applyCsvImport(newItems, duplicatePairs, "skip");
+    });
+
+    csvDupOverwriteBtn.addEventListener("click", () => {
+      if (!pendingCsvImport) return;
+      const { newItems, duplicatePairs } = pendingCsvImport;
+      closeCsvDupModal();
+      applyCsvImport(newItems, duplicatePairs, "overwrite");
+    });
+
+    importCsvBtn.addEventListener("click", () => {
+      if (csvImportModeSelect.value === "overwrite_all") {
+        if (currentAppMode === "view") {
+          openCsvFilePicker("overwrite_all");
+        } else {
+          openOverwriteExportModal();
+        }
+      } else {
+        openCsvFilePicker("diff");
+      }
+    });
+
+    csvFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      const importMode = activeCsvImportMode;
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsedRows = parseCsvText(reader.result);
+          const validatedCsv = validateCsvRows(parsedRows);
+          const headerRow = validatedCsv.headerRow;
+          const dataRows = validatedCsv.dataRows;
+
+          const parsedEntries = [];
+          for (const cols of dataRows) {
+            const recordObj = {};
+            headerRow.forEach((h, idx) => {
+              recordObj[h] = restoreCsvCellValue(String(cols[idx] ?? "").trim());
+            });
+            const built = buildParsedCardFromRecord(recordObj);
+            if (built) parsedEntries.push(built);
+          }
+
+          if (parsedEntries.length === 0) {
+            throw new Error("読み込める名刺データがありません。");
+          }
+
+          const crossConflicts = findCrossStatusConflicts(parsedEntries);
+          if (crossConflicts.length > 0) {
+            alert(formatCrossConflictAbortMessage(crossConflicts));
+            return;
+          }
+
+          csvSourceMeta = {
+            fileName: file.name || "不明なCSVファイル",
+            loadedAt: new Date().toLocaleString("ja-JP")
+          };
+
+          if (importMode === "overwrite_all") {
+            applyOverwriteAllImport(parsedEntries);
+            return;
+          }
+
+          const newItems = [];
+          const duplicatePairs = [];
+
+          for (const entry of parsedEntries) {
+            const sameList = entry.dataStatus === "old" ? oldCards : activeCards;
+            const sameMatchIdx = findMatchingCardIndexInList(sameList, entry.card);
+            if (sameMatchIdx !== -1) {
+              duplicatePairs.push({
+                dataStatus: entry.dataStatus,
+                existing: sameList[sameMatchIdx],
+                incoming: entry
+              });
+            } else {
+              newItems.push(entry);
+            }
+          }
+
+          if (newItems.length === 0 && duplicatePairs.length === 0) {
+            alert("読み込める名刺データが見つかりませんでした。");
+            return;
+          }
+
+          if (duplicatePairs.length > 0) {
+            openCsvDupModal(newItems, duplicatePairs);
+          } else {
+            applyCsvImport(newItems, [], "skip");
+          }
+        } catch (error) {
+          alert(`CSVの読み込みを中止しました。\n既存データは変更していません。\n理由：${error?.message || "CSVファイルの形式を確認してください。"}`);
+        }
+      };
+      reader.onerror = () => {
+        alert("CSVファイルを読み込めませんでした。ファイルが破損していないか確認してください。");
+      };
+      reader.readAsText(file, "UTF-8");
+    });
+
+    function normalizeSpace(str) {
+      return String(str || "").replace(/[\s\u3000]+/g, "");
+    }
+
+    function kataToHira(str) {
+      return String(str || "").replace(/[\u30A1-\u30F6]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) - 0x60)
+      );
+    }
+
+    function normalizeForSearch(str) {
+      return kataToHira(normalizeSpace(str)).toLowerCase();
+    }
+
+    function isValidKatakana(str) {
+      if (!str) return true;
+      return /^[ァ-ヶー・\s\u3000]+$/.test(str);
+    }
+
+    function getPrefectureFromStart(address) {
+      const addr = (address || "").trim();
+      if (!addr) return "";
+      return PREFECTURES.find((p) => addr.startsWith(p)) || null;
+    }
+
+    function validateAddressField(inputEl, errorEl) {
+      const val = inputEl.value.trim();
+      if (!val) {
+        inputEl.classList.remove("input-error");
+        errorEl.textContent = "";
+        return true;
+      }
+      const matchedPref = getPrefectureFromStart(val);
+      if (!matchedPref) {
+        inputEl.classList.add("input-error");
+        errorEl.textContent = "住所は必ず都道府県から入力してください（例：愛知県豊明市...）。";
+        return false;
+      }
+      inputEl.classList.remove("input-error");
+      errorEl.textContent = "";
+      return true;
+    }
+
+    function validateKanaField(inputEl, errorEl) {
+      const val = inputEl.value;
+      if (!isValidKatakana(val)) {
+        inputEl.classList.add("input-error");
+        errorEl.textContent = "カタカナで入力してください。";
+        return false;
+      }
+      inputEl.classList.remove("input-error");
+      errorEl.textContent = "";
+      return true;
+    }
+
+    function updateCreateSubmitState() {
+      const ok1 = validateKanaField(
+        document.getElementById("nameKana"),
+        document.getElementById("nameKanaError")
+      );
+      const ok2 = validateKanaField(
+        document.getElementById("companyKana"),
+        document.getElementById("companyKanaError")
+      );
+      const ok3 = validateAddressField(
+        addressInputEl,
+        document.getElementById("addressError")
+      );
+      const ok4 = hasMeaningfulText(document.getElementById("name").value);
+      const ok5 = hasMeaningfulText(document.getElementById("company").value);
+      submitBtn.disabled = !(ok1 && ok2 && ok3 && ok4 && ok5);
+    }
+
+    function updateEditSubmitState() {
+      const ok1 = validateKanaField(
+        document.getElementById("editNameKana"),
+        document.getElementById("editNameKanaError")
+      );
+      const ok2 = validateKanaField(
+        document.getElementById("editCompanyKana"),
+        document.getElementById("editCompanyKanaError")
+      );
+      const ok3 = validateAddressField(
+        document.getElementById("editAddress"),
+        document.getElementById("editAddressError")
+      );
+      const ok4 = hasMeaningfulText(document.getElementById("editName").value);
+      const ok5 = hasMeaningfulText(document.getElementById("editCompany").value);
+      saveEditBtn.disabled = !(ok1 && ok2 && ok3 && ok4 && ok5);
+    }
+
+    ["nameKana", "companyKana", "address"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateCreateSubmitState);
+    });
+    ["editNameKana", "editCompanyKana", "editAddress"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateEditSubmitState);
+    });
+
+    function detectRegion(address) {
+      const addr = (address || "").trim();
+      if (!addr) return "不明";
+      const pref = PREFECTURES.find((p) => addr.startsWith(p));
+      return pref || "不明";
+    }
+
+    function detectIndustry(company) {
+      const name = normalizeSpace(company);
+      if (!name) return "";
+
+      for (const rule of INDUSTRY_RULES) {
+        if (rule.keywords.some((kw) => name.includes(kw))) {
+          return rule.industry;
+        }
+      }
+      return "";
+    }
+
+    function findExistingByCompany(company) {
+      const target = normalizeSpace(company);
+      if (!target) return [];
+      return activeCards.filter((c) => normalizeSpace(c.company) === target);
+    }
+
+    const companyInputEl = document.getElementById("company");
+    companyInputEl.addEventListener("input", () => {
+      const matched = findExistingByCompany(companyInputEl.value);
+
+      if (matched.length > 0) {
+        const cardWithAddress = matched.find((c) => (c.address || "").trim() !== "");
+        if (cardWithAddress) {
+          addressInputEl.value = cardWithAddress.address.trim();
+          validateAddressField(addressInputEl, document.getElementById("addressError"));
+        }
+        const cardWithPostal = matched.find((c) => (c.postalCode || "").trim() !== "");
+        if (cardWithPostal && !postalCodeInputEl.value.trim()) {
+          postalCodeInputEl.value = cardWithPostal.postalCode.trim();
+        }
+
+        const cardWithIndustry = matched.find((c) => (c.industry || "").trim() !== "");
+        if (cardWithIndustry && !industryManualOverride) {
+          setSelectOrCustomValue(industrySelectEl, industryCustomEl, cardWithIndustry.industry);
+        }
+      } else if (!industryManualOverride) {
+        setSelectOrCustomValue(industrySelectEl, industryCustomEl, detectIndustry(companyInputEl.value));
+      }
+    });
+
+    industrySelectEl.addEventListener("change", () => {
+      industryManualOverride = true;
+    });
+    industryCustomEl.addEventListener("input", () => {
+      industryManualOverride = true;
+    });
+
+    function getFormCard() {
+      const name = document.getElementById("name").value.trim();
+      const nameKana = document.getElementById("nameKana").value.trim();
+      const company = document.getElementById("company").value.trim();
+      const companyKana = document.getElementById("companyKana").value.trim();
+      const postalCode = postalCodeInputEl.value.trim();
+      const address = addressInputEl.value.trim();
+      const tel = document.getElementById("tel").value.trim();
+      const mobile = document.getElementById("mobile").value.trim();
+      const fax = document.getElementById("fax").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const url = document.getElementById("url").value.trim();
+      const department = getFieldValueWithOther(departmentSelectEl, departmentCustomEl);
+      const position = getFieldValueWithOther(positionSelectEl, positionCustomEl);
+      const industry = getFieldValueWithOther(industrySelectEl, industryCustomEl);
+      const inputDate = document.getElementById("inputDate").value || new Date().toISOString().slice(0, 10);
+      const favorite = Boolean(favoriteInputEl.checked);
+      const memo = document.getElementById("memo").value.trim();
+
+      return {
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        name,
+        nameKana,
+        company,
+        companyKana,
+        postalCode,
+        address,
+        region: detectRegion(address),
+        tel,
+        mobile,
+        fax,
+        email,
+        url,
+        department,
+        position,
+        industry,
+        inputDate,
+        favorite,
+        memo
+      };
+    }
+
+    const COMPARE_FIELDS = [
+      ["name", "氏名"],
+      ["nameKana", "氏名フリガナ"],
+      ["company", "会社名"],
+      ["companyKana", "会社名フリガナ"],
+      ["postalCode", "郵便番号"],
+      ["address", "住所"],
+      ["tel", "TEL"],
+      ["mobile", "Mobile"],
+      ["fax", "FAX"],
+      ["email", "E-mail"],
+      ["url", "URL"],
+      ["department", "部署"],
+      ["position", "役職"],
+      ["industry", "業種"],
+      ["inputDate", "入力日"],
+      ["memo", "メモ"]
+    ];
+
+    function isExactSame(a, b) {
+      return (
+        COMPARE_FIELDS.every(([key]) => normalizeSpace(a[key]) === normalizeSpace(b[key])) &&
+        Boolean(a.favorite) === Boolean(b.favorite)
+      );
+    }
+
+    function isSamePersonSameCompanyPartial(a, b) {
+      const samePerson = a.name && b.name && normalizeSpace(a.name) === normalizeSpace(b.name);
+      const sameCompany = a.company && b.company && normalizeSpace(a.company) === normalizeSpace(b.company);
+      if (samePerson && sameCompany) return true;
+
+      const sameEmail = a.email && b.email && a.email.trim().toLowerCase() === b.email.trim().toLowerCase();
+      const sameTel = a.tel && b.tel && a.tel.replace(/\D/g, "") === b.tel.replace(/\D/g, "");
+      return samePerson && (sameEmail || sameTel);
+    }
+
+    function findSameNameDifferentCompany(candidate) {
+      const candName = normalizeSpace(candidate.name);
+      const candCompany = normalizeSpace(candidate.company);
+      if (!candName) return [];
+
+      return activeCards.filter(
+        (c) =>
+          normalizeSpace(c.name) === candName &&
+          normalizeSpace(c.company) !== candCompany
+      );
+    }
+
+    function getDiffs(existing, incoming) {
+      const diffs = [];
+      for (const [key, label] of COMPARE_FIELDS) {
+        const oldVal = existing[key] || "";
+        const newVal = incoming[key] || "";
+        if (oldVal !== newVal) {
+          diffs.push({ label, oldVal: oldVal || "(なし)", newVal: newVal || "(なし)" });
+        }
+      }
+      if (Boolean(existing.favorite) !== Boolean(incoming.favorite)) {
+        diffs.push({
+          label: "お気に入り",
+          oldVal: existing.favorite ? "登録あり" : "未登録",
+          newVal: incoming.favorite ? "登録あり" : "未登録"
+        });
+      }
+      return diffs;
+    }
+
+    function moveToOld(card, reason) {
+      oldCards.unshift({
+        ...card,
+        oldId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        archivedAt: new Date().toLocaleString("ja-JP"),
+        archiveReason: reason
+      });
+    }
+
+    function showConfirmBox(html, onBind) {
+      confirmArea.innerHTML = html;
+      confirmArea.style.display = "block";
+      if (onBind) onBind();
+    }
+
+    function hideConfirmBox() {
+      confirmArea.style.display = "none";
+      confirmArea.innerHTML = "";
+      pendingAction = null;
+    }
+
+    function openCardConfirmModal(card, options, onConfirmed) {
+      const title = options?.title || "登録内容の最終確認";
+      const message = options?.message || "この内容で名刺データを登録しますか？";
+      const confirmLabel = options?.confirmLabel || "登録する";
+      const confirmClass = options?.confirmClass || "primary";
+
+      finalConfirmTitle.textContent = title;
+      finalConfirmMessage.textContent = message;
+      finalConfirmBtn.textContent = confirmLabel;
+      finalConfirmBtn.className = confirmClass;
+
+      const rows = [
+        ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
+        ["氏名", card.name || "(なし)"],
+        ["氏名フリガナ", card.nameKana || "(なし)"],
+        ["会社名", card.company || "(なし)"],
+        ["会社名フリガナ", card.companyKana || "(なし)"],
+        ["郵便番号", card.postalCode || "(なし)"],
+        ["住所", card.address || "(なし)"],
+        ["TEL", card.tel || "(なし)"],
+        ["Mobile", card.mobile || "(なし)"],
+        ["FAX", card.fax || "(なし)"],
+        ["E-mail", card.email || "(なし)"],
+        ["URL", card.url || "(なし)"],
+        ["部署", card.department || "(選択なし)"],
+        ["役職", card.position || "(選択なし)"],
+        ["業種", card.industry || "(選択なし)"],
+        ["入力日", card.inputDate || "(なし)"],
+        ["メモ", card.memo || "(なし)"]
+      ];
+
+      finalConfirmSummary.innerHTML = rows
+        .map(
+          ([label, val]) =>
+            `<li><span class="confirm-label">${escapeHtml(label)}</span><span class="confirm-val">${escapeHtml(val)}</span></li>`
+        )
+        .join("");
+
+      pendingFinalCallback = onConfirmed;
+      finalConfirmModal.classList.add("open");
+      finalConfirmBtn.focus();
+    }
+
+    function openFinalConfirmModal(card, onConfirmed) {
+      openCardConfirmModal(
+        card,
+        {
+          title: "登録内容の最終確認",
+          message: "この内容で名刺データを登録しますか？",
+          confirmLabel: "登録する",
+          confirmClass: "primary"
+        },
+        onConfirmed
+      );
+    }
+
+    function closeFinalConfirmModal() {
+      finalConfirmModal.classList.remove("open");
+      pendingFinalCallback = null;
+    }
+
+    finalConfirmBtn.addEventListener("click", () => {
+      const cb = pendingFinalCallback;
+      closeFinalConfirmModal();
+      if (typeof cb === "function") {
+        cb();
+      }
+    });
+
+    finalCancelBtn.addEventListener("click", closeFinalConfirmModal);
+
+    finalConfirmModal.addEventListener("click", (e) => {
+      if (e.target === finalConfirmModal) {
+        closeFinalConfirmModal();
+      }
+    });
+
+    cardForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (currentAppMode === "view") return;
+      updateCreateSubmitState();
+      if (!hasMeaningfulText(document.getElementById("name").value) ||
+          !hasMeaningfulText(document.getElementById("company").value)) {
+        alert("氏名と会社名は空白だけでは登録できません。内容を入力してください。");
+        return;
+      }
+      if (submitBtn.disabled) return;
+
+      hideConfirmBox();
+      const candidate = getFormCard();
+
+      const exactMatch = activeCards.find((item) => isExactSame(item, candidate));
+      if (exactMatch) {
+        alert("入力情報が全く同じ名刺が既に登録されています。");
+        return;
+      }
+
+      const partialMatchIndex = activeCards.findIndex((item) => isSamePersonSameCompanyPartial(item, candidate));
+      if (partialMatchIndex !== -1) {
+        const existing = activeCards[partialMatchIndex];
+        const diffs = getDiffs(existing, candidate);
+        pendingAction = { candidate, existingIndex: partialMatchIndex };
+
+        const diffHtml = diffs
+          .map((d) => `<li><strong>${escapeHtml(d.label)}：</strong>「${escapeHtml(d.oldVal)}」 → 「${escapeHtml(d.newVal)}」</li>`)
+          .join("");
+
+        const overwriteLabel = currentAppMode === "master"
+          ? "上書き更新する（元データはoldへ保管）"
+          : "上書き更新する";
+
+        showConfirmBox(
+          `
+          <strong>同氏名・同会社名で一部情報が異なる既存データがあります。どうしますか？</strong>
+          <ul style="margin: 6px 0;">${diffHtml || "<li>（スペース差などの軽微な違いがあります）</li>"}</ul>
+          <div class="actions" style="margin-top: 8px;">
+            <button type="button" id="confirmOverwriteBtn" class="primary">${escapeHtml(overwriteLabel)}</button>
+            <button type="button" id="confirmAddNewBtn">別件として新規登録する</button>
+            <button type="button" id="cancelConfirmBtn" class="secondary">キャンセル</button>
+          </div>
+          `,
+          () => {
+            document.getElementById("confirmOverwriteBtn").addEventListener("click", () => {
+              if (!pendingAction) return;
+              const actionCopy = { ...pendingAction };
+              openFinalConfirmModal(actionCopy.candidate, () => {
+                const oldItem = activeCards[actionCopy.existingIndex];
+                if (currentAppMode === "master") {
+                  moveToOld(oldItem, "書き換え（上書き更新前）");
+                }
+                activeCards[actionCopy.existingIndex] = actionCopy.candidate;
+                finalizeSave();
+              });
+            });
+
+            document.getElementById("confirmAddNewBtn").addEventListener("click", () => {
+              if (!pendingAction) return;
+              const actionCopy = { ...pendingAction };
+              openFinalConfirmModal(actionCopy.candidate, () => {
+                activeCards.unshift(actionCopy.candidate);
+                finalizeSave();
+              });
+            });
+
+            document.getElementById("cancelConfirmBtn").addEventListener("click", hideConfirmBox);
+          }
+        );
+        return;
+      }
+
+      const sameNameOtherCompany = findSameNameDifferentCompany(candidate);
+      if (sameNameOtherCompany.length > 0) {
+        const companies = sameNameOtherCompany.map((c) => c.company || "(会社名なし)").join("、");
+        pendingAction = { candidate };
+        showConfirmBox(
+          `
+          <strong>同じ氏名が別会社名で登録されています。登録しますか？</strong>
+          <ul style="margin: 6px 0;">
+            <li><strong>氏名「${escapeHtml(candidate.name)}」</strong>（登録済み会社：${escapeHtml(companies)}）</li>
+          </ul>
+          <div class="actions" style="margin-top: 8px;">
+            <button type="button" id="proceedSameNameBtn" class="primary">警告を確認して最終確認へ</button>
+            <button type="button" id="cancelSameNameBtn" class="secondary">キャンセル</button>
+          </div>
+          `,
+          () => {
+            document.getElementById("proceedSameNameBtn").addEventListener("click", () => {
+              if (!pendingAction) return;
+              const actionCopy = { ...pendingAction };
+              openFinalConfirmModal(actionCopy.candidate, () => {
+                activeCards.unshift(actionCopy.candidate);
+                finalizeSave();
+              });
+            });
+            document.getElementById("cancelSameNameBtn").addEventListener("click", hideConfirmBox);
+          }
+        );
+        return;
+      }
+
+      openFinalConfirmModal(candidate, () => {
+        activeCards.unshift(candidate);
+        finalizeSave();
+      });
+    });
+
+    function finalizeSave() {
+      if (!saveData()) {
+        renderAll();
+        return false;
+      }
+      renderAll();
+      hideConfirmBox();
+      resetForm();
+      return true;
+    }
+
+    function resetForm() {
+      cardForm.reset();
+      industryManualOverride = false;
+      postalPrefixForCreate = "";
+      postalCodeStatusEl.textContent = "";
+      setSelectOrCustomValue(departmentSelectEl, departmentCustomEl, "");
+      setSelectOrCustomValue(positionSelectEl, positionCustomEl, "");
+      setSelectOrCustomValue(industrySelectEl, industryCustomEl, "");
+      favoriteInputEl.checked = false;
+      ocrStatusText.textContent = "";
+      document.getElementById("inputDate").valueAsDate = new Date();
+      updateCreateSubmitState();
+    }
+
+    document.getElementById("clearFormBtn").addEventListener("click", () => {
+      hideConfirmBox();
+      resetForm();
+    });
+
+    window.startEditCard = function (id) {
+      if (currentAppMode === "view") return;
+      const target = activeCards.find((c) => c.id === id);
+      if (!target) return;
+
+      postalPrefixForEdit = "";
+      editPostalCodeStatusEl.textContent = "";
+
+      document.getElementById("editId").value = target.id;
+      document.getElementById("editName").value = target.name || "";
+      document.getElementById("editNameKana").value = target.nameKana || "";
+      document.getElementById("editCompany").value = target.company || "";
+      document.getElementById("editCompanyKana").value = target.companyKana || "";
+      editPostalCodeInputEl.value = target.postalCode || "";
+      document.getElementById("editAddress").value = target.address || "";
+      document.getElementById("editTel").value = target.tel || "";
+      document.getElementById("editMobile").value = target.mobile || "";
+      document.getElementById("editFax").value = target.fax || "";
+      document.getElementById("editEmail").value = target.email || "";
+      document.getElementById("editUrl").value = target.url || "";
+      setSelectOrCustomValue(editDepartmentSelectEl, editDepartmentCustomEl, target.department || "");
+      setSelectOrCustomValue(editPositionSelectEl, editPositionCustomEl, target.position || "");
+      setSelectOrCustomValue(editIndustrySelectEl, editIndustryCustomEl, target.industry || "");
+      document.getElementById("editInputDate").value = target.inputDate || "";
+      document.getElementById("editMemo").value = target.memo || "";
+
+      updateEditSubmitState();
+      editSection.style.display = "block";
+      editSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+
+    editForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (currentAppMode === "view") return;
+      updateEditSubmitState();
+      if (!hasMeaningfulText(document.getElementById("editName").value) ||
+          !hasMeaningfulText(document.getElementById("editCompany").value)) {
+        alert("氏名と会社名は空白だけでは保存できません。内容を入力してください。");
+        return;
+      }
+      if (saveEditBtn.disabled) return;
+
+      const id = document.getElementById("editId").value;
+      const idx = activeCards.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+
+      const oldCard = activeCards[idx];
+      const updatedAddress = document.getElementById("editAddress").value.trim();
+
+      const updatedCard = {
+        id,
+        name: document.getElementById("editName").value.trim(),
+        nameKana: document.getElementById("editNameKana").value.trim(),
+        company: document.getElementById("editCompany").value.trim(),
+        companyKana: document.getElementById("editCompanyKana").value.trim(),
+        postalCode: editPostalCodeInputEl.value.trim(),
+        address: updatedAddress,
+        region: updatedAddress ? detectRegion(updatedAddress) : (oldCard.region || "不明"),
+        tel: document.getElementById("editTel").value.trim(),
+        mobile: document.getElementById("editMobile").value.trim(),
+        fax: document.getElementById("editFax").value.trim(),
+        email: document.getElementById("editEmail").value.trim(),
+        url: document.getElementById("editUrl").value.trim(),
+        department: getFieldValueWithOther(editDepartmentSelectEl, editDepartmentCustomEl),
+        position: getFieldValueWithOther(editPositionSelectEl, editPositionCustomEl),
+        industry: getFieldValueWithOther(editIndustrySelectEl, editIndustryCustomEl),
+        inputDate: document.getElementById("editInputDate").value || oldCard.inputDate,
+        favorite: Boolean(oldCard.favorite),
+        memo: document.getElementById("editMemo").value.trim()
+      };
+
+      const editDuplicates = activeCards.filter((card) => {
+        if (card === oldCard) return false;
+        const sameName = normalizeSpace(card.name) === normalizeSpace(updatedCard.name);
+        return Boolean(normalizeSpace(updatedCard.name)) && sameName;
+      });
+
+      if (editDuplicates.length > 0) {
+        const sameNameAndCompany = editDuplicates.filter((card) =>
+          normalizeSpace(card.company) !== "" &&
+          normalizeSpace(card.company) === normalizeSpace(updatedCard.company)
+        );
+        const sameNameOnly = editDuplicates.filter((card) =>
+          !sameNameAndCompany.includes(card)
+        );
+        const warningLines = [];
+        if (sameNameAndCompany.length > 0) {
+          warningLines.push(
+            "【氏名と会社名が一致】",
+            ...sameNameAndCompany.map((card) => `・${card.name} ／ ${card.company}`)
+          );
+        }
+        if (sameNameOnly.length > 0) {
+          warningLines.push(
+            "【氏名のみ一致】",
+            ...sameNameOnly.map((card) => `・${card.name} ／ ${card.company || "会社名なし"}`)
+          );
+        }
+        const proceed = confirm(
+          `編集後のデータと一致する可能性がある名刺が一覧に存在します。\n\n${warningLines.join("\n")}\n\n重複を確認したうえで、このまま保存しますか？\n「OK」：保存する\n「キャンセル」：編集に戻る`
+        );
+        if (!proceed) return;
+      }
+
+      if (currentAppMode === "master") {
+        moveToOld(oldCard, "編集（更新前データ）");
+      }
+      activeCards[idx] = updatedCard;
+      if (!saveData()) {
+        renderAll();
+        return;
+      }
+      renderAll();
+      editSection.style.display = "none";
+    });
+
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      editSection.style.display = "none";
+    });
+
+    window.toggleFavorite = function (id) {
+      if (currentAppMode === "view") return;
+      const target = activeCards.find((c) => c.id === id);
+      if (!target) return;
+      target.favorite = !Boolean(target.favorite);
+      if (!saveData()) {
+        renderActiveList();
+        renderSearchResultList();
+        return;
+      }
+      renderActiveList();
+      renderSearchResultList();
+    };
+
+    function matchTextOrAGyo(queryRaw, ...candidates) {
+      const qNoSpace = normalizeSpace(queryRaw);
+      if (!qNoSpace) return true;
+
+      const texts = candidates.filter(Boolean);
+      if (qNoSpace === "あ" || qNoSpace === "ア") {
+        return texts.some((t) => {
+          const firstChar = normalizeSpace(t).charAt(0);
+          return A_GYO_CHARS.has(firstChar);
+        });
+      }
+
+      const normQuery = normalizeForSearch(qNoSpace);
+      return texts.some((t) => normalizeForSearch(t).includes(normQuery));
+    }
+
+    function matchesCategoryFilter(cardVal, filterVal, knownOptions) {
+      if (!filterVal) return true;
+      if (filterVal === "その他") {
+        return isOtherCategoryValue(cardVal, knownOptions);
+      }
+      return cardVal === filterVal;
+    }
+
+    function hasSearchCriteria() {
+      const qName = normalizeSpace(document.getElementById("searchName").value);
+      const qCompany = normalizeSpace(document.getElementById("searchCompany").value);
+      const qPosition = document.getElementById("searchPosition").value;
+      const qIndustry = document.getElementById("searchIndustry").value;
+      const qRegion = document.getElementById("searchRegion").value;
+      const dateFrom = document.getElementById("searchDateFrom").value;
+      const dateTo = document.getElementById("searchDateTo").value;
+
+      return Boolean(qName || qCompany || qPosition || qIndustry || qRegion || dateFrom || dateTo);
+    }
+
+    function updateSearchResultVisibility() {
+      if (currentTabMode !== "search") {
+        sectionSearchResult.style.display = "none";
+        return;
+      }
+      if (!hasSearchCriteria()) {
+        sectionSearchResult.style.display = "none";
+        return;
+      }
+      sectionSearchResult.style.display = "block";
+    }
+
+    function getFilteredCards() {
+      const qName = document.getElementById("searchName").value;
+      const qCompany = document.getElementById("searchCompany").value;
+      const qPosition = document.getElementById("searchPosition").value;
+      const qIndustry = document.getElementById("searchIndustry").value;
+      const qRegion = document.getElementById("searchRegion").value;
+      const dateFrom = document.getElementById("searchDateFrom").value;
+      const dateTo = document.getElementById("searchDateTo").value;
+
+      return activeCards.filter((card) => {
+        if (!matchTextOrAGyo(qName, card.nameKana, card.name)) return false;
+        if (!matchTextOrAGyo(qCompany, card.companyKana, card.company)) return false;
+        if (!matchesCategoryFilter(card.position, qPosition, KNOWN_POSITIONS)) return false;
+        if (!matchesCategoryFilter(card.industry, qIndustry, KNOWN_INDUSTRIES)) return false;
+        if (qRegion && card.region !== qRegion) return false;
+
+        if (dateFrom && card.inputDate < dateFrom) return false;
+        if (dateTo && card.inputDate > dateTo) return false;
+
+        return true;
+      });
+    }
+
+    function handleSearchInputChange() {
+      searchCurrentPage = 1;
+      updateSearchResultVisibility();
+      renderSearchResultList();
+    }
+
+    [
+      "searchName", "searchCompany", "searchPosition",
+      "searchIndustry", "searchRegion", "searchDateFrom", "searchDateTo"
+    ].forEach((id) => {
+      document.getElementById(id).addEventListener("input", handleSearchInputChange);
+      document.getElementById(id).addEventListener("change", handleSearchInputChange);
+    });
+
+    document.getElementById("resetSearchBtn").addEventListener("click", () => {
+      ["searchName", "searchCompany", "searchPosition", "searchIndustry", "searchRegion", "searchDateFrom", "searchDateTo"]
+        .forEach((id) => {
+          document.getElementById(id).value = "";
+        });
+      searchCurrentPage = 1;
+      updateSearchResultVisibility();
+      renderSearchResultList();
+    });
+
+    window.deleteCard = function (id) {
+      if (currentAppMode !== "master") return;
+      const target = activeCards.find((c) => c.id === id);
+      if (!target) return;
+
+      openCardConfirmModal(
+        target,
+        {
+          title: "oldへ移動の確認",
+          message: "この名刺データをoldへ移動しますか？",
+          confirmLabel: "oldへ移動する",
+          confirmClass: "danger"
+        },
+        () => {
+          const idx = activeCards.findIndex((c) => c.id === id);
+          if (idx === -1) return;
+          const [removed] = activeCards.splice(idx, 1);
+          moveToOld(removed, "削除");
+          if (!saveData()) {
+            renderAll();
+            return;
+          }
+          renderAll();
+        }
+      );
+    };
+
+    window.permanentlyDeleteOldCard = function (oldId) {
+      if (currentAppMode === "view") return;
+      const targetId = String(oldId ?? "");
+      if (!targetId) {
+        alert("完全削除できませんでした。対象データのoldIdが空欄です。データは削除していません。");
+        return;
+      }
+
+      const matchedIndexes = [];
+      oldCards.forEach((card, index) => {
+        if (card.oldId && card.oldId === targetId) matchedIndexes.push(index);
+      });
+      if (matchedIndexes.length === 0) {
+        alert("完全削除できませんでした。一致するoldIdが見つかりません。データは削除していません。");
+        return;
+      }
+      if (matchedIndexes.length > 1) {
+        alert("完全削除できませんでした。同じoldIdを持つデータが複数あります。誤削除防止のため削除を中止しました。");
+        return;
+      }
+
+      const idx = matchedIndexes[0];
+      const target = oldCards[idx];
+      const label = `${target.name || "(氏名なし)"} / ${target.company || "(会社名なし)"}`;
+      if (!confirm(`このoldデータを完全に削除しますか？\n（${label}）\n※ 元に戻すことはできません。`)) {
+        return;
+      }
+
+      oldCards.splice(idx, 1);
+      if (!saveData()) {
+        renderOldList();
+        return;
+      }
+      renderOldList();
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeInlineJsString(str) {
+      const jsEscaped = String(str ?? "")
+        .replaceAll("\\", "\\\\")
+        .replaceAll("'", "\\'")
+        .replaceAll("\r", "\\r")
+        .replaceAll("\n", "\\n")
+        .replaceAll("\u2028", "\\u2028")
+        .replaceAll("\u2029", "\\u2029");
+      return escapeHtml(jsEscaped);
+    }
+
+    function closeCardDetailModal() {
+      cardDetailModal.classList.remove("open");
+    }
+
+    cardDetailCloseBtn.addEventListener("click", closeCardDetailModal);
+    cardDetailModal.addEventListener("click", (e) => {
+      if (e.target === cardDetailModal) {
+        closeCardDetailModal();
+      }
+    });
+
+    window.openCardDetailModal = function (id) {
+      const card = activeCards.find((c) => c.id === id);
+      if (!card) return;
+
+      const regionVal = card.region || detectRegion(card.address);
+      const rows = [
+        ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
+        ["入力日", card.inputDate || "(なし)"],
+        ["氏名", card.name || "(なし)"],
+        ["氏名フリガナ", card.nameKana || "(なし)"],
+        ["会社名", card.company || "(なし)"],
+        ["会社名フリガナ", card.companyKana || "(なし)"],
+        ["部署", card.department || "(選択なし)"],
+        ["役職", card.position || "(選択なし)"],
+        ["業種", card.industry || "(選択なし)"],
+        ["TEL", card.tel || "(なし)"],
+        ["Mobile", card.mobile || "(なし)"],
+        ["FAX", card.fax || "(なし)"],
+        ["E-mail", card.email || "(なし)"],
+        ["URL", card.url || "(なし)"],
+        ["郵便番号", card.postalCode || "(なし)"],
+        ["住所", card.address || "(なし)"],
+        ["地域", regionVal || "(なし)"],
+        ["メモ", card.memo || "(なし)"]
+      ];
+
+      cardDetailSummary.innerHTML = rows
+        .map(
+          ([label, val]) =>
+            `<li><span class="confirm-label">${escapeHtml(label)}</span><span class="confirm-val">${escapeHtml(val)}</span></li>`
+        )
+        .join("");
+
+      cardDetailModal.classList.add("open");
+      cardDetailCloseBtn.focus();
+    };
+
+    let isMobileView = false;
+    let mobilePromptShown = false;
+
+    function isLikelyMobileDevice() {
+      const ua = navigator.userAgent || "";
+      return /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+        (window.matchMedia && window.matchMedia("(max-width: 768px)").matches);
+    }
+
+    function updateViewSwitchButtons() {
+      const label = isMobileView ? "PC版に切替" : "モバイル版に切替";
+      document.querySelectorAll(".view-switch-btn").forEach((btn) => {
+        btn.textContent = label;
+      });
+    }
+
+    function setMobileViewMode(enabled) {
+      isMobileView = Boolean(enabled);
+      document.body.classList.toggle("mobile-view", isMobileView);
+      updateViewSwitchButtons();
+      renderActiveList();
+      renderSearchResultList();
+      renderOldList();
+    }
+
+    function maybePromptMobileOnFirstLoad() {
+      if (mobilePromptShown) return;
+      if (!isMobileView && isLikelyMobileDevice()) {
+        mobilePromptShown = true;
+        const modal = document.getElementById("mobilePromptModal");
+        if (modal) {
+          modal.classList.add("open");
+        }
+      }
+    }
+
+    window.handleMobileCardTap = function (id, isViewMode) {
+      if (!isMobileView) return;
+      openCardDetailModal(id);
+      if (!isViewMode) {
+        startEditCard(id);
+      }
+    };
+
+    window.handleMobileOldTap = function (oldId) {
+      if (!isMobileView) return;
+      const target = oldCards.find((c) => (c.oldId && c.oldId === oldId) || c.id === oldId);
+      if (!target) return;
+      alert(
+        `【oldデータ詳細】\n` +
+        `氏名：${target.name || "(なし)"}\n` +
+        `会社名：${target.company || "(なし)"}\n` +
+        `部署・役職：${target.department || "-"} / ${target.position || "-"}\n` +
+        `TEL：${target.tel || "-"} / Mobile：${target.mobile || "-"}\n` +
+        `FAX：${target.fax || "-"} / E-mail：${target.email || "-"}\n` +
+        `URL：${target.url || "-"}\n` +
+        `住所：${target.address || "-"}\n` +
+        `移動日時：${target.archivedAt || "-"}（${target.archiveReason || "-"}）`
+      );
+    };
+
+    function buildCardRowHtml(c, isViewMode, canMoveToOld) {
+      const isFav = Boolean(c.favorite);
+      const favControlHtml = isViewMode
+        ? `<span title="${isFav ? "お気に入り登録中" : "お気に入り未登録"}">${isFav ? "★" : "☆"}</span>`
+        : `<button
+            type="button"
+            class="star-btn ${isFav ? "is-fav" : ""}"
+            onclick="event.stopPropagation(); toggleFavorite('${escapeInlineJsString(c.id)}')"
+            title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
+            aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
+          >${isFav ? "★" : "☆"}</button>`;
+
+      if (isMobileView) {
+        const deptPos = [c.department, c.position].filter(Boolean).join(" / ");
+        return `
+          <tr>
+            <td>
+              <div class="mobile-card-row" onclick="handleMobileCardTap('${escapeInlineJsString(c.id)}', ${isViewMode ? "true" : "false"})">
+                <div class="mobile-card-main">
+                  <div class="mobile-card-title">${escapeHtml(c.name)}</div>
+                  <div class="mobile-card-sub">${escapeHtml(c.company)}${deptPos ? ` ・ ${escapeHtml(deptPos)}` : ""}</div>
+                </div>
+                <div>${favControlHtml}</div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }
+
+      const actionButtons = [
+        `<button type="button" class="secondary" onclick="openCardDetailModal('${escapeInlineJsString(c.id)}')">詳細</button>`
+      ];
+      if (!isViewMode) {
+        actionButtons.push(
+          `<button type="button" class="secondary" onclick="startEditCard('${escapeInlineJsString(c.id)}')">編集</button>`
+        );
+      }
+      if (canMoveToOld) {
+        actionButtons.push(
+          `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
+        );
+      }
+      const actionCellHtml = `<div class="row-actions">${actionButtons.join("")}</div>`;
+      const industryText = c.industry || "";
+
+      return `
+        <tr>
+          <td>${favControlHtml}</td>
+          <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
+          <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
+          <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
+          <td title="${escapeHtml(industryText)}">${escapeHtml(industryText)}</td>
+          <td>${actionCellHtml}</td>
+        </tr>
+      `;
+    }
+
+    function renderPaginationBar(barEl, totalItems, currentPage, onPageChange) {
+      if (!barEl) return;
+      if (totalItems === 0) {
+        barEl.innerHTML = "";
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      const safePage = Math.min(Math.max(1, currentPage), totalPages);
+      const startIdx = (safePage - 1) * PAGE_SIZE + 1;
+      const endIdx = Math.min(safePage * PAGE_SIZE, totalItems);
+
+      barEl.innerHTML = `
+        <span>${totalItems}件中 ${startIdx}〜${endIdx}件を表示（1ページ${PAGE_SIZE}件）</span>
+        <div class="pagination-controls">
+          <button type="button" class="secondary" data-page-action="prev" ${safePage <= 1 ? "disabled" : ""}>前へ</button>
+          <span class="pagination-page-info">${safePage} / ${totalPages} ページ</span>
+          <button type="button" class="secondary" data-page-action="next" ${safePage >= totalPages ? "disabled" : ""}>次へ</button>
+        </div>
+      `;
+
+      const prevBtn = barEl.querySelector('[data-page-action="prev"]');
+      const nextBtn = barEl.querySelector('[data-page-action="next"]');
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          if (safePage > 1) onPageChange(safePage - 1);
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          if (safePage < totalPages) onPageChange(safePage + 1);
+        });
+      }
+    }
+
+    function renderActiveList() {
+      const totalItems = activeCards.length;
+      document.getElementById("activeCount").textContent = String(totalItems);
+
+      if (totalItems === 0) {
+        listCurrentPage = 1;
+        activeListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+        renderPaginationBar(listPaginationBar, 0, 1, () => {});
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (listCurrentPage > totalPages) listCurrentPage = totalPages;
+      if (listCurrentPage < 1) listCurrentPage = 1;
+
+      const start = (listCurrentPage - 1) * PAGE_SIZE;
+      const pageItems = activeCards.slice(start, start + PAGE_SIZE);
+
+      const isViewMode = currentAppMode === "view";
+      const canMoveToOld = currentAppMode === "master";
+
+      activeListEl.innerHTML = pageItems
+        .map((c) => buildCardRowHtml(c, isViewMode, canMoveToOld))
+        .join("");
+
+      renderPaginationBar(listPaginationBar, totalItems, listCurrentPage, (nextPage) => {
+        listCurrentPage = nextPage;
+        renderActiveList();
+      });
+    }
+
+    function renderSearchResultList() {
+      updateSearchResultVisibility();
+      if (!hasSearchCriteria()) {
+        searchCurrentPage = 1;
+        document.getElementById("searchResultCount").textContent = "0";
+        searchResultListEl.innerHTML = "";
+        renderPaginationBar(searchPaginationBar, 0, 1, () => {});
+        return;
+      }
+
+      const filtered = getFilteredCards();
+      const totalItems = filtered.length;
+      document.getElementById("searchResultCount").textContent = String(totalItems);
+
+      if (totalItems === 0) {
+        searchCurrentPage = 1;
+        searchResultListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+        renderPaginationBar(searchPaginationBar, 0, 1, () => {});
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (searchCurrentPage > totalPages) searchCurrentPage = totalPages;
+      if (searchCurrentPage < 1) searchCurrentPage = 1;
+
+      const start = (searchCurrentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+      const isViewMode = currentAppMode === "view";
+      const canMoveToOld = currentAppMode === "master";
+
+      searchResultListEl.innerHTML = pageItems
+        .map((c) => buildCardRowHtml(c, isViewMode, canMoveToOld))
+        .join("");
+
+      renderPaginationBar(searchPaginationBar, totalItems, searchCurrentPage, (nextPage) => {
+        searchCurrentPage = nextPage;
+        renderSearchResultList();
+      });
+    }
+
+    function renderOldList() {
+      document.getElementById("oldCount").textContent = String(oldCards.length);
+
+      if (oldCards.length === 0) {
+        oldListEl.innerHTML = `<tr><td colspan="10">old保管データはありません。</td></tr>`;
+        return;
+      }
+
+      const isViewMode = currentAppMode === "view";
+
+      oldListEl.innerHTML = oldCards
+        .map(
+          (c) => {
+            if (isMobileView) {
+              return `
+                <tr>
+                  <td>
+                    <div class="mobile-old-summary" onclick="handleMobileOldTap('${escapeInlineJsString(c.oldId || c.id)}')">
+                      <div class="mobile-old-title">${escapeHtml(c.name)} ／ ${escapeHtml(c.company)}</div>
+                      <div class="mobile-old-meta">${escapeHtml(c.archivedAt || "")}（${escapeHtml(c.archiveReason || "")}）</div>
+                    </div>
+                    ${
+                      isViewMode
+                        ? `<div class="mobile-old-actions"><span class="note">閲覧のみ</span></div>`
+                        : `<div class="mobile-old-actions">
+                            <button
+                              type="button"
+                              class="trash-btn"
+                              onclick="event.stopPropagation(); permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}')"
+                              title="完全削除（元に戻せません）"
+                              aria-label="完全削除"
+                            >×</button>
+                          </div>`
+                    }
+                  </td>
+                </tr>
+              `;
+            }
+            return `
+          <tr>
+            <td>${escapeHtml(c.archivedAt)}</td>
+            <td>${escapeHtml(c.archiveReason)}</td>
+            <td>${escapeHtml(c.inputDate)}</td>
+            <td>${escapeHtml(c.name)}</td>
+            <td>${escapeHtml(c.company)}</td>
+            <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
+            <td>TEL: ${escapeHtml(c.tel)}${c.mobile ? ` / Mobile: ${escapeHtml(c.mobile)}` : ""} / FAX: ${escapeHtml(c.fax || "")} / E-mail: ${escapeHtml(c.email)}${c.url ? ` / URL: ${escapeHtml(c.url)}` : ""}</td>
+            <td>${escapeHtml(c.postalCode ? `〒${c.postalCode} ` : "")}${escapeHtml(c.address)}（地域: ${escapeHtml(c.region)} / 業種: ${escapeHtml(c.industry)}）</td>
+            <td>${escapeHtml(c.memo)}</td>
+            <td>
+              ${
+                isViewMode
+                  ? `<span class="note">閲覧のみ</span>`
+                  : `<button
+                      type="button"
+                      class="trash-btn"
+                      onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}')"
+                      title="完全削除（元に戻せません）"
+                      aria-label="完全削除"
+                    >×</button>`
+              }
+            </td>
+          </tr>
+        `;
+          }
+        )
+        .join("");
+    }
+
+    function renderAll() {
+      renderAppUpdatedAt();
+      renderCsvSourceInfo();
+      updateClearButtonVisibility();
+      renderActiveList();
+      renderSearchResultList();
+      renderOldList();
+    }
+
+    document.querySelectorAll('[data-toggle-view="true"]').forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMobileViewMode(!isMobileView);
+      });
+    });
+
+    const mobilePromptModal = document.getElementById("mobilePromptModal");
+    const mobilePromptSwitchBtn = document.getElementById("mobilePromptSwitchBtn");
+    const mobilePromptKeepPcBtn = document.getElementById("mobilePromptKeepPcBtn");
+
+    if (mobilePromptSwitchBtn) {
+      mobilePromptSwitchBtn.addEventListener("click", () => {
+        mobilePromptModal.classList.remove("open");
+        setMobileViewMode(true);
+      });
+    }
+    if (mobilePromptKeepPcBtn) {
+      mobilePromptKeepPcBtn.addEventListener("click", () => {
+        mobilePromptModal.classList.remove("open");
+        setMobileViewMode(false);
+      });
+    }
+
+    updateViewSwitchButtons();
+    updateCreateSubmitState();
+    applyAppModeUI();
+    maybePromptMobileOnFirstLoad();
+  </script>
+</body>
+</html>
