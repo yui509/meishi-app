@@ -667,7 +667,6 @@
       }
     }
 
-    /* 一覧・検索の列幅調整（メモ非表示、お気に入り折り返しなし、氏名・会社名・部署・業種を広め） */
     #sectionList th:nth-child(1),
     #sectionList td:nth-child(1),
     #sectionSearchResult th:nth-child(1),
@@ -712,7 +711,6 @@
       word-break: normal;
     }
 
-    /* モバイル表示モード（.mobile-view） */
     body.mobile-view {
       max-width: 100%;
       margin: 12px auto;
@@ -865,7 +863,6 @@
       gap: 8px;
       margin-top: 4px;
     }
-
   </style>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -875,7 +872,6 @@
       <h1>名刺管理アプリ</h1>
       <p id="appUpdatedAtInfo" class="app-meta">アプリ更新日時：-</p>
     </div>
-    <button type="button" class="view-switch-btn" data-toggle-view="true">モバイル版に切替</button>
   </div>
 
   <section id="modeSelectScreen" class="mode-select-box">
@@ -1455,7 +1451,6 @@
     </div>
   </div>
 
-
   <div id="mobilePromptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mobilePromptTitle">
     <div class="modal-window">
       <h3 id="mobilePromptTitle">モバイル版への切り替え案内</h3>
@@ -1470,8 +1465,7 @@
   </div>
 
   <script>
-
-    const APP_UPDATED_AT = "2026/12/03 16:58";
+    const APP_UPDATED_AT = "2026/12/03 17:30";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
@@ -1693,14 +1687,24 @@
       return hiraToKata(onlyKana).replace(/\s+/g, " ").trim();
     }
 
+    function extractImeReadingFromEventOrInput(eventData, sourceInputEl, fallbackDraft) {
+      const fromEvent = normalizeKanaForFurigana(eventData || "");
+      if (fromEvent) return fromEvent;
+      const fromInput = normalizeKanaForFurigana(sourceInputEl.value || "");
+      if (fromInput) return fromInput;
+      return normalizeKanaForFurigana(fallbackDraft || "");
+    }
+
     function bindImeCompositionFurigana(sourceInputEl, kanaInputEl, errorEl) {
       let composingKanaDraft = "";
+      let committedKana = "";
       let isComposing = false;
       let manualKanaEdited = false;
 
       kanaInputEl.addEventListener("input", () => {
         if (kanaInputEl.dataset.autoWriting === "1") return;
-        manualKanaEdited = kanaInputEl.value.trim().length > 0;
+        const val = kanaInputEl.value.trim();
+        manualKanaEdited = val.length > 0 && val !== committedKana;
       });
 
       const writeAutoKana = (text) => {
@@ -1713,30 +1717,32 @@
         kanaInputEl.dataset.autoWriting = "0";
       };
 
+      const composeDisplayText = (draftChunk) => {
+        const base = committedKana.trim();
+        const draft = (draftChunk || "").trim();
+        if (base && draft) return `${base} ${draft}`;
+        return base || draft;
+      };
+
       sourceInputEl.addEventListener("compositionstart", (e) => {
         isComposing = true;
-        const chunk = normalizeKanaForFurigana(e.data || "");
-        if (chunk) composingKanaDraft = chunk;
+        if (!kanaInputEl.value.trim()) {
+          committedKana = "";
+          manualKanaEdited = false;
+        }
+        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
+        if (chunk) {
+          composingKanaDraft = chunk;
+          writeAutoKana(composeDisplayText(composingKanaDraft));
+        }
       });
 
       sourceInputEl.addEventListener("compositionupdate", (e) => {
         isComposing = true;
-        const chunk = normalizeKanaForFurigana(e.data || "");
+        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
         if (chunk) {
           composingKanaDraft = chunk;
-          if (!kanaInputEl.value.trim() || kanaInputEl.dataset.lastImePreview === kanaInputEl.value) {
-            const currentVal = kanaInputEl.value.trim();
-            const prevDraft = kanaInputEl.dataset.lastImeDraft || "";
-            let nextVal = currentVal;
-            if (prevDraft && nextVal.endsWith(prevDraft)) {
-              nextVal = nextVal.slice(0, nextVal.length - prevDraft.length) + chunk;
-            } else if (!nextVal.endsWith(chunk)) {
-              nextVal = nextVal ? `${nextVal} ${chunk}` : chunk;
-            }
-            kanaInputEl.dataset.lastImeDraft = chunk;
-            kanaInputEl.dataset.lastImePreview = nextVal;
-            writeAutoKana(nextVal);
-          }
+          writeAutoKana(composeDisplayText(composingKanaDraft));
         }
       });
 
@@ -1745,32 +1751,26 @@
         const finalChunk = normalizeKanaForFurigana(e.data || "") || composingKanaDraft;
         composingKanaDraft = "";
         if (finalChunk && !manualKanaEdited) {
-          const currentVal = kanaInputEl.value.trim();
-          const lastPreview = kanaInputEl.dataset.lastImePreview || "";
-          let baseVal = currentVal;
-          if (lastPreview && baseVal === lastPreview) {
-            const lastDraft = kanaInputEl.dataset.lastImeDraft || "";
-            if (lastDraft && baseVal.endsWith(lastDraft)) {
-              baseVal = baseVal.slice(0, baseVal.length - lastDraft.length).trim();
-            }
-          }
-          const merged = baseVal
-            ? (baseVal.endsWith(finalChunk) ? baseVal : `${baseVal} ${finalChunk}`)
+          committedKana = committedKana
+            ? (committedKana.endsWith(finalChunk) ? committedKana : `${committedKana} ${finalChunk}`)
             : finalChunk;
-          kanaInputEl.dataset.lastImeDraft = "";
-          kanaInputEl.dataset.lastImePreview = merged;
-          writeAutoKana(merged);
+          writeAutoKana(committedKana);
         }
       });
 
-      sourceInputEl.addEventListener("input", () => {
+      sourceInputEl.addEventListener("input", (e) => {
         if (!sourceInputEl.value.trim()) {
           composingKanaDraft = "";
-          kanaInputEl.dataset.lastImeDraft = "";
-          kanaInputEl.dataset.lastImePreview = "";
+          committedKana = "";
           manualKanaEdited = false;
-          if (!isComposing) {
-            writeAutoKana("");
+          writeAutoKana("");
+          return;
+        }
+        if (isComposing) {
+          const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
+          if (chunk) {
+            composingKanaDraft = chunk;
+            writeAutoKana(composeDisplayText(composingKanaDraft));
           }
         }
       });
@@ -2548,38 +2548,100 @@
       );
     }
 
+    function stripAddressLabelsAndZip(line) {
+      return normalizeFullWidthAscii(line)
+        .replace(/^〒\s*\d{3}-?\d{4}\s*/g, "")
+        .replace(/^(?:住所|所在地|本社|支店|営業所|事務所)[:：\s]*/i, "")
+        .replace(/\s*(?:tel|mobile|fax|e-?mail|mail|url|hp)[:：]?.*$/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isLikelyBuildingOrStreetLine(line) {
+      return /[0-9]+[-−ー－][0-9]+|[0-9]+\s*(丁目|番地|番|号)|(?:ビル|タワー|センター|プラザ|マンション|ハイツ|コーポ|メゾン|コート|パレス|館|号室|階|[0-9]+F)/.test(line);
+    }
+
     function findMatchingOcrAddressLine(lines, postalInfo) {
       const scored = [];
-      for (const rawLine of lines) {
-        const line = normalizeFullWidthAscii(rawLine).replace(/\s+/g, " ").trim();
-        if (!line) continue;
-        if (/^〒?\s*\d{3}-?\d{4}$/.test(line)) continue;
-        if (/^(tel|mobile|fax|e-?mail|mail|url|hp)[:：]?/i.test(line)) continue;
+      for (let i = 0; i < lines.length; i++) {
+        const cleanedLine = stripAddressLabelsAndZip(lines[i]);
+        if (!cleanedLine) continue;
+        if (/^\d{3}-?\d{4}$/.test(cleanedLine)) continue;
+        if (/^(?:tel|mobile|fax|e-?mail|mail|url|hp)[:：]?/i.test(cleanedLine)) continue;
 
         let score = 0;
+        let matchedPostal = false;
         if (postalInfo) {
-          if (postalInfo.town && line.includes(postalInfo.town)) score += 6;
-          if (postalInfo.city && line.includes(postalInfo.city)) score += 4;
-          if (postalInfo.pref && line.includes(postalInfo.pref)) score += 2;
+          if (postalInfo.town && cleanedLine.includes(postalInfo.town)) {
+            score += 10;
+            matchedPostal = true;
+          }
+          if (postalInfo.city && cleanedLine.includes(postalInfo.city)) {
+            score += 7;
+            matchedPostal = true;
+          }
+          if (postalInfo.pref && cleanedLine.includes(postalInfo.pref)) {
+            score += 4;
+            matchedPostal = true;
+          }
         }
-        if (/[0-9]+[-−ー－][0-9]+|[0-9]+\s*(丁目|番地|番|号)/.test(line)) {
+        if (isLikelyBuildingOrStreetLine(cleanedLine)) {
+          score += 4;
+        }
+        if (PREFECTURES.some((p) => cleanedLine.startsWith(p) || cleanedLine.includes(p))) {
           score += 3;
         }
-        if (PREFECTURES.some((p) => line.includes(p))) {
-          score += 2;
-        }
-        if (score > 0) {
-          scored.push({ line, score });
+        if (matchedPostal || score >= 4) {
+          let fullLine = cleanedLine;
+          const nextRaw = lines[i + 1] ? stripAddressLabelsAndZip(lines[i + 1]) : "";
+          if (
+            nextRaw &&
+            !PREFECTURES.some((p) => nextRaw.startsWith(p)) &&
+            !/^(?:tel|mobile|fax|e-?mail|mail|url|hp|〒)/i.test(nextRaw) &&
+            !/(株式会社|有限会社|合同会社|合資会社)/.test(nextRaw) &&
+            /(?:丁目|番地|番|号|ビル|タワー|センター|プラザ|マンション|ハイツ|コーポ|メゾン|コート|パレス|館|号室|階|[0-9]+F|[0-9]+[-−ー－][0-9]+)$/i.test(nextRaw)
+          ) {
+            fullLine = `${fullLine} ${nextRaw}`.trim();
+          }
+          scored.push({ line: fullLine, score, index: i });
         }
       }
-      scored.sort((a, b) => b.score - a.score);
+      scored.sort((a, b) => b.score - a.score || a.index - b.index);
       return scored.length > 0 ? scored[0].line : "";
     }
 
     function findRemainingAddressFromOcr(postalInfo, ocrText, lines) {
       const cleanPrefix = (postalInfo && (postalInfo.fullPrefix || postalInfo.prefCity)) || "";
-      const compactOcr = normalizeFullWidthAscii(ocrText).replace(/\s+/g, " ");
+      const matchedLine = findMatchingOcrAddressLine(lines, postalInfo);
 
+      if (matchedLine) {
+        if (cleanPrefix) {
+          if (matchedLine.startsWith(cleanPrefix)) {
+            return matchedLine;
+          }
+          if (postalInfo && postalInfo.prefCity && matchedLine.startsWith(postalInfo.prefCity)) {
+            const afterCity = matchedLine.slice(postalInfo.prefCity.length).trim();
+            if (postalInfo.town && afterCity.startsWith(postalInfo.town)) {
+              return `${postalInfo.prefCity}${afterCity}`.trim();
+            }
+            return `${cleanPrefix}${afterCity ? " " + afterCity : ""}`.trim();
+          }
+          if (postalInfo && postalInfo.town && matchedLine.includes(postalInfo.town)) {
+            const townIdx = matchedLine.indexOf(postalInfo.town);
+            const fromTown = matchedLine.slice(townIdx).trim();
+            if (fromTown.startsWith(postalInfo.town)) {
+              const prefixWithoutTown = cleanPrefix.endsWith(postalInfo.town)
+                ? cleanPrefix.slice(0, -postalInfo.town.length)
+                : cleanPrefix;
+              return `${prefixWithoutTown}${fromTown}`.trim();
+            }
+          }
+          return `${cleanPrefix} ${matchedLine}`.trim();
+        }
+        return matchedLine;
+      }
+
+      const compactOcr = normalizeFullWidthAscii(ocrText).replace(/\s+/g, " ");
       if (cleanPrefix) {
         const idx = compactOcr.indexOf(cleanPrefix);
         if (idx !== -1) {
@@ -2592,17 +2654,6 @@
           }
           return cleanPrefix;
         }
-      }
-
-      const matchedLine = findMatchingOcrAddressLine(lines, postalInfo);
-      if (matchedLine) {
-        if (postalInfo) {
-          const rem = extractStreetRemainderFromAddress(matchedLine, postalInfo);
-          if (cleanPrefix) {
-            return rem ? `${cleanPrefix} ${rem}`.trim() : cleanPrefix;
-          }
-        }
-        return matchedLine;
       }
 
       return cleanPrefix || "";
