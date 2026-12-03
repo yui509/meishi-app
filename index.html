@@ -110,6 +110,12 @@
       border-radius: 8px;
       border: 1px solid #d0d7de;
     }
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .current-mode-badge {
       font-size: 14px;
       font-weight: bold;
@@ -117,6 +123,20 @@
       padding: 4px 10px;
       border-radius: 999px;
       background: #dce8f8;
+    }
+    .mobile-toggle-btn {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #fff;
+      color: #0f172a;
+      border: 1px solid #94a3b8;
+      font-weight: bold;
+    }
+    .mobile-toggle-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
     }
     .menu-box {
       border: 1px solid #ccc;
@@ -617,6 +637,137 @@
     .detail-modal-window {
       max-width: 640px;
     }
+
+    /* モバイル版カードリストスタイル */
+    .mobile-card-list {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mobile-card-item {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .mobile-card-item:hover,
+    .mobile-card-item:focus-visible {
+      background: #f8fafc;
+      border-color: #64748b;
+      outline: none;
+    }
+    .mobile-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mobile-card-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .mobile-card-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .mobile-card-kana {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .mobile-card-company {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+    .mobile-card-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #64748b;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+    }
+    .mobile-card-tag {
+      background: #f1f5f9;
+      color: #334155;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+    }
+    .mobile-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mobile-card-hint {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 11px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* body.mobile-view 有効時 */
+    body.mobile-view {
+      margin: 12px auto;
+      padding: 0 12px 36px 12px;
+    }
+    body.mobile-view h1 {
+      font-size: 20px;
+      padding: 6px 12px;
+    }
+    body.mobile-view #appWorkspace .box h2,
+    body.mobile-view #appWorkspace .edit-box h2,
+    body.mobile-view #sectionList h2,
+    body.mobile-view #sectionSearchResult h2,
+    body.mobile-view #sectionOld h2 {
+      display: none;
+    }
+    body.mobile-view .desktop-table-wrap {
+      display: none !important;
+    }
+    body.mobile-view .mobile-card-list {
+      display: flex;
+    }
+    body.mobile-view .clear-data-spacer {
+      margin-left: 0;
+      padding-left: 0;
+      width: 100%;
+    }
+    body.mobile-view .menu-buttons {
+      max-width: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    /* スマホ画面幅（768px以下）の自動レスポンシブ補助 */
+    @media (max-width: 768px) {
+      body {
+        margin: 12px auto;
+        padding: 0 12px 32px 12px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      .clear-data-spacer {
+        margin-left: 0;
+        padding-left: 0;
+      }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
@@ -677,7 +828,10 @@
   <div id="appWorkspace" style="display: none;">
     <div class="top-bar">
       <button type="button" id="backToModeSelectBtn" class="secondary">モード選択画面へ戻る</button>
-      <span id="currentModeLabel" class="current-mode-badge">現在のモード：-</span>
+      <div class="top-bar-right">
+        <button type="button" id="toggleMobileViewBtn" class="mobile-toggle-btn">モバイル表示：OFF</button>
+        <span id="currentModeLabel" class="current-mode-badge">現在のモード：-</span>
+      </div>
     </div>
 
     <section class="menu-box">
@@ -1043,7 +1197,7 @@
 
     <section id="sectionSearchResult" class="box" style="display: none;">
       <h2>検索結果（<span id="searchResultCount">0</span>件）</h2>
-      <div style="overflow-x: hidden;">
+      <div class="desktop-table-wrap" style="overflow-x: hidden;">
         <table>
           <thead>
             <tr>
@@ -1059,12 +1213,13 @@
           <tbody id="searchResultList"></tbody>
         </table>
       </div>
+      <div id="searchMobileList" class="mobile-card-list"></div>
       <div id="searchPaginationBar" class="pagination-bar"></div>
     </section>
 
     <section id="sectionList" class="box" style="display: none;">
       <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
-      <div style="overflow-x: hidden;">
+      <div class="desktop-table-wrap" style="overflow-x: hidden;">
         <table>
           <thead>
             <tr>
@@ -1080,12 +1235,13 @@
           <tbody id="activeList"></tbody>
         </table>
       </div>
+      <div id="listMobileList" class="mobile-card-list"></div>
       <div id="listPaginationBar" class="pagination-bar"></div>
     </section>
 
     <section id="sectionOld" class="box" style="display: none;">
       <h2>old保管データ（削除・書き換え前の履歴：<span id="oldCount">0</span>件）</h2>
-      <div style="overflow-x: auto;">
+      <div class="desktop-table-wrap" style="overflow-x: auto;">
         <table>
           <thead>
             <tr>
@@ -1104,7 +1260,24 @@
           <tbody id="oldList"></tbody>
         </table>
       </div>
+      <div id="oldMobileList" class="mobile-card-list"></div>
     </section>
+  </div>
+
+  <!-- スマホ・モバイル版切替案内ウィンドウ -->
+  <div id="mobileSwitchPromptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mobileSwitchPromptTitle">
+    <div class="modal-window">
+      <h3 id="mobileSwitchPromptTitle">モバイル版に変更しますか？</h3>
+      <p style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;">
+        スマートフォンでのご利用を検知しました。<br>
+        見出しを省いたすっきりしたカード表示と、タップでの詳細表示・編集に対応した<strong>モバイル版</strong>に変更しますか？<br>
+        <span class="note">※ いつでも画面上部のボタンから切り替えられます。</span>
+      </p>
+      <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
+        <button type="button" id="mobilePromptDesktopBtn" class="secondary">PC版のままで開く</button>
+        <button type="button" id="mobilePromptEnableBtn" class="primary">モバイル版に変更する</button>
+      </div>
+    </div>
   </div>
 
   <div id="finalConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalConfirmTitle">
@@ -1176,15 +1349,15 @@
     <div class="modal-window detail-modal-window">
       <h3 id="cardDetailTitle">名刺データ詳細</h3>
       <ul id="cardDetailSummary" class="confirm-list"></ul>
-      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+      <div id="cardDetailActions" class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="cardDetailEditBtn" class="secondary" style="display: none;">編集する</button>
         <button type="button" id="cardDetailCloseBtn" class="primary">閉じる</button>
       </div>
     </div>
   </div>
 
   <script>
-
-    const APP_UPDATED_AT = "2026/12/03 14:30";
+    const APP_UPDATED_AT = "2026/12/03 15:50";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
@@ -1195,6 +1368,8 @@
       master: "meishi_bundle_master_v16",
       view: "meishi_bundle_view_v16"
     };
+    const STORAGE_KEY_MOBILE_VIEW = "meishi_mobile_view_v1";
+    const STORAGE_KEY_MOBILE_PROMPT_SEEN = "meishi_mobile_prompt_seen_v1";
     const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V2";
 
     const CSV_HEADERS = [
@@ -1301,12 +1476,15 @@
     let listCurrentPage = 1;
     let searchCurrentPage = 1;
     const PAGE_SIZE = 10;
+    let isMobileViewEnabled = false;
+    let activeDetailCardId = null;
 
     const appUpdatedAtInfo = document.getElementById("appUpdatedAtInfo");
     const modeSelectScreen = document.getElementById("modeSelectScreen");
     const appWorkspace = document.getElementById("appWorkspace");
     const currentModeLabel = document.getElementById("currentModeLabel");
     const backToModeSelectBtn = document.getElementById("backToModeSelectBtn");
+    const toggleMobileViewBtn = document.getElementById("toggleMobileViewBtn");
     const csvSourceInfo = document.getElementById("csvSourceInfo");
     const folderHintText = document.getElementById("folderHintText");
     const modeGuideText = document.getElementById("modeGuideText");
@@ -1320,8 +1498,15 @@
     const sectionOld = document.getElementById("sectionOld");
     const editSection = document.getElementById("editSection");
     const searchResultListEl = document.getElementById("searchResultList");
+    const searchMobileListEl = document.getElementById("searchMobileList");
+    const listMobileListEl = document.getElementById("listMobileList");
+    const oldMobileListEl = document.getElementById("oldMobileList");
     const listPaginationBar = document.getElementById("listPaginationBar");
     const searchPaginationBar = document.getElementById("searchPaginationBar");
+
+    const mobileSwitchPromptModal = document.getElementById("mobileSwitchPromptModal");
+    const mobilePromptEnableBtn = document.getElementById("mobilePromptEnableBtn");
+    const mobilePromptDesktopBtn = document.getElementById("mobilePromptDesktopBtn");
 
     const exportCsvBtn = document.getElementById("exportCsvBtn");
     const csvImportModeSelect = document.getElementById("csvImportModeSelect");
@@ -1389,10 +1574,90 @@
     const editIndustryCustomEl = document.getElementById("editIndustryCustom");
 
     const cardDetailModal = document.getElementById("cardDetailModal");
+    const cardDetailTitle = document.getElementById("cardDetailTitle");
     const cardDetailSummary = document.getElementById("cardDetailSummary");
+    const cardDetailEditBtn = document.getElementById("cardDetailEditBtn");
     const cardDetailCloseBtn = document.getElementById("cardDetailCloseBtn");
 
     document.getElementById("inputDate").valueAsDate = new Date();
+
+    function isSmartphoneDevice() {
+      const ua = navigator.userAgent || "";
+      const mobileUa = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const narrowScreen = window.matchMedia && window.matchMedia("(max-width: 768px)").matches;
+      return Boolean(mobileUa || narrowScreen);
+    }
+
+    function setMobileView(enabled, persist = true) {
+      isMobileViewEnabled = Boolean(enabled);
+      document.body.classList.toggle("mobile-view", isMobileViewEnabled);
+      if (toggleMobileViewBtn) {
+        toggleMobileViewBtn.textContent = `モバイル表示：${isMobileViewEnabled ? "ON" : "OFF"}`;
+        toggleMobileViewBtn.classList.toggle("active", isMobileViewEnabled);
+      }
+      if (persist) {
+        try {
+          localStorage.setItem(STORAGE_KEY_MOBILE_VIEW, isMobileViewEnabled ? "1" : "0");
+        } catch (_) {}
+      }
+      renderActiveList();
+      renderSearchResultList();
+      renderOldList();
+    }
+
+    function initMobilePreferenceAndPrompt() {
+      let savedPref = null;
+      let promptSeen = false;
+      try {
+        savedPref = localStorage.getItem(STORAGE_KEY_MOBILE_VIEW);
+        promptSeen = localStorage.getItem(STORAGE_KEY_MOBILE_PROMPT_SEEN) === "1";
+      } catch (_) {}
+
+      if (savedPref === "1") {
+        setMobileView(true, false);
+      } else if (savedPref === "0") {
+        setMobileView(false, false);
+      } else if (isSmartphoneDevice()) {
+        setMobileView(true, false);
+      }
+
+      if (isSmartphoneDevice() && !promptSeen) {
+        mobileSwitchPromptModal.classList.add("open");
+        mobilePromptEnableBtn.focus();
+      }
+    }
+
+    function closeMobileSwitchPrompt(markSeen = true) {
+      mobileSwitchPromptModal.classList.remove("open");
+      if (markSeen) {
+        try {
+          localStorage.setItem(STORAGE_KEY_MOBILE_PROMPT_SEEN, "1");
+        } catch (_) {}
+      }
+    }
+
+    mobilePromptEnableBtn.addEventListener("click", () => {
+      setMobileView(true, true);
+      closeMobileSwitchPrompt(true);
+    });
+
+    mobilePromptDesktopBtn.addEventListener("click", () => {
+      setMobileView(false, true);
+      closeMobileSwitchPrompt(true);
+    });
+
+    mobileSwitchPromptModal.addEventListener("click", (e) => {
+      if (e.target === mobileSwitchPromptModal) {
+        closeMobileSwitchPrompt(true);
+      }
+    });
+
+    toggleMobileViewBtn.addEventListener("click", () => {
+      setMobileView(!isMobileViewEnabled, true);
+      try {
+        localStorage.setItem(STORAGE_KEY_MOBILE_PROMPT_SEEN, "1");
+      } catch (_) {}
+    });
 
     function bindOtherInputToggle(selectEl, customEl) {
       selectEl.addEventListener("change", () => {
@@ -1448,7 +1713,7 @@
     }
 
     function hiraToKata(str) {
-      return String(str || "").replace(/[\u3041-\u3096]/g, (ch) =>
+      return String(str || "").replace(/[ぁ-ゖ]/g, (ch) =>
         String.fromCharCode(ch.charCodeAt(0) + 0x60)
       );
     }
@@ -1456,7 +1721,7 @@
     function guessNameKatakana(rawName) {
       const trimmed = String(rawName || "").trim();
       if (!trimmed) return "";
-      const parts = trimmed.split(/[\s\u3000]+/).filter(Boolean);
+      const parts = trimmed.split(/[\s　]+/).filter(Boolean);
       const convertedParts = parts.map((part) => {
         if (NAME_KANA_DICT[part]) return NAME_KANA_DICT[part];
         let temp = hiraToKata(part);
@@ -1473,7 +1738,7 @@
     function guessCompanyKatakana(rawCompany) {
       const trimmed = String(rawCompany || "").trim();
       if (!trimmed) return "";
-      let temp = hiraToKata(trimmed).replace(/[\s\u3000]+/g, " ");
+      let temp = hiraToKata(trimmed).replace(/[\s　]+/g, " ");
       for (const [kanji, kana] of Object.entries(COMPANY_KANA_DICT)) {
         if (temp.includes(kanji)) {
           temp = temp.replaceAll(kanji, " " + kana + " ");
@@ -1784,8 +2049,14 @@
       if (currentAppMode !== "personal" && currentAppMode !== "master") return;
 
       const confirmMsg = currentAppMode === "personal"
-        ? "画面上の登録データを空にしますか？\n\n※ 画面上の登録データがすべて消去されます。\n※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
-        : "画面上の登録データ（old含む）を空にしますか？\n\n※ 画面上の一覧データとoldデータの両方がすべて消去されます。\n※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。";
+        ? "画面上の登録データを空にしますか？
+
+※ 画面上の登録データがすべて消去されます。
+※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
+        : "画面上の登録データ（old含む）を空にしますか？
+
+※ 画面上の一覧データとoldデータの両方がすべて消去されます。
+※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。";
 
       const confirmed = confirm(confirmMsg);
       if (!confirmed) return;
@@ -1869,7 +2140,8 @@
         };
       } catch (error) {
         storageInitializationError = error;
-        alert(`保存データを読み込めませんでした。データを上書きしないよう、保存機能を停止しました。\n詳細：${error?.message || error}`);
+        alert(`保存データを読み込めませんでした。データを上書きしないよう、保存機能を停止しました。
+詳細：${error?.message || error}`);
         return { activeCards: [], oldCards: [], csvSourceMeta: { fileName: "", loadedAt: "" } };
       }
     }
@@ -1917,7 +2189,9 @@
         const reason = error?.name === "QuotaExceededError"
           ? "ブラウザーの保存容量が不足している可能性があります。"
           : `原因：${error?.message || error}`;
-        alert(`保存に失敗しました。\n変更は保存されず、保存前のデータに戻しました。\n${reason}`);
+        alert(`保存に失敗しました。
+変更は保存されず、保存前のデータに戻しました。
+${reason}`);
         return false;
       }
     }
@@ -1990,7 +2264,8 @@
 
     function applyOcrTextToForm(rawText) {
       const lines = rawText
-        .split(/\r?\n/)
+        .split(/?
+/)
         .map((line) => line.replace(/\s+/g, " ").trim())
         .filter(Boolean);
 
@@ -2050,10 +2325,11 @@
 
     function escapeCsvCell(val) {
       let str = String(val ?? "");
-      if (/^[\s\u0000-\u001f]*[=+@-]/.test(str)) {
+      if (/^[\s -]*[=+@-]/.test(str)) {
         str = "'" + str;
       }
-      if (/[",\r\n]/.test(str)) {
+      if (/[",
+]/.test(str)) {
         return `"${str.replaceAll('"', '""')}"`;
       }
       return str;
@@ -2061,11 +2337,11 @@
 
     function restoreCsvCellValue(value) {
       const str = String(value ?? "");
-      return /^'[\s\u0000-\u001f]*[=+@-]/.test(str) ? str.slice(1) : str;
+      return /^'[\s -]*[=+@-]/.test(str) ? str.slice(1) : str;
     }
 
     function hasMeaningfulText(value) {
-      return String(value ?? "").replace(/[\s\u3000\uFEFF\u200B-\u200D]/g, "").length > 0;
+      return String(value ?? "").replace(/[\s　﻿​-‍]/g, "").length > 0;
     }
 
     function openPersonalExportClearModal() {
@@ -2118,8 +2394,9 @@
           }).join(",")
         )
       ];
-      const bom = "\uFEFF";
-      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const bom = "﻿";
+      const blob = new Blob([bom + lines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -2210,7 +2487,7 @@
       let inQuotes = false;
       let afterQuote = false;
       let lineNumber = 1;
-      const text = String(csvText || "").replace(/^\uFEFF/, "");
+      const text = String(csvText || "").replace(/^﻿/, "");
 
       const pushRow = () => {
         row.push(field);
@@ -2233,7 +2510,8 @@
             afterQuote = true;
           } else {
             field += ch;
-            if (ch === "\n") lineNumber++;
+            if (ch === "
+") lineNumber++;
           }
           continue;
         }
@@ -2242,9 +2520,11 @@
           row.push(field);
           field = "";
           afterQuote = false;
-        } else if (ch === "\r" || ch === "\n") {
+        } else if (ch === "" || ch === "
+") {
           pushRow();
-          if (ch === "\r" && next === "\n") i++;
+          if (ch === "" && next === "
+") i++;
           lineNumber++;
         } else if (ch === '"') {
           if (field.length !== 0 || afterQuote) {
@@ -2253,7 +2533,7 @@
           inQuotes = true;
         } else {
           if (afterQuote) {
-            if (ch !== " " && ch !== "\t") {
+            if (ch !== " " && ch !== "	") {
               throw new Error(`${lineNumber}行目：閉じ引用符の後に不正な文字があります。`);
             }
           } else {
@@ -2394,12 +2674,17 @@
           const company = item.card.company || "(会社名なし)";
           return `・${name} ／ ${company}（取り込むデータ：${item.incomingArea} ／ 取り込み先：${item.targetArea}）`;
         })
-        .join("\n");
+        .join("
+");
 
       return (
-        "一覧とoldをまたぐ重複が見つかったため、CSV全体の取り込みを中止しました。\n" +
-        "他のデータも含め取り込みは行っておらず、既存データは変更していません。\n\n" +
-        `【該当データ】\n${details}`
+        "一覧とoldをまたぐ重複が見つかったため、CSV全体の取り込みを中止しました。
+" +
+        "他のデータも含め取り込みは行っておらず、既存データは変更していません。
+
+" +
+        `【該当データ】
+${details}`
       );
     }
 
@@ -2464,7 +2749,8 @@
       }
       renderAll();
       setMode("list");
-      alert(`CSVの書き換え読込が完了しました。\n書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`);
+      alert(`CSVの書き換え読込が完了しました。
+書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`);
     }
 
     function applyCsvImport(newItems, duplicatePairs, mode) {
@@ -2540,7 +2826,8 @@
       } else {
         summaryParts.push(`重複スキップ：${skippedCount}件`);
       }
-      alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
+      alert(`CSV読込が完了しました。
+${summaryParts.join(" / ")}`);
     }
 
     function openCsvDupModal(newItems, duplicatePairs) {
@@ -2671,7 +2958,9 @@
             applyCsvImport(newItems, [], "skip");
           }
         } catch (error) {
-          alert(`CSVの読み込みを中止しました。\n既存データは変更していません。\n理由：${error?.message || "CSVファイルの形式を確認してください。"}`);
+          alert(`CSVの読み込みを中止しました。
+既存データは変更していません。
+理由：${error?.message || "CSVファイルの形式を確認してください。"}`);
         }
       };
       reader.onerror = () => {
@@ -2681,11 +2970,11 @@
     });
 
     function normalizeSpace(str) {
-      return String(str || "").replace(/[\s\u3000]+/g, "");
+      return String(str || "").replace(/[\s　]+/g, "");
     }
 
     function kataToHira(str) {
-      return String(str || "").replace(/[\u30A1-\u30F6]/g, (ch) =>
+      return String(str || "").replace(/[ァ-ヶ]/g, (ch) =>
         String.fromCharCode(ch.charCodeAt(0) - 0x60)
       );
     }
@@ -2696,7 +2985,7 @@
 
     function isValidKatakana(str) {
       if (!str) return true;
-      return /^[ァ-ヶー・\s\u3000]+$/.test(str);
+      return /^[ァ-ヶー・\s　]+$/.test(str);
     }
 
     function getPrefectureFromStart(address) {
@@ -3267,7 +3556,14 @@
           );
         }
         const proceed = confirm(
-          `編集後のデータと一致する可能性がある名刺が一覧に存在します。\n\n${warningLines.join("\n")}\n\n重複を確認したうえで、このまま保存しますか？\n「OK」：保存する\n「キャンセル」：編集に戻る`
+          `編集後のデータと一致する可能性がある名刺が一覧に存在します。
+
+${warningLines.join("
+")}
+
+重複を確認したうえで、このまま保存しますか？
+「OK」：保存する
+「キャンセル」：編集に戻る`
         );
         if (!proceed) return;
       }
@@ -3288,7 +3584,8 @@
       editSection.style.display = "none";
     });
 
-    window.toggleFavorite = function (id) {
+    window.toggleFavorite = function (id, event) {
+      if (event) event.stopPropagation();
       if (currentAppMode === "view") return;
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
@@ -3397,7 +3694,8 @@
       renderSearchResultList();
     });
 
-    window.deleteCard = function (id) {
+    window.deleteCard = function (id, event) {
+      if (event) event.stopPropagation();
       if (currentAppMode !== "master") return;
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
@@ -3424,7 +3722,8 @@
       );
     };
 
-    window.permanentlyDeleteOldCard = function (oldId) {
+    window.permanentlyDeleteOldCard = function (oldId, event) {
+      if (event) event.stopPropagation();
       if (currentAppMode === "view") return;
       const targetId = String(oldId ?? "");
       if (!targetId) {
@@ -3448,7 +3747,9 @@
       const idx = matchedIndexes[0];
       const target = oldCards[idx];
       const label = `${target.name || "(氏名なし)"} / ${target.company || "(会社名なし)"}`;
-      if (!confirm(`このoldデータを完全に削除しますか？\n（${label}）\n※ 元に戻すことはできません。`)) {
+      if (!confirm(`このoldデータを完全に削除しますか？
+（${label}）
+※ 元に戻すことはできません。`)) {
         return;
       }
 
@@ -3471,17 +3772,19 @@
 
     function escapeInlineJsString(str) {
       const jsEscaped = String(str ?? "")
-        .replaceAll("\\", "\\\\")
-        .replaceAll("'", "\\'")
-        .replaceAll("\r", "\\r")
-        .replaceAll("\n", "\\n")
-        .replaceAll("\u2028", "\\u2028")
-        .replaceAll("\u2029", "\\u2029");
+        .replaceAll("\", "\\")
+        .replaceAll("'", "\'")
+        .replaceAll("", "\r")
+        .replaceAll("
+", "\n")
+        .replaceAll(" ", "\u2028")
+        .replaceAll(" ", "\u2029");
       return escapeHtml(jsEscaped);
     }
 
     function closeCardDetailModal() {
       cardDetailModal.classList.remove("open");
+      activeDetailCardId = null;
     }
 
     cardDetailCloseBtn.addEventListener("click", closeCardDetailModal);
@@ -3491,13 +3794,67 @@
       }
     });
 
-    window.openCardDetailModal = function (id) {
+    cardDetailEditBtn.addEventListener("click", () => {
+      const targetId = activeDetailCardId;
+      closeCardDetailModal();
+      if (targetId && currentAppMode !== "view") {
+        window.startEditCard(targetId);
+      }
+    });
+
+    window.openCardDetailModal = function (id, options = {}) {
       const card = activeCards.find((c) => c.id === id);
       if (!card) return;
+
+      activeDetailCardId = id;
+      cardDetailTitle.textContent = "名刺データ詳細";
 
       const regionVal = card.region || detectRegion(card.address);
       const rows = [
         ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
+        ["入力日", card.inputDate || "(なし)"],
+        ["氏名", card.name || "(なし)"],
+        ["氏名フリガナ", card.nameKana || "(なし)"],
+        ["会社名", card.company || "(なし)"],
+        ["会社名フリガナ", card.companyKana || "(なし)"],
+        ["部署", card.department || "(選択なし)"],
+        ["役職", card.position || "(選択なし)"],
+        ["業種", card.industry || "(選択なし)"],
+        ["電話番号", card.tel || "(なし)"],
+        ["FAX", card.fax || "(なし)"],
+        ["メールアドレス", card.email || "(なし)"],
+        ["郵便番号", card.postalCode || "(なし)"],
+        ["住所", card.address || "(なし)"],
+        ["地域", regionVal || "(なし)"],
+        ["メモ", card.memo || "(なし)"]
+      ];
+
+      cardDetailSummary.innerHTML = rows
+        .map(
+          ([label, val]) =>
+            `<li><span class="confirm-label">${escapeHtml(label)}</span><span class="confirm-val">${escapeHtml(val)}</span></li>`
+        )
+        .join("");
+
+      const canEdit = Boolean(options.showEditButton) && currentAppMode !== "view";
+      cardDetailEditBtn.style.display = canEdit ? "" : "none";
+
+      cardDetailModal.classList.add("open");
+      cardDetailCloseBtn.focus();
+    };
+
+    window.openOldCardDetailModal = function (oldId) {
+      const card = oldCards.find((c) => String(c.oldId || "") === String(oldId || ""));
+      if (!card) return;
+
+      activeDetailCardId = null;
+      cardDetailTitle.textContent = "old保管データ詳細";
+      cardDetailEditBtn.style.display = "none";
+
+      const regionVal = card.region || detectRegion(card.address);
+      const rows = [
+        ["移動日時", card.archivedAt || "(なし)"],
+        ["移動理由", card.archiveReason || "(なし)"],
         ["入力日", card.inputDate || "(なし)"],
         ["氏名", card.name || "(なし)"],
         ["氏名フリガナ", card.nameKana || "(なし)"],
@@ -3533,13 +3890,13 @@
         : `<button
             type="button"
             class="star-btn ${isFav ? "is-fav" : ""}"
-            onclick="toggleFavorite('${escapeInlineJsString(c.id)}')"
+            onclick="toggleFavorite('${escapeInlineJsString(c.id)}', event)"
             title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
             aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
           >${isFav ? "★" : "☆"}</button>`;
 
       const actionButtons = [
-        `<button type="button" class="secondary" onclick="openCardDetailModal('${escapeInlineJsString(c.id)}')">詳細</button>`
+        `<button type="button" class="secondary" onclick="openCardDetailModal('${escapeInlineJsString(c.id)}', { showEditButton: ${!isViewMode} })">詳細</button>`
       ];
       if (!isViewMode) {
         actionButtons.push(
@@ -3548,7 +3905,7 @@
       }
       if (canMoveToOld) {
         actionButtons.push(
-          `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
+          `<button type="button" class="danger" onclick="deleteCard('${escapeInlineJsString(c.id)}', event)">oldへ移動</button>`
         );
       }
       const actionCellHtml = `<div class="row-actions">${actionButtons.join("")}</div>`;
@@ -3564,6 +3921,93 @@
           <td>${escapeHtml(c.memo)}</td>
           <td>${actionCellHtml}</td>
         </tr>
+      `;
+    }
+
+    function buildMobileCardHtml(c, isViewMode) {
+      const isFav = Boolean(c.favorite);
+      const favHtml = isViewMode
+        ? `<span style="font-size:16px;color:#eab308;" title="${isFav ? "お気に入り登録中" : "お気に入り未登録"}">${isFav ? "★" : "☆"}</span>`
+        : `<button
+            type="button"
+            class="star-btn ${isFav ? "is-fav" : ""}"
+            onclick="toggleFavorite('${escapeInlineJsString(c.id)}', event)"
+            title="${isFav ? "お気に入り登録中（クリックで解除）" : "お気に入り未登録（クリックで登録）"}"
+            aria-label="${isFav ? "お気に入り解除" : "お気に入り登録"}"
+          >${isFav ? "★" : "☆"}</button>`;
+
+      const roleParts = [c.department, c.position].filter(Boolean).join(" / ");
+      const metaChips = [];
+      if (roleParts) metaChips.push(`<span class="mobile-card-tag">${escapeHtml(roleParts)}</span>`);
+      if (c.industry) metaChips.push(`<span class="mobile-card-tag">${escapeHtml(c.industry)}</span>`);
+
+      const rightHint = isViewMode
+        ? "タップで詳細表示"
+        : "タップで詳細・編集";
+
+      return `
+        <div
+          class="mobile-card-item"
+          role="button"
+          tabindex="0"
+          onclick="openCardDetailModal('${escapeInlineJsString(c.id)}', { showEditButton: ${!isViewMode} })"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardDetailModal('${escapeInlineJsString(c.id)}', { showEditButton: ${!isViewMode} });}"
+        >
+          <div class="mobile-card-top">
+            <div class="mobile-card-main">
+              <div class="mobile-card-name">${escapeHtml(c.name || "(氏名なし)")}</div>
+              ${c.nameKana ? `<div class="mobile-card-kana">${escapeHtml(c.nameKana)}</div>` : ""}
+              <div class="mobile-card-company">${escapeHtml(c.company || "(会社名なし)")}</div>
+            </div>
+            <div class="mobile-card-actions">${favHtml}</div>
+          </div>
+          ${metaChips.length > 0 ? `<div class="mobile-card-meta">${metaChips.join("")}</div>` : ""}
+          <div class="mobile-card-hint">
+            <span>${escapeHtml(rightHint)}</span>
+            <span>›</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildMobileOldCardHtml(c, isViewMode) {
+      const roleParts = [c.department, c.position].filter(Boolean).join(" / ");
+      const metaChips = [];
+      if (c.archiveReason) metaChips.push(`<span class="mobile-card-tag">${escapeHtml(c.archiveReason)}</span>`);
+      if (roleParts) metaChips.push(`<span class="mobile-card-tag">${escapeHtml(roleParts)}</span>`);
+
+      const deleteBtnHtml = isViewMode
+        ? ""
+        : `<button
+            type="button"
+            class="trash-btn"
+            onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}', event)"
+            title="完全削除（元に戻せません）"
+            aria-label="完全削除"
+          >×</button>`;
+
+      return `
+        <div
+          class="mobile-card-item"
+          role="button"
+          tabindex="0"
+          onclick="openOldCardDetailModal('${escapeInlineJsString(c.oldId || "")}')"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOldCardDetailModal('${escapeInlineJsString(c.oldId || "")}');}"
+        >
+          <div class="mobile-card-top">
+            <div class="mobile-card-main">
+              <div class="mobile-card-name">${escapeHtml(c.name || "(氏名なし)")}</div>
+              <div class="mobile-card-company">${escapeHtml(c.company || "(会社名なし)")}</div>
+              ${c.archivedAt ? `<div class="mobile-card-kana">移動：${escapeHtml(c.archivedAt)}</div>` : ""}
+            </div>
+            <div class="mobile-card-actions">${deleteBtnHtml}</div>
+          </div>
+          ${metaChips.length > 0 ? `<div class="mobile-card-meta">${metaChips.join("")}</div>` : ""}
+          <div class="mobile-card-hint">
+            <span>タップで履歴詳細を表示</span>
+            <span>›</span>
+          </div>
+        </div>
       `;
     }
 
@@ -3609,6 +4053,9 @@
       if (totalItems === 0) {
         listCurrentPage = 1;
         activeListEl.innerHTML = `<tr><td colspan="7">該当する名刺データはありません。</td></tr>`;
+        if (listMobileListEl) {
+          listMobileListEl.innerHTML = `<div class="note">該当する名刺データはありません。</div>`;
+        }
         renderPaginationBar(listPaginationBar, 0, 1, () => {});
         return;
       }
@@ -3627,6 +4074,12 @@
         .map((c) => buildCardRowHtml(c, isViewMode, canMoveToOld))
         .join("");
 
+      if (listMobileListEl) {
+        listMobileListEl.innerHTML = pageItems
+          .map((c) => buildMobileCardHtml(c, isViewMode))
+          .join("");
+      }
+
       renderPaginationBar(listPaginationBar, totalItems, listCurrentPage, (nextPage) => {
         listCurrentPage = nextPage;
         renderActiveList();
@@ -3639,6 +4092,7 @@
         searchCurrentPage = 1;
         document.getElementById("searchResultCount").textContent = "0";
         searchResultListEl.innerHTML = "";
+        if (searchMobileListEl) searchMobileListEl.innerHTML = "";
         renderPaginationBar(searchPaginationBar, 0, 1, () => {});
         return;
       }
@@ -3650,6 +4104,9 @@
       if (totalItems === 0) {
         searchCurrentPage = 1;
         searchResultListEl.innerHTML = `<tr><td colspan="7">該当する名刺データはありません。</td></tr>`;
+        if (searchMobileListEl) {
+          searchMobileListEl.innerHTML = `<div class="note">該当する名刺データはありません。</div>`;
+        }
         renderPaginationBar(searchPaginationBar, 0, 1, () => {});
         return;
       }
@@ -3668,6 +4125,12 @@
         .map((c) => buildCardRowHtml(c, isViewMode, canMoveToOld))
         .join("");
 
+      if (searchMobileListEl) {
+        searchMobileListEl.innerHTML = pageItems
+          .map((c) => buildMobileCardHtml(c, isViewMode))
+          .join("");
+      }
+
       renderPaginationBar(searchPaginationBar, totalItems, searchCurrentPage, (nextPage) => {
         searchCurrentPage = nextPage;
         renderSearchResultList();
@@ -3679,6 +4142,9 @@
 
       if (oldCards.length === 0) {
         oldListEl.innerHTML = `<tr><td colspan="10">old保管データはありません。</td></tr>`;
+        if (oldMobileListEl) {
+          oldMobileListEl.innerHTML = `<div class="note">old保管データはありません。</div>`;
+        }
         return;
       }
 
@@ -3704,7 +4170,7 @@
                   : `<button
                       type="button"
                       class="trash-btn"
-                      onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}')"
+                      onclick="permanentlyDeleteOldCard('${escapeInlineJsString(c.oldId || "")}', event)"
                       title="完全削除（元に戻せません）"
                       aria-label="完全削除"
                     >×</button>`
@@ -3714,6 +4180,12 @@
         `
         )
         .join("");
+
+      if (oldMobileListEl) {
+        oldMobileListEl.innerHTML = oldCards
+          .map((c) => buildMobileOldCardHtml(c, isViewMode))
+          .join("");
+      }
     }
 
     function renderAll() {
@@ -3727,6 +4199,7 @@
 
     updateCreateSubmitState();
     applyAppModeUI();
+    initMobilePreferenceAndPrompt();
   </script>
 </body>
 </html>
