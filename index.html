@@ -266,13 +266,19 @@
       gap: 12px;
       margin-bottom: 12px;
     }
+    .row-postal-address {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
     @media (max-width: 860px) {
-      .row-4, .row-3 {
+      .row-4, .row-3, .row-postal-address {
         grid-template-columns: 1fr;
       }
     }
@@ -302,6 +308,11 @@
       border-radius: 4px;
       background: #fff;
       font-family: inherit;
+    }
+    .custom-other-input {
+      margin-top: 4px;
+      font-size: 13px;
+      padding: 6px 8px;
     }
     textarea {
       resize: vertical;
@@ -395,8 +406,8 @@
     #sectionList td,
     #sectionSearchResult th,
     #sectionSearchResult td {
-      padding: 4px 7px;
-      line-height: 1.3;
+      padding: 7px 6px;
+      line-height: 1.4;
       vertical-align: middle;
       overflow-wrap: anywhere;
       word-break: break-word;
@@ -405,20 +416,20 @@
     #sectionList td:nth-child(1),
     #sectionSearchResult th:nth-child(1),
     #sectionSearchResult td:nth-child(1) {
-      width: 68px;
+      width: 52px;
       text-align: center;
     }
     #sectionList th:nth-child(2),
     #sectionList td:nth-child(2),
     #sectionSearchResult th:nth-child(2),
     #sectionSearchResult td:nth-child(2) {
-      width: 16%;
+      width: 15%;
     }
     #sectionList th:nth-child(3),
     #sectionList td:nth-child(3),
     #sectionSearchResult th:nth-child(3),
     #sectionSearchResult td:nth-child(3) {
-      width: 18%;
+      width: 17%;
     }
     #sectionList th:nth-child(4),
     #sectionList td:nth-child(4),
@@ -430,13 +441,24 @@
     #sectionList td:nth-child(5),
     #sectionSearchResult th:nth-child(5),
     #sectionSearchResult td:nth-child(5) {
-      width: auto;
+      width: 138px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      overflow-wrap: normal;
+      word-break: normal;
     }
     #sectionList th:nth-child(6),
     #sectionList td:nth-child(6),
     #sectionSearchResult th:nth-child(6),
     #sectionSearchResult td:nth-child(6) {
-      width: 148px;
+      width: auto;
+    }
+    #sectionList th:nth-child(7),
+    #sectionList td:nth-child(7),
+    #sectionSearchResult th:nth-child(7),
+    #sectionSearchResult td:nth-child(7) {
+      width: 146px;
       white-space: nowrap;
       overflow-wrap: normal;
       word-break: normal;
@@ -449,15 +471,15 @@
     }
     #sectionList .row-actions button,
     #sectionSearchResult .row-actions button {
-      padding: 3px 6px;
-      font-size: 12px;
+      padding: 3px 5px;
+      font-size: 11px;
       line-height: 1.2;
       white-space: nowrap;
     }
     #sectionList .star-btn,
     #sectionSearchResult .star-btn {
-      padding: 2px 6px;
-      font-size: 15px;
+      padding: 2px 5px;
+      font-size: 14px;
       line-height: 1.1;
     }
     .pagination-bar {
@@ -697,26 +719,36 @@
           <label>氏名（必須）
             <input type="text" id="name" required placeholder="例：山田 太郎" />
           </label>
-          <label>氏名ふりがな（カタカナ）
+          <label>氏名フリガナ
             <input type="text" id="nameKana" placeholder="例：ヤマダ タロウ" />
             <span id="nameKanaError" class="field-error"></span>
           </label>
           <label>会社名（必須）
             <input type="text" id="company" required placeholder="例：株式会社サンプル建設" />
           </label>
-          <label>会社名ふりがな（カタカナ）
+          <label>会社名フリガナ
             <input type="text" id="companyKana" placeholder="例：カブシキガイシャサンプルケンセツ" />
             <span id="companyKanaError" class="field-error"></span>
           </label>
         </div>
 
-        <div class="row-3">
+        <div class="row-postal-address">
+          <label>郵便番号
+            <input type="text" id="postalCode" placeholder="例：470-1101" />
+            <span id="postalCodeStatus" class="note" style="margin-top: 0;"></span>
+          </label>
           <label>住所
             <input type="text" id="address" placeholder="例：愛知県豊明市..." />
             <span id="addressError" class="field-error"></span>
           </label>
+        </div>
+
+        <div class="row-3">
           <label>電話番号
             <input type="tel" id="tel" placeholder="例：03-1234-5678" />
+          </label>
+          <label>FAX
+            <input type="tel" id="fax" placeholder="例：03-1234-5679" />
           </label>
           <label>メールアドレス
             <input type="email" id="email" placeholder="例：taro@example.com" />
@@ -733,8 +765,9 @@
               <option value="総務・人事部">総務・人事部</option>
               <option value="経理・財務部">経理・財務部</option>
               <option value="広報・マーケティング部">広報・マーケティング部</option>
-              <option value="その他">その他</option>
+              <option value="その他（手入力）">その他（手入力）</option>
             </select>
+            <input type="text" id="departmentCustom" class="custom-other-input" style="display: none;" placeholder="部署名を手入力" />
           </label>
 
           <label>役職
@@ -747,8 +780,9 @@
               <option value="次長・課長">次長・課長</option>
               <option value="係長・主任・リーダー">係長・主任・リーダー</option>
               <option value="一般・担当">一般・担当</option>
-              <option value="その他">その他</option>
+              <option value="その他（手入力）">その他（手入力）</option>
             </select>
+            <input type="text" id="positionCustom" class="custom-other-input" style="display: none;" placeholder="役職名を手入力" />
           </label>
 
           <label>業種
@@ -761,8 +795,9 @@
               <option value="医療・福祉">医療・福祉</option>
               <option value="流通・小売・商社">流通・小売・商社</option>
               <option value="運輸・物流">運輸・物流</option>
-              <option value="その他">その他</option>
+              <option value="その他（手入力）">その他（手入力）</option>
             </select>
+            <input type="text" id="industryCustom" class="custom-other-input" style="display: none;" placeholder="業種名を手入力" />
           </label>
 
           <label>入力日（交換時期）
@@ -788,7 +823,7 @@
           <button type="button" id="clearFormBtn" class="secondary">入力クリア</button>
         </div>
         <p class="note">
-          ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。登録済みの会社名と同じ場合は、登録済み住所・業種を自動で反映します。
+          ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。郵便番号を入力すると住所を自動補完します。氏名・会社名は入力完了時にフリガナ下書きを自動補完します（必要に応じて修正してください）。
         </p>
       </form>
 
@@ -803,26 +838,36 @@
           <label>氏名（必須）
             <input type="text" id="editName" required />
           </label>
-          <label>氏名ふりがな（カタカナ）
+          <label>氏名フリガナ
             <input type="text" id="editNameKana" />
             <span id="editNameKanaError" class="field-error"></span>
           </label>
           <label>会社名（必須）
             <input type="text" id="editCompany" required />
           </label>
-          <label>会社名ふりがな（カタカナ）
+          <label>会社名フリガナ
             <input type="text" id="editCompanyKana" />
             <span id="editCompanyKanaError" class="field-error"></span>
           </label>
         </div>
 
-        <div class="row-3">
+        <div class="row-postal-address">
+          <label>郵便番号
+            <input type="text" id="editPostalCode" placeholder="例：470-1101" />
+            <span id="editPostalCodeStatus" class="note" style="margin-top: 0;"></span>
+          </label>
           <label>住所
             <input type="text" id="editAddress" />
             <span id="editAddressError" class="field-error"></span>
           </label>
+        </div>
+
+        <div class="row-3">
           <label>電話番号
             <input type="tel" id="editTel" />
+          </label>
+          <label>FAX
+            <input type="tel" id="editFax" />
           </label>
           <label>メールアドレス
             <input type="email" id="editEmail" />
@@ -839,8 +884,9 @@
               <option value="総務・人事部">総務・人事部</option>
               <option value="経理・財務部">経理・財務部</option>
               <option value="広報・マーケティング部">広報・マーケティング部</option>
-              <option value="その他">その他</option>
+              <option value="その他（手入力）">その他（手入力）</option>
             </select>
+            <input type="text" id="editDepartmentCustom" class="custom-other-input" style="display: none;" placeholder="部署名を手入力" />
           </label>
 
           <label>役職
@@ -853,8 +899,9 @@
               <option value="次長・課長">次長・課長</option>
               <option value="係長・主任・リーダー">係長・主任・リーダー</option>
               <option value="一般・担当">一般・担当</option>
-              <option value="その他">その他</option>
+              <option value="その他（手入力）">その他（手入力）</option>
             </select>
+            <input type="text" id="editPositionCustom" class="custom-other-input" style="display: none;" placeholder="役職名を手入力" />
           </label>
 
           <label>業種
@@ -867,8 +914,9 @@
               <option value="医療・福祉">医療・福祉</option>
               <option value="流通・小売・商社">流通・小売・商社</option>
               <option value="運輸・物流">運輸・物流</option>
-              <option value="その他">その他</option>
+              <option value="その他（手入力）">その他（手入力）</option>
             </select>
+            <input type="text" id="editIndustryCustom" class="custom-other-input" style="display: none;" placeholder="業種名を手入力" />
           </label>
 
           <label>入力日（交換時期）
@@ -989,20 +1037,21 @@
         <button type="button" id="resetSearchBtn" class="secondary">検索条件をリセット</button>
       </div>
       <p class="note">
-        ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。
+        ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。「その他」は手入力された値も対象になります。
       </p>
     </section>
 
     <section id="sectionSearchResult" class="box" style="display: none;">
       <h2>検索結果（<span id="searchResultCount">0</span>件）</h2>
-      <div style="overflow-x: auto;">
+      <div style="overflow-x: hidden;">
         <table>
           <thead>
             <tr>
               <th>お気に入り</th>
-              <th>氏名（カタカナ）</th>
-              <th>会社名（カタカナ）</th>
+              <th>氏名（フリガナ）</th>
+              <th>会社名（フリガナ）</th>
               <th>部署・役職</th>
+              <th>業種</th>
               <th>メモ</th>
               <th>操作</th>
             </tr>
@@ -1015,14 +1064,15 @@
 
     <section id="sectionList" class="box" style="display: none;">
       <h2>登録済み名刺一覧（<span id="activeCount">0</span>件）</h2>
-      <div style="overflow-x: auto;">
+      <div style="overflow-x: hidden;">
         <table>
           <thead>
             <tr>
               <th>お気に入り</th>
-              <th>氏名（カタカナ）</th>
-              <th>会社名（カタカナ）</th>
+              <th>氏名（フリガナ）</th>
+              <th>会社名（フリガナ）</th>
               <th>部署・役職</th>
+              <th>業種</th>
               <th>メモ</th>
               <th>操作</th>
             </tr>
@@ -1133,39 +1183,25 @@
   </div>
 
   <script>
-    // HTMLファイルを更新したときに、この日時を書き換えてください。
-    const APP_UPDATED_AT = "2026/12/02 18:00";
+
+    const APP_UPDATED_AT = "2026/12/03 14:30";
+    const OTHER_MANUAL_OPTION = "その他（手入力）";
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
     const STORAGE_KEY_BUNDLE = STORAGE_KEY_ACTIVE;
     const STORAGE_KEY_BY_MODE = {
-      personal: "meishi_bundle_personal_v15",
-      master: "meishi_bundle_master_v15",
-      view: "meishi_bundle_view_v15"
+      personal: "meishi_bundle_personal_v16",
+      master: "meishi_bundle_master_v16",
+      view: "meishi_bundle_view_v16"
     };
-    const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V1";
+    const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V2";
 
     const CSV_HEADERS = [
-      "dataStatus",
-      "id",
-      "favorite",
-      "inputDate",
-      "name",
-      "nameKana",
-      "company",
-      "companyKana",
-      "address",
-      "region",
-      "tel",
-      "email",
-      "department",
-      "position",
-      "industry",
-      "memo",
-      "archivedAt",
-      "archiveReason",
-      "oldId"
+      "dataStatus", "id", "favorite", "inputDate", "name", "nameKana",
+      "company", "companyKana", "postalCode", "address", "region",
+      "tel", "fax", "email", "department", "position", "industry",
+      "memo", "archivedAt", "archiveReason", "oldId"
     ];
 
     const A_GYO_CHARS = new Set([
@@ -1195,7 +1231,58 @@
       "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"
     ];
 
-    // "personal" | "master" | "view" | null
+    const NAME_KANA_DICT = {
+      "山田": "ヤマダ", "佐藤": "サトウ", "鈴木": "スズキ", "高橋": "タカハシ",
+      "田中": "タナカ", "伊藤": "イトウ", "渡辺": "ワタナベ", "山本": "ヤマモト",
+      "中村": "ナカムラ", "小林": "コバヤシ", "加藤": "カトウ", "吉田": "ヨシダ",
+      "山口": "ヤマグチ", "松本": "マツモト", "井上": "イノウエ", "木村": "キムラ",
+      "林": "ハヤシ", "清水": "シミズ", "山崎": "ヤマザキ", "森": "モリ",
+      "阿部": "アベ", "池田": "イケダ", "橋本": "ハシモト", "山下": "ヤマシタ",
+      "石川": "イシカワ", "中島": "ナカジマ", "前田": "マエダ", "藤田": "フジタ",
+      "小川": "オガワ", "後藤": "ゴトウ", "岡田": "オカダ", "長谷川": "ハセガワ",
+      "村上": "ムラカミ", "近藤": "コンドウ", "坂本": "サカモト", "遠藤": "エンドウ",
+      "青木": "アオキ", "藤井": "フジイ", "西村": "ニシムラ", "福田": "フクダ",
+      "太田": "オオタ", "三浦": "ミウラ", "藤原": "フジワラ", "岡本": "オカモト",
+      "松田": "マツダ", "中川": "ナカガワ", "中野": "ナカノ", "原田": "ハラダ",
+      "小野": "オノ", "田村": "タムラ", "竹内": "タケウチ", "金子": "カネコ",
+      "和田": "ワダ", "中山": "ナカヤマ", "石田": "イシダ", "上田": "ウエダ",
+      "森田": "モリタ", "原": "ハラ", "柴田": "シバタ", "酒井": "サカイ",
+      "工藤": "クドウ", "横山": "ヨコヤマ", "宮崎": "ミヤザキ", "宮本": "ミヤモト",
+      "内田": "ウチダ", "高木": "タカギ", "安藤": "アンドウ", "島田": "シマダ",
+      "谷口": "タニグチ", "大野": "オオノ", "今井": "イマイ", "丸山": "マルヤマ",
+      "河野": "コウノ", "武田": "タケダ", "藤本": "フジモト", "猪股": "イノマタ",
+      "太郎": "タロウ", "次郎": "ジロウ", "三郎": "サブロウ", "健太": "ケンタ",
+      "翔太": "ショウタ", "拓也": "タクヤ", "直樹": "ナオキ", "浩二": "コウジ",
+      "陽子": "ヨウコ", "由美": "ユミ", "裕子": "ユウコ", "恵子": "ケイコ",
+      "真由美": "マユミ", "千尋": "チヒロ", "美咲": "ミサキ", "さくら": "サクラ",
+      "花子": "ハナコ", "一郎": "イチロウ"
+    };
+
+    const COMPANY_KANA_DICT = {
+      "株式会社": "カブシキガイシャ", "有限会社": "ユウゲンガイシャ",
+      "合同会社": "ゴウドウガイシャ", "合資会社": "ゴウシガイシャ",
+      "一般社団法人": "イッパンシャダンホウジン", "公益社団法人": "コウエキシャダンホウジン",
+      "一般財団法人": "イッパンザイダンホウジン", "サンプル": "サンプル",
+      "建設": "ケンセツ", "不動産": "フドウサン", "商事": "ショウジ",
+      "工業": "コウギョウ", "製作所": "セイサクショ", "システム": "システム",
+      "デジタル": "デジタル", "情報": "ジョウホウ", "通信": "ツウシン",
+      "物流": "ブツリュウ", "運輸": "ウンユ", "医療": "イリョウ",
+      "企画": "キカク", "開発": "カイハツ"
+    };
+
+    const KNOWN_DEPARTMENTS = [
+      "営業部", "企画部", "開発部・技術部", "総務・人事部",
+      "経理・財務部", "広報・マーケティング部"
+    ];
+    const KNOWN_POSITIONS = [
+      "代表取締役・社長", "役員・取締役", "本部長・事業部長", "部長",
+      "次長・課長", "係長・主任・リーダー", "一般・担当"
+    ];
+    const KNOWN_INDUSTRIES = [
+      "建設・不動産", "IT・情報通信", "金融・保険", "製造・メーカー",
+      "医療・福祉", "流通・小売・商社", "運輸・物流"
+    ];
+
     let currentAppMode = null;
     let currentTabMode = "list";
     let storageInitializationError = null;
@@ -1206,8 +1293,14 @@
     let pendingAction = null;
     let pendingFinalCallback = null;
     let pendingCsvImport = null;
+    let pendingCsvExportCallback = null;
     let activeCsvImportMode = "diff";
     let industryManualOverride = false;
+    let postalPrefixForCreate = "";
+    let postalPrefixForEdit = "";
+    let listCurrentPage = 1;
+    let searchCurrentPage = 1;
+    const PAGE_SIZE = 10;
 
     const appUpdatedAtInfo = document.getElementById("appUpdatedAtInfo");
     const modeSelectScreen = document.getElementById("modeSelectScreen");
@@ -1219,10 +1312,6 @@
     const modeGuideText = document.getElementById("modeGuideText");
     const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
     const editSaveNote = document.getElementById("editSaveNote");
-
-    const PAGE_SIZE = 10;
-    let listCurrentPage = 1;
-    let searchCurrentPage = 1;
 
     const sectionRegister = document.getElementById("sectionRegister");
     const sectionSearch = document.getElementById("sectionSearch");
@@ -1243,6 +1332,15 @@
     const overwriteExportYesBtn = document.getElementById("overwriteExportYesBtn");
     const overwriteExportNoBtn = document.getElementById("overwriteExportNoBtn");
     const overwriteExportCancelBtn = document.getElementById("overwriteExportCancelBtn");
+
+    const personalExportClearModal = document.getElementById("personalExportClearModal");
+    const personalExportClearBtn = document.getElementById("personalExportClearBtn");
+    const personalExportKeepBtn = document.getElementById("personalExportKeepBtn");
+
+    const csvExportConfirmModal = document.getElementById("csvExportConfirmModal");
+    const csvExportConfirmMessage = document.getElementById("csvExportConfirmMessage");
+    const csvExportOkBtn = document.getElementById("csvExportOkBtn");
+    const csvExportCancelBtn = document.getElementById("csvExportCancelBtn");
 
     const photoOcrBtn = document.getElementById("photoOcrBtn");
     const cardPhotoInput = document.getElementById("cardPhotoInput");
@@ -1270,17 +1368,261 @@
     const submitBtn = document.getElementById("submitBtn");
     const saveEditBtn = document.getElementById("saveEditBtn");
 
+    const postalCodeInputEl = document.getElementById("postalCode");
+    const postalCodeStatusEl = document.getElementById("postalCodeStatus");
     const departmentSelectEl = document.getElementById("departmentSelect");
+    const departmentCustomEl = document.getElementById("departmentCustom");
     const positionSelectEl = document.getElementById("positionSelect");
+    const positionCustomEl = document.getElementById("positionCustom");
     const industrySelectEl = document.getElementById("industrySelect");
+    const industryCustomEl = document.getElementById("industryCustom");
     const addressInputEl = document.getElementById("address");
     const favoriteInputEl = document.getElementById("favorite");
 
+    const editPostalCodeInputEl = document.getElementById("editPostalCode");
+    const editPostalCodeStatusEl = document.getElementById("editPostalCodeStatus");
     const editDepartmentSelectEl = document.getElementById("editDepartmentSelect");
+    const editDepartmentCustomEl = document.getElementById("editDepartmentCustom");
     const editPositionSelectEl = document.getElementById("editPositionSelect");
+    const editPositionCustomEl = document.getElementById("editPositionCustom");
     const editIndustrySelectEl = document.getElementById("editIndustrySelect");
+    const editIndustryCustomEl = document.getElementById("editIndustryCustom");
+
+    const cardDetailModal = document.getElementById("cardDetailModal");
+    const cardDetailSummary = document.getElementById("cardDetailSummary");
+    const cardDetailCloseBtn = document.getElementById("cardDetailCloseBtn");
 
     document.getElementById("inputDate").valueAsDate = new Date();
+
+    function bindOtherInputToggle(selectEl, customEl) {
+      selectEl.addEventListener("change", () => {
+        const isOther = selectEl.value === OTHER_MANUAL_OPTION;
+        customEl.style.display = isOther ? "block" : "none";
+        if (!isOther) {
+          customEl.value = "";
+        } else {
+          customEl.focus();
+        }
+      });
+    }
+
+    bindOtherInputToggle(departmentSelectEl, departmentCustomEl);
+    bindOtherInputToggle(positionSelectEl, positionCustomEl);
+    bindOtherInputToggle(industrySelectEl, industryCustomEl);
+    bindOtherInputToggle(editDepartmentSelectEl, editDepartmentCustomEl);
+    bindOtherInputToggle(editPositionSelectEl, editPositionCustomEl);
+    bindOtherInputToggle(editIndustrySelectEl, editIndustryCustomEl);
+
+    function getFieldValueWithOther(selectEl, customEl) {
+      if (selectEl.value === OTHER_MANUAL_OPTION) {
+        return customEl.value.trim();
+      }
+      return selectEl.value.trim();
+    }
+
+    function setSelectOrCustomValue(selectEl, customEl, value) {
+      const val = String(value || "").trim();
+      if (!val) {
+        selectEl.value = "";
+        customEl.value = "";
+        customEl.style.display = "none";
+        return;
+      }
+      const options = Array.from(selectEl.options).map((o) => o.value);
+      if (options.includes(val) && val !== OTHER_MANUAL_OPTION) {
+        selectEl.value = val;
+        customEl.value = "";
+        customEl.style.display = "none";
+      } else {
+        selectEl.value = OTHER_MANUAL_OPTION;
+        customEl.value = val;
+        customEl.style.display = "block";
+      }
+    }
+
+    function isOtherCategoryValue(val, knownOptions) {
+      const v = String(val || "").trim();
+      if (!v) return false;
+      if (v === "その他" || v === OTHER_MANUAL_OPTION) return true;
+      return !knownOptions.includes(v);
+    }
+
+    function hiraToKata(str) {
+      return String(str || "").replace(/[\u3041-\u3096]/g, (ch) =>
+        String.fromCharCode(ch.charCodeAt(0) + 0x60)
+      );
+    }
+
+    function guessNameKatakana(rawName) {
+      const trimmed = String(rawName || "").trim();
+      if (!trimmed) return "";
+      const parts = trimmed.split(/[\s\u3000]+/).filter(Boolean);
+      const convertedParts = parts.map((part) => {
+        if (NAME_KANA_DICT[part]) return NAME_KANA_DICT[part];
+        let temp = hiraToKata(part);
+        for (const [kanji, kana] of Object.entries(NAME_KANA_DICT)) {
+          if (temp.includes(kanji)) {
+            temp = temp.replaceAll(kanji, kana);
+          }
+        }
+        return temp;
+      });
+      return convertedParts.join(" ");
+    }
+
+    function guessCompanyKatakana(rawCompany) {
+      const trimmed = String(rawCompany || "").trim();
+      if (!trimmed) return "";
+      let temp = hiraToKata(trimmed).replace(/[\s\u3000]+/g, " ");
+      for (const [kanji, kana] of Object.entries(COMPANY_KANA_DICT)) {
+        if (temp.includes(kanji)) {
+          temp = temp.replaceAll(kanji, " " + kana + " ");
+        }
+      }
+      return temp.replace(/\s+/g, " ").trim();
+    }
+
+    function bindAutoKanaOnBlur(sourceInputEl, kanaInputEl, errorEl, converterFn) {
+      sourceInputEl.addEventListener("blur", () => {
+        if (kanaInputEl.value.trim() !== "") return;
+        const guessed = converterFn(sourceInputEl.value);
+        if (guessed && isValidKatakana(guessed)) {
+          kanaInputEl.value = guessed;
+          validateKanaField(kanaInputEl, errorEl);
+          updateCreateSubmitState();
+          updateEditSubmitState();
+        }
+      });
+    }
+
+    bindAutoKanaOnBlur(
+      document.getElementById("name"),
+      document.getElementById("nameKana"),
+      document.getElementById("nameKanaError"),
+      guessNameKatakana
+    );
+    bindAutoKanaOnBlur(
+      document.getElementById("company"),
+      document.getElementById("companyKana"),
+      document.getElementById("companyKanaError"),
+      guessCompanyKatakana
+    );
+    bindAutoKanaOnBlur(
+      document.getElementById("editName"),
+      document.getElementById("editNameKana"),
+      document.getElementById("editNameKanaError"),
+      guessNameKatakana
+    );
+    bindAutoKanaOnBlur(
+      document.getElementById("editCompany"),
+      document.getElementById("editCompanyKana"),
+      document.getElementById("editCompanyKanaError"),
+      guessCompanyKatakana
+    );
+
+    async function fetchAddressByPostalCode(rawZip) {
+      const digits = String(rawZip || "").replace(/\D/g, "");
+      if (digits.length !== 7) return null;
+      const res = await fetch(`https://zipcloud.ibsnet.co.jp/api/search?zipcode=${encodeURIComponent(digits)}`);
+      if (!res.ok) throw new Error("郵便番号検索APIの通信に失敗しました。");
+      const data = await res.json();
+      if (!data || !Array.isArray(data.results) || data.results.length === 0) {
+        return null;
+      }
+      const first = data.results[0];
+      const prefCity = `${first.address1 || ""}${first.address2 || ""}`;
+      const town = first.address3 || "";
+      return {
+        prefCity,
+        town,
+        fullPrefix: `${prefCity}${town}`.trim()
+      };
+    }
+
+    function applyPostalResultToAddress(addrInput, errorEl, statusEl, result, setPrefixFn) {
+      const prefix = result.fullPrefix || result.prefCity || "";
+      setPrefixFn(prefix);
+      const currentAddr = addrInput.value.trim();
+
+      if (!currentAddr) {
+        addrInput.value = prefix;
+      } else if (!currentAddr.startsWith(result.prefCity || "")) {
+        statusEl.textContent = `候補：${prefix}（住所欄は既存内容を保持）`;
+        validateAddressField(addrInput, errorEl);
+        return;
+      } else if (result.town && !currentAddr.includes(result.town)) {
+        const afterCity = currentAddr.slice((result.prefCity || "").length).trim();
+        addrInput.value = afterCity ? `${prefix} ${afterCity}` : prefix;
+      }
+
+      statusEl.textContent = `住所を補完しました（${prefix}）`;
+      validateAddressField(addrInput, errorEl);
+    }
+
+    async function handlePostalCodeLookup(zipInput, addrInput, errorEl, statusEl, setPrefixFn) {
+      const digits = String(zipInput.value || "").replace(/\D/g, "");
+      if (!digits || digits.length !== 7) {
+        statusEl.textContent = "";
+        return;
+      }
+      statusEl.textContent = "郵便番号から住所を検索中...";
+      try {
+        const found = await fetchAddressByPostalCode(digits);
+        if (!found) {
+          statusEl.textContent = "該当する住所が見つかりませんでした（手入力してください）。";
+          return;
+        }
+        applyPostalResultToAddress(addrInput, errorEl, statusEl, found, setPrefixFn);
+        updateCreateSubmitState();
+        updateEditSubmitState();
+      } catch {
+        statusEl.textContent = "住所の自動取得に失敗しました（手入力してください）。";
+      }
+    }
+
+    postalCodeInputEl.addEventListener("input", () => {
+      const digits = postalCodeInputEl.value.replace(/\D/g, "");
+      if (digits.length === 7) {
+        handlePostalCodeLookup(
+          postalCodeInputEl,
+          addressInputEl,
+          document.getElementById("addressError"),
+          postalCodeStatusEl,
+          (p) => { postalPrefixForCreate = p; }
+        );
+      }
+    });
+    postalCodeInputEl.addEventListener("blur", () => {
+      handlePostalCodeLookup(
+        postalCodeInputEl,
+        addressInputEl,
+        document.getElementById("addressError"),
+        postalCodeStatusEl,
+        (p) => { postalPrefixForCreate = p; }
+      );
+    });
+
+    editPostalCodeInputEl.addEventListener("input", () => {
+      const digits = editPostalCodeInputEl.value.replace(/\D/g, "");
+      if (digits.length === 7) {
+        handlePostalCodeLookup(
+          editPostalCodeInputEl,
+          document.getElementById("editAddress"),
+          document.getElementById("editAddressError"),
+          editPostalCodeStatusEl,
+          (p) => { postalPrefixForEdit = p; }
+        );
+      }
+    });
+    editPostalCodeInputEl.addEventListener("blur", () => {
+      handlePostalCodeLookup(
+        editPostalCodeInputEl,
+        document.getElementById("editAddress"),
+        document.getElementById("editAddressError"),
+        editPostalCodeStatusEl,
+        (p) => { postalPrefixForEdit = p; }
+      );
+    });
 
     function renderAppUpdatedAt() {
       if (!appUpdatedAtInfo) return;
@@ -1442,12 +1784,8 @@
       if (currentAppMode !== "personal" && currentAppMode !== "master") return;
 
       const confirmMsg = currentAppMode === "personal"
-        ? "画面上の登録データを空にしますか？\n\n" +
-          "※ 画面上の登録データがすべて消去されます。\n" +
-          "※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
-        : "画面上の登録データ（old含む）を空にしますか？\n\n" +
-          "※ 画面上の一覧データとoldデータの両方がすべて消去されます。\n" +
-          "※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。";
+        ? "画面上の登録データを空にしますか？\n\n※ 画面上の登録データがすべて消去されます。\n※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。"
+        : "画面上の登録データ（old含む）を空にしますか？\n\n※ 画面上の一覧データとoldデータの両方がすべて消去されます。\n※ 必要なデータがある場合は、先に「キャンセル」を押してCSV出力を行ってください。";
 
       const confirmed = confirm(confirmMsg);
       if (!confirmed) return;
@@ -1623,6 +1961,33 @@
       }
     });
 
+    function mergeOcrAddress(currentAddr, postalPrefix, ocrAddrLine) {
+      const cleanOcr = String(ocrAddrLine || "").trim();
+      if (!cleanOcr) return currentAddr;
+
+      const cur = String(currentAddr || "").trim();
+      if (!cur) {
+        return cleanOcr;
+      }
+
+      const prefixCandidate = postalPrefix && cur.startsWith(postalPrefix)
+        ? postalPrefix
+        : (PREFECTURES.find((p) => cur.startsWith(p)) ? cur : "");
+
+      if (prefixCandidate) {
+        let remainder = cleanOcr;
+        if (remainder.startsWith(cur)) {
+          remainder = remainder.slice(cur.length).trim();
+        } else if (remainder.startsWith(prefixCandidate)) {
+          remainder = remainder.slice(prefixCandidate.length).trim();
+        }
+        if (!remainder) return cur;
+        return `${cur} ${remainder}`.trim();
+      }
+
+      return cur;
+    }
+
     function applyOcrTextToForm(rawText) {
       const lines = rawText
         .split(/\r?\n/)
@@ -1637,17 +2002,39 @@
         matched.push("メールアドレス");
       }
 
+      const zipMatch = rawText.match(/〒?\s*(\d{3}-?\d{4})/);
+      if (zipMatch && !postalCodeInputEl.value.trim()) {
+        postalCodeInputEl.value = zipMatch[1];
+        matched.push("郵便番号");
+      }
+
+      const faxLine = lines.find((line) => /fax|ｆａｘ|ファックス/i.test(line));
+      const faxMatch = (faxLine || rawText).match(/(?:fax|ｆａｘ|ファックス)?[:：\s]*0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/i);
+      if (faxLine && faxMatch && !document.getElementById("fax").value.trim()) {
+        const digitsOnly = faxMatch[0].match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/);
+        if (digitsOnly) {
+          document.getElementById("fax").value = digitsOnly[0].replace(/\s+/g, "");
+          matched.push("FAX");
+        }
+      }
+
       const telMatch = rawText.match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/);
       if (telMatch && !document.getElementById("tel").value.trim()) {
-        document.getElementById("tel").value = telMatch[0].replace(/\s+/g, "");
-        matched.push("電話番号");
+        const candidateTel = telMatch[0].replace(/\s+/g, "");
+        if (candidateTel !== document.getElementById("fax").value.trim()) {
+          document.getElementById("tel").value = candidateTel;
+          matched.push("電話番号");
+        }
       }
 
       const addrLine = lines.find((line) => PREFECTURES.some((pref) => line.startsWith(pref)));
-      if (addrLine && !addressInputEl.value.trim()) {
-        addressInputEl.value = addrLine;
-        validateAddressField(addressInputEl, document.getElementById("addressError"));
-        matched.push("住所");
+      if (addrLine) {
+        const nextAddr = mergeOcrAddress(addressInputEl.value, postalPrefixForCreate, addrLine);
+        if (nextAddr !== addressInputEl.value.trim()) {
+          addressInputEl.value = nextAddr;
+          validateAddressField(addressInputEl, document.getElementById("addressError"));
+          matched.push("住所");
+        }
       }
 
       const companyLine = lines.find((line) => /(株式会社|有限会社|合同会社|合資会社)/.test(line));
@@ -1663,8 +2050,6 @@
 
     function escapeCsvCell(val) {
       let str = String(val ?? "");
-      // Excel等で数式として解釈される値を文字列として扱わせる（CSV数式注入対策）。
-      // 先頭の空白・制御文字を除いた位置が数式記号なら、先頭にアポストロフィを付ける。
       if (/^[\s\u0000-\u001f]*[=+@-]/.test(str)) {
         str = "'" + str;
       }
@@ -1676,17 +2061,12 @@
 
     function restoreCsvCellValue(value) {
       const str = String(value ?? "");
-      // 本アプリのCSV出力時に数式対策として付加した先頭アポストロフィのみ戻す。
       return /^'[\s\u0000-\u001f]*[=+@-]/.test(str) ? str.slice(1) : str;
     }
 
     function hasMeaningfulText(value) {
       return String(value ?? "").replace(/[\s\u3000\uFEFF\u200B-\u200D]/g, "").length > 0;
     }
-
-    const personalExportClearModal = document.getElementById("personalExportClearModal");
-    const personalExportClearBtn = document.getElementById("personalExportClearBtn");
-    const personalExportKeepBtn = document.getElementById("personalExportKeepBtn");
 
     function openPersonalExportClearModal() {
       personalExportClearModal.classList.add("open");
@@ -1714,14 +2094,6 @@
     personalExportKeepBtn.addEventListener("click", () => {
       closePersonalExportClearModal();
     });
-
-
-
-    const csvExportConfirmModal = document.getElementById("csvExportConfirmModal");
-    const csvExportConfirmMessage = document.getElementById("csvExportConfirmMessage");
-    const csvExportOkBtn = document.getElementById("csvExportOkBtn");
-    const csvExportCancelBtn = document.getElementById("csvExportCancelBtn");
-    let pendingCsvExportCallback = null;
 
     function getCsvExportRowsSource() {
       if (currentAppMode === "personal") {
@@ -1913,7 +2285,7 @@
       const headerRow = parsedRows[headerIndex];
       if (!headerRow || headerRow.length !== CSV_HEADERS.length ||
           !CSV_HEADERS.every((header, index) => String(headerRow[index]).trim() === header)) {
-        throw new Error("このアプリのCSV形式ではありません。ヘッダー名・列数・列順を確認してください。");
+        throw new Error("このアプリのCSV形式（郵便番号・FAXを含む最新形式）ではありません。ヘッダー名・列数・列順を確認してください。");
       }
 
       const dataRows = parsedRows.slice(headerIndex + 1);
@@ -2044,9 +2416,11 @@
         nameKana: recordObj.nameKana || "",
         company,
         companyKana: recordObj.companyKana || "",
+        postalCode: recordObj.postalCode || "",
         address,
         region: recordObj.region || detectRegion(address),
         tel: recordObj.tel || "",
+        fax: recordObj.fax || "",
         email: recordObj.email || "",
         department: recordObj.department || "",
         position: recordObj.position || "",
@@ -2404,12 +2778,6 @@
       document.getElementById(id).addEventListener("input", updateEditSubmitState);
     });
 
-    function setSelectValue(selectEl, value) {
-      const val = (value || "").trim();
-      const options = Array.from(selectEl.options).map((o) => o.value);
-      selectEl.value = options.includes(val) ? val : "";
-    }
-
     function detectRegion(address) {
       const addr = (address || "").trim();
       if (!addr) return "不明";
@@ -2445,17 +2813,24 @@
           addressInputEl.value = cardWithAddress.address.trim();
           validateAddressField(addressInputEl, document.getElementById("addressError"));
         }
+        const cardWithPostal = matched.find((c) => (c.postalCode || "").trim() !== "");
+        if (cardWithPostal && !postalCodeInputEl.value.trim()) {
+          postalCodeInputEl.value = cardWithPostal.postalCode.trim();
+        }
 
         const cardWithIndustry = matched.find((c) => (c.industry || "").trim() !== "");
         if (cardWithIndustry && !industryManualOverride) {
-          setSelectValue(industrySelectEl, cardWithIndustry.industry);
+          setSelectOrCustomValue(industrySelectEl, industryCustomEl, cardWithIndustry.industry);
         }
       } else if (!industryManualOverride) {
-        setSelectValue(industrySelectEl, detectIndustry(companyInputEl.value));
+        setSelectOrCustomValue(industrySelectEl, industryCustomEl, detectIndustry(companyInputEl.value));
       }
     });
 
     industrySelectEl.addEventListener("change", () => {
+      industryManualOverride = true;
+    });
+    industryCustomEl.addEventListener("input", () => {
       industryManualOverride = true;
     });
 
@@ -2464,12 +2839,14 @@
       const nameKana = document.getElementById("nameKana").value.trim();
       const company = document.getElementById("company").value.trim();
       const companyKana = document.getElementById("companyKana").value.trim();
+      const postalCode = postalCodeInputEl.value.trim();
       const address = addressInputEl.value.trim();
       const tel = document.getElementById("tel").value.trim();
+      const fax = document.getElementById("fax").value.trim();
       const email = document.getElementById("email").value.trim();
-      const department = departmentSelectEl.value.trim();
-      const position = positionSelectEl.value.trim();
-      const industry = industrySelectEl.value.trim();
+      const department = getFieldValueWithOther(departmentSelectEl, departmentCustomEl);
+      const position = getFieldValueWithOther(positionSelectEl, positionCustomEl);
+      const industry = getFieldValueWithOther(industrySelectEl, industryCustomEl);
       const inputDate = document.getElementById("inputDate").value || new Date().toISOString().slice(0, 10);
       const favorite = Boolean(favoriteInputEl.checked);
       const memo = document.getElementById("memo").value.trim();
@@ -2480,9 +2857,11 @@
         nameKana,
         company,
         companyKana,
+        postalCode,
         address,
         region: detectRegion(address),
         tel,
+        fax,
         email,
         department,
         position,
@@ -2495,11 +2874,13 @@
 
     const COMPARE_FIELDS = [
       ["name", "氏名"],
-      ["nameKana", "氏名ふりがな"],
+      ["nameKana", "氏名フリガナ"],
       ["company", "会社名"],
-      ["companyKana", "会社名ふりがな"],
+      ["companyKana", "会社名フリガナ"],
+      ["postalCode", "郵便番号"],
       ["address", "住所"],
       ["tel", "電話番号"],
+      ["fax", "FAX"],
       ["email", "メールアドレス"],
       ["department", "部署"],
       ["position", "役職"],
@@ -2591,11 +2972,13 @@
       const rows = [
         ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
         ["氏名", card.name || "(なし)"],
-        ["氏名ふりがな", card.nameKana || "(なし)"],
+        ["氏名フリガナ", card.nameKana || "(なし)"],
         ["会社名", card.company || "(なし)"],
-        ["会社名ふりがな", card.companyKana || "(なし)"],
+        ["会社名フリガナ", card.companyKana || "(なし)"],
+        ["郵便番号", card.postalCode || "(なし)"],
         ["住所", card.address || "(なし)"],
         ["電話番号", card.tel || "(なし)"],
+        ["FAX", card.fax || "(なし)"],
         ["メールアドレス", card.email || "(なし)"],
         ["部署", card.department || "(選択なし)"],
         ["役職", card.position || "(選択なし)"],
@@ -2773,9 +3156,11 @@
     function resetForm() {
       cardForm.reset();
       industryManualOverride = false;
-      departmentSelectEl.value = "";
-      positionSelectEl.value = "";
-      industrySelectEl.value = "";
+      postalPrefixForCreate = "";
+      postalCodeStatusEl.textContent = "";
+      setSelectOrCustomValue(departmentSelectEl, departmentCustomEl, "");
+      setSelectOrCustomValue(positionSelectEl, positionCustomEl, "");
+      setSelectOrCustomValue(industrySelectEl, industryCustomEl, "");
       favoriteInputEl.checked = false;
       ocrStatusText.textContent = "";
       document.getElementById("inputDate").valueAsDate = new Date();
@@ -2792,17 +3177,22 @@
       const target = activeCards.find((c) => c.id === id);
       if (!target) return;
 
+      postalPrefixForEdit = "";
+      editPostalCodeStatusEl.textContent = "";
+
       document.getElementById("editId").value = target.id;
       document.getElementById("editName").value = target.name || "";
       document.getElementById("editNameKana").value = target.nameKana || "";
       document.getElementById("editCompany").value = target.company || "";
       document.getElementById("editCompanyKana").value = target.companyKana || "";
+      editPostalCodeInputEl.value = target.postalCode || "";
       document.getElementById("editAddress").value = target.address || "";
       document.getElementById("editTel").value = target.tel || "";
+      document.getElementById("editFax").value = target.fax || "";
       document.getElementById("editEmail").value = target.email || "";
-      setSelectValue(editDepartmentSelectEl, target.department || "");
-      setSelectValue(editPositionSelectEl, target.position || "");
-      setSelectValue(editIndustrySelectEl, target.industry || "");
+      setSelectOrCustomValue(editDepartmentSelectEl, editDepartmentCustomEl, target.department || "");
+      setSelectOrCustomValue(editPositionSelectEl, editPositionCustomEl, target.position || "");
+      setSelectOrCustomValue(editIndustrySelectEl, editIndustryCustomEl, target.industry || "");
       document.getElementById("editInputDate").value = target.inputDate || "";
       document.getElementById("editMemo").value = target.memo || "";
 
@@ -2835,13 +3225,15 @@
         nameKana: document.getElementById("editNameKana").value.trim(),
         company: document.getElementById("editCompany").value.trim(),
         companyKana: document.getElementById("editCompanyKana").value.trim(),
+        postalCode: editPostalCodeInputEl.value.trim(),
         address: updatedAddress,
         region: updatedAddress ? detectRegion(updatedAddress) : (oldCard.region || "不明"),
         tel: document.getElementById("editTel").value.trim(),
+        fax: document.getElementById("editFax").value.trim(),
         email: document.getElementById("editEmail").value.trim(),
-        department: editDepartmentSelectEl.value.trim(),
-        position: editPositionSelectEl.value.trim(),
-        industry: editIndustrySelectEl.value.trim(),
+        department: getFieldValueWithOther(editDepartmentSelectEl, editDepartmentCustomEl),
+        position: getFieldValueWithOther(editPositionSelectEl, editPositionCustomEl),
+        industry: getFieldValueWithOther(editIndustrySelectEl, editIndustryCustomEl),
         inputDate: document.getElementById("editInputDate").value || oldCard.inputDate,
         favorite: Boolean(oldCard.favorite),
         memo: document.getElementById("editMemo").value.trim()
@@ -2926,6 +3318,14 @@
       return texts.some((t) => normalizeForSearch(t).includes(normQuery));
     }
 
+    function matchesCategoryFilter(cardVal, filterVal, knownOptions) {
+      if (!filterVal) return true;
+      if (filterVal === "その他") {
+        return isOtherCategoryValue(cardVal, knownOptions);
+      }
+      return cardVal === filterVal;
+    }
+
     function hasSearchCriteria() {
       const qName = normalizeSpace(document.getElementById("searchName").value);
       const qCompany = normalizeSpace(document.getElementById("searchCompany").value);
@@ -2962,8 +3362,8 @@
       return activeCards.filter((card) => {
         if (!matchTextOrAGyo(qName, card.nameKana, card.name)) return false;
         if (!matchTextOrAGyo(qCompany, card.companyKana, card.company)) return false;
-        if (qPosition && card.position !== qPosition) return false;
-        if (qIndustry && card.industry !== qIndustry) return false;
+        if (!matchesCategoryFilter(card.position, qPosition, KNOWN_POSITIONS)) return false;
+        if (!matchesCategoryFilter(card.industry, qIndustry, KNOWN_INDUSTRIES)) return false;
         if (qRegion && card.region !== qRegion) return false;
 
         if (dateFrom && card.inputDate < dateFrom) return false;
@@ -3080,10 +3480,6 @@
       return escapeHtml(jsEscaped);
     }
 
-    const cardDetailModal = document.getElementById("cardDetailModal");
-    const cardDetailSummary = document.getElementById("cardDetailSummary");
-    const cardDetailCloseBtn = document.getElementById("cardDetailCloseBtn");
-
     function closeCardDetailModal() {
       cardDetailModal.classList.remove("open");
     }
@@ -3104,14 +3500,16 @@
         ["お気に入り", card.favorite ? "★ 登録あり" : "☆ 未登録"],
         ["入力日", card.inputDate || "(なし)"],
         ["氏名", card.name || "(なし)"],
-        ["氏名ふりがな", card.nameKana || "(なし)"],
+        ["氏名フリガナ", card.nameKana || "(なし)"],
         ["会社名", card.company || "(なし)"],
-        ["会社名ふりがな", card.companyKana || "(なし)"],
+        ["会社名フリガナ", card.companyKana || "(なし)"],
         ["部署", card.department || "(選択なし)"],
         ["役職", card.position || "(選択なし)"],
         ["業種", card.industry || "(選択なし)"],
         ["電話番号", card.tel || "(なし)"],
+        ["FAX", card.fax || "(なし)"],
         ["メールアドレス", card.email || "(なし)"],
+        ["郵便番号", card.postalCode || "(なし)"],
         ["住所", card.address || "(なし)"],
         ["地域", regionVal || "(なし)"],
         ["メモ", card.memo || "(なし)"]
@@ -3154,6 +3552,7 @@
         );
       }
       const actionCellHtml = `<div class="row-actions">${actionButtons.join("")}</div>`;
+      const industryText = c.industry || "";
 
       return `
         <tr>
@@ -3161,6 +3560,7 @@
           <td><strong>${escapeHtml(c.name)}</strong><br><span style="color:#666;">${escapeHtml(c.nameKana)}</span></td>
           <td><strong>${escapeHtml(c.company)}</strong><br><span style="color:#666;">${escapeHtml(c.companyKana)}</span></td>
           <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
+          <td title="${escapeHtml(industryText)}">${escapeHtml(industryText)}</td>
           <td>${escapeHtml(c.memo)}</td>
           <td>${actionCellHtml}</td>
         </tr>
@@ -3208,7 +3608,7 @@
 
       if (totalItems === 0) {
         listCurrentPage = 1;
-        activeListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+        activeListEl.innerHTML = `<tr><td colspan="7">該当する名刺データはありません。</td></tr>`;
         renderPaginationBar(listPaginationBar, 0, 1, () => {});
         return;
       }
@@ -3249,7 +3649,7 @@
 
       if (totalItems === 0) {
         searchCurrentPage = 1;
-        searchResultListEl.innerHTML = `<tr><td colspan="6">該当する名刺データはありません。</td></tr>`;
+        searchResultListEl.innerHTML = `<tr><td colspan="7">該当する名刺データはありません。</td></tr>`;
         renderPaginationBar(searchPaginationBar, 0, 1, () => {});
         return;
       }
@@ -3294,8 +3694,8 @@
             <td>${escapeHtml(c.name)}</td>
             <td>${escapeHtml(c.company)}</td>
             <td>${escapeHtml(c.department)} / ${escapeHtml(c.position)}</td>
-            <td>TEL: ${escapeHtml(c.tel)} / MAIL: ${escapeHtml(c.email)}</td>
-            <td>${escapeHtml(c.address)}（地域: ${escapeHtml(c.region)} / 業種: ${escapeHtml(c.industry)}）</td>
+            <td>TEL: ${escapeHtml(c.tel)} / FAX: ${escapeHtml(c.fax || "")} / MAIL: ${escapeHtml(c.email)}</td>
+            <td>${escapeHtml(c.postalCode ? `〒${c.postalCode} ` : "")}${escapeHtml(c.address)}（地域: ${escapeHtml(c.region)} / 業種: ${escapeHtml(c.industry)}）</td>
             <td>${escapeHtml(c.memo)}</td>
             <td>
               ${
