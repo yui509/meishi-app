@@ -1085,7 +1085,7 @@
           <button type="button" id="clearFormBtn" class="secondary">入力クリア</button>
         </div>
         <p class="note">
-          ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。郵便番号を入力すると住所を自動補完します。氏名・会社名は入力完了時にフリガナ下書きを自動補完します（必要に応じて修正してください）。
+          ※ 住所は必ず都道府県から入力してください（例：愛知県豊明市...）。郵便番号を入力すると住所を自動補完し、不要なスペースを削除します。氏名は入力中・完了時にフリガナ下書きを補完し、会社名は入力完了時にフリガナ下書きを推測します（必要に応じて修正してください）。
         </p>
       </form>
 
@@ -1465,8 +1465,9 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/03 17:30";
+    const APP_UPDATED_AT = "2026/12/03 18:10";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
+    const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
     const STORAGE_KEY_ACTIVE = "meishi_active_v14";
     const STORAGE_KEY_OLD = "meishi_old_v14";
@@ -1695,6 +1696,7 @@
       return normalizeKanaForFurigana(fallbackDraft || "");
     }
 
+    // 氏名のみIME確定中のリアルタイム推測を適用（会社名はblur/changeでの完了後推測のみ）
     function bindImeCompositionFurigana(sourceInputEl, kanaInputEl, errorEl) {
       let composingKanaDraft = "";
       let committedKana = "";
@@ -1774,6 +1776,50 @@
           }
         }
       });
+    }
+
+    // 住所内の不要スペース（半角・全角スペース、連続空白）を削除して整形
+    function removeUnnecessarySpacesFromAddress(rawAddress) {
+      return normalizeFullWidthAscii(String(rawAddress || ""))
+        .replace(/[\s\u3000]+/g, "")
+        .trim();
+    }
+
+    // E-mail（@）を先に判定し、その後にURL（http:// / https:// で始まる、または www. を含む）を判定
+    function classifyEmailAndUrl(rawCandidate) {
+      const candidate = normalizeFullWidthAscii(String(rawCandidate || "")).trim();
+      if (!candidate) {
+        return { kind: "none", value: "" };
+      }
+
+      // 1. E-mail判定（@ を優先）
+      if (candidate.includes("@")) {
+        const emailMatch = candidate.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+        if (emailMatch) {
+          return { kind: "email", value: emailMatch[0] };
+        }
+        const cleanedAtToken = candidate.replace(/^[^\s@]+[:：]\s*/, "").replace(/\s+/g, "");
+        if (/^[^\s@]+@[^\s@]+$/.test(cleanedAtToken)) {
+          return { kind: "email", value: cleanedAtToken };
+        }
+        return { kind: "none", value: "" };
+      }
+
+      // 2. URL判定（「http:// / https:// で始まる」または「www. を含む」）
+      const isHttpUrl = /^https?:\/\//i.test(candidate);
+      const hasWwwDot = /(?:^|[^A-Za-z0-9_-])www\./i.test(candidate);
+      if (isHttpUrl || hasWwwDot) {
+        const urlMatch = candidate.match(/https?:\/\/[^\s"'<>]+|(?:www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}[^\s"'<>]*/i);
+        if (urlMatch) {
+          let normalizedUrl = urlMatch[0].replace(/[.,;]+$/, "");
+          if (!/^https?:\/\//i.test(normalizedUrl)) {
+            normalizedUrl = "https://" + normalizedUrl;
+          }
+          return { kind: "url", value: normalizedUrl };
+        }
+      }
+
+      return { kind: "none", value: "" };
     }
 
     const KNOWN_DEPARTMENTS = [
@@ -1977,22 +2023,28 @@
     }
 
     function guessCompanyKatakana(rawCompany) {
-      const trimmed = String(rawCompany || "").trim();
-      if (!trimmed) return "";
-      let temp = hiraToKata(trimmed).replace(/[\s\u3000]+/g, " ");
-      for (const [kanji, kana] of Object.entries(COMPANY_KANA_DICT)) {
-        if (temp.includes(kanji)) {
-          temp = temp.replaceAll(kanji, " " + kana + " ");
+      try {
+        const trimmed = String(rawCompany || "").trim();
+        if (!trimmed) return "";
+        const capped = trimmed.slice(0, MAX_COMPANY_KANA_SOURCE_LENGTH);
+        let temp = hiraToKata(capped).replace(/[\s\u3000]+/g, " ");
+        for (const [kanji, kana] of Object.entries(COMPANY_KANA_DICT)) {
+          if (temp.includes(kanji)) {
+            temp = temp.split(kanji).join(" " + kana + " ");
+          }
         }
+        temp = convertRomanWordsInText(temp);
+        return temp.replace(/[^ァ-ヶー・\s\u3000]/g, " ").replace(/\s+/g, " ").trim();
+      } catch {
+        return "";
       }
-      temp = convertRomanWordsInText(temp);
-      return temp.replace(/[^ァ-ヶー・\s\u3000]/g, " ").replace(/\s+/g, " ").trim();
     }
 
-    function bindAutoKanaOnBlur(sourceInputEl, kanaInputEl, errorEl, converterFn) {
-      const applyGuess = () => {
+    // 会社名は入力完了（blur / change）後にのみフリガナ推測を実行
+    function bindCompanyKanaOnComplete(sourceInputEl, kanaInputEl, errorEl) {
+      const applyCompanyGuess = () => {
         if (kanaInputEl.value.trim() !== "") return;
-        const guessed = converterFn(sourceInputEl.value);
+        const guessed = guessCompanyKatakana(sourceInputEl.value);
         if (guessed) {
           kanaInputEl.value = guessed;
           validateKanaField(kanaInputEl, errorEl);
@@ -2000,54 +2052,57 @@
           updateEditSubmitState();
         }
       };
-      sourceInputEl.addEventListener("blur", applyGuess);
-      sourceInputEl.addEventListener("change", applyGuess);
+      sourceInputEl.addEventListener("blur", applyCompanyGuess);
+      sourceInputEl.addEventListener("change", applyCompanyGuess);
     }
 
-    bindAutoKanaOnBlur(
+    // 氏名は従来の入力中・完了後の推測を維持
+    function bindNameKanaOnBlur(sourceInputEl, kanaInputEl, errorEl) {
+      const applyNameGuess = () => {
+        if (kanaInputEl.value.trim() !== "") return;
+        const guessed = guessNameKatakana(sourceInputEl.value);
+        if (guessed) {
+          kanaInputEl.value = guessed;
+          validateKanaField(kanaInputEl, errorEl);
+          updateCreateSubmitState();
+          updateEditSubmitState();
+        }
+      };
+      sourceInputEl.addEventListener("blur", applyNameGuess);
+      sourceInputEl.addEventListener("change", applyNameGuess);
+    }
+
+    bindNameKanaOnBlur(
       document.getElementById("name"),
       document.getElementById("nameKana"),
-      document.getElementById("nameKanaError"),
-      guessNameKatakana
+      document.getElementById("nameKanaError")
     );
-    bindAutoKanaOnBlur(
+    bindCompanyKanaOnComplete(
       document.getElementById("company"),
       document.getElementById("companyKana"),
-      document.getElementById("companyKanaError"),
-      guessCompanyKatakana
+      document.getElementById("companyKanaError")
     );
-    bindAutoKanaOnBlur(
+    bindNameKanaOnBlur(
       document.getElementById("editName"),
       document.getElementById("editNameKana"),
-      document.getElementById("editNameKanaError"),
-      guessNameKatakana
+      document.getElementById("editNameKanaError")
     );
-    bindAutoKanaOnBlur(
+    bindCompanyKanaOnComplete(
       document.getElementById("editCompany"),
       document.getElementById("editCompanyKana"),
-      document.getElementById("editCompanyKanaError"),
-      guessCompanyKatakana
+      document.getElementById("editCompanyKanaError")
     );
 
+    // 氏名はIME補完中のリアルタイム反映を維持
     bindImeCompositionFurigana(
       document.getElementById("name"),
       document.getElementById("nameKana"),
       document.getElementById("nameKanaError")
     );
     bindImeCompositionFurigana(
-      document.getElementById("company"),
-      document.getElementById("companyKana"),
-      document.getElementById("companyKanaError")
-    );
-    bindImeCompositionFurigana(
       document.getElementById("editName"),
       document.getElementById("editNameKana"),
       document.getElementById("editNameKanaError")
-    );
-    bindImeCompositionFurigana(
-      document.getElementById("editCompany"),
-      document.getElementById("editCompanyKana"),
-      document.getElementById("editCompanyKanaError")
     );
 
     async function fetchAddressByPostalCode(rawZip) {
@@ -2070,7 +2125,7 @@
         city,
         prefCity,
         town,
-        fullPrefix: `${prefCity}${town}`.trim()
+        fullPrefix: removeUnnecessarySpacesFromAddress(`${prefCity}${town}`)
       };
     }
 
@@ -2086,34 +2141,41 @@
     }
 
     function extractStreetRemainderFromAddress(currentAddr, result) {
-      const normAddr = normalizeFullWidthAscii(currentAddr).trim();
+      const normAddr = removeUnnecessarySpacesFromAddress(currentAddr);
       if (!normAddr) return "";
       const candidates = [
         result.fullPrefix,
-        result.prefCity,
-        `${result.pref || ""}${result.city || ""}`,
-        result.town
+        removeUnnecessarySpacesFromAddress(result.prefCity),
+        removeUnnecessarySpacesFromAddress(`${result.pref || ""}${result.city || ""}`),
+        removeUnnecessarySpacesFromAddress(result.town)
       ].filter(Boolean);
 
       for (const cand of candidates) {
         const idx = normAddr.indexOf(cand);
         if (idx !== -1) {
-          return normAddr.slice(idx + cand.length).trim();
+          return normAddr.slice(idx + cand.length);
         }
       }
-      if (result.city && normAddr.includes(result.city)) {
-        return normAddr.slice(normAddr.indexOf(result.city) + result.city.length).trim();
+      if (result.city) {
+        const cleanCity = removeUnnecessarySpacesFromAddress(result.city);
+        if (cleanCity && normAddr.includes(cleanCity)) {
+          return normAddr.slice(normAddr.indexOf(cleanCity) + cleanCity.length);
+        }
       }
-      if (result.pref && normAddr.startsWith(result.pref)) {
-        return normAddr.slice(result.pref.length).trim();
+      if (result.pref) {
+        const cleanPref = removeUnnecessarySpacesFromAddress(result.pref);
+        if (cleanPref && normAddr.startsWith(cleanPref)) {
+          return normAddr.slice(cleanPref.length);
+        }
       }
       return "";
     }
 
+    // 住所補完完了後に不要なスペースを削除してから自動入力
     function applyPostalResultToAddress(addrInput, errorEl, statusEl, result, setPrefixFn, signEl) {
-      const prefix = result.fullPrefix || result.prefCity || "";
+      const prefix = removeUnnecessarySpacesFromAddress(result.fullPrefix || result.prefCity || "");
       setPrefixFn(prefix);
-      const currentAddr = addrInput.value.trim();
+      const currentAddr = removeUnnecessarySpacesFromAddress(addrInput.value);
       let complemented = false;
 
       if (!currentAddr) {
@@ -2122,15 +2184,18 @@
       } else {
         const remainder = extractStreetRemainderFromAddress(currentAddr, result);
         if (prefix && !currentAddr.startsWith(prefix)) {
-          addrInput.value = remainder ? `${prefix} ${remainder}` : prefix;
+          addrInput.value = removeUnnecessarySpacesFromAddress(`${prefix}${remainder}`);
           complemented = true;
-        } else if (result.town && !currentAddr.includes(result.town)) {
-          addrInput.value = remainder ? `${prefix} ${remainder}` : prefix;
+        } else if (result.town && !currentAddr.includes(removeUnnecessarySpacesFromAddress(result.town))) {
+          addrInput.value = removeUnnecessarySpacesFromAddress(`${prefix}${remainder}`);
           complemented = true;
         } else {
+          addrInput.value = currentAddr;
           complemented = Boolean(prefix);
         }
       }
+
+      addrInput.value = removeUnnecessarySpacesFromAddress(addrInput.value);
 
       if (statusEl) statusEl.textContent = "";
       if (complemented) {
@@ -2178,7 +2243,8 @@
         addressInputEl,
         document.getElementById("addressError"),
         postalCodeStatusEl,
-        (p) => { postalPrefixForCreate = p; }
+        (p) => { postalPrefixForCreate = p; },
+        document.getElementById("addressAutoSign")
       );
     });
 
@@ -2201,7 +2267,8 @@
         document.getElementById("editAddress"),
         document.getElementById("editAddressError"),
         editPostalCodeStatusEl,
-        (p) => { postalPrefixForEdit = p; }
+        (p) => { postalPrefixForEdit = p; },
+        document.getElementById("editAddressAutoSign")
       );
     });
 
@@ -2601,9 +2668,9 @@
             !/(株式会社|有限会社|合同会社|合資会社)/.test(nextRaw) &&
             /(?:丁目|番地|番|号|ビル|タワー|センター|プラザ|マンション|ハイツ|コーポ|メゾン|コート|パレス|館|号室|階|[0-9]+F|[0-9]+[-−ー－][0-9]+)$/i.test(nextRaw)
           ) {
-            fullLine = `${fullLine} ${nextRaw}`.trim();
+            fullLine = `${fullLine}${nextRaw}`;
           }
-          scored.push({ line: fullLine, score, index: i });
+          scored.push({ line: removeUnnecessarySpacesFromAddress(fullLine), score, index: i });
         }
       }
       scored.sort((a, b) => b.score - a.score || a.index - b.index);
@@ -2611,46 +2678,51 @@
     }
 
     function findRemainingAddressFromOcr(postalInfo, ocrText, lines) {
-      const cleanPrefix = (postalInfo && (postalInfo.fullPrefix || postalInfo.prefCity)) || "";
-      const matchedLine = findMatchingOcrAddressLine(lines, postalInfo);
+      const cleanPrefix = removeUnnecessarySpacesFromAddress((postalInfo && (postalInfo.fullPrefix || postalInfo.prefCity)) || "");
+      const matchedLine = removeUnnecessarySpacesFromAddress(findMatchingOcrAddressLine(lines, postalInfo));
 
       if (matchedLine) {
         if (cleanPrefix) {
           if (matchedLine.startsWith(cleanPrefix)) {
-            return matchedLine;
+            return removeUnnecessarySpacesFromAddress(matchedLine);
           }
-          if (postalInfo && postalInfo.prefCity && matchedLine.startsWith(postalInfo.prefCity)) {
-            const afterCity = matchedLine.slice(postalInfo.prefCity.length).trim();
-            if (postalInfo.town && afterCity.startsWith(postalInfo.town)) {
-              return `${postalInfo.prefCity}${afterCity}`.trim();
-            }
-            return `${cleanPrefix}${afterCity ? " " + afterCity : ""}`.trim();
-          }
-          if (postalInfo && postalInfo.town && matchedLine.includes(postalInfo.town)) {
-            const townIdx = matchedLine.indexOf(postalInfo.town);
-            const fromTown = matchedLine.slice(townIdx).trim();
-            if (fromTown.startsWith(postalInfo.town)) {
-              const prefixWithoutTown = cleanPrefix.endsWith(postalInfo.town)
-                ? cleanPrefix.slice(0, -postalInfo.town.length)
-                : cleanPrefix;
-              return `${prefixWithoutTown}${fromTown}`.trim();
+          if (postalInfo && postalInfo.prefCity) {
+            const cleanPrefCity = removeUnnecessarySpacesFromAddress(postalInfo.prefCity);
+            if (cleanPrefCity && matchedLine.startsWith(cleanPrefCity)) {
+              const afterCity = matchedLine.slice(cleanPrefCity.length);
+              const cleanTown = removeUnnecessarySpacesFromAddress(postalInfo.town || "");
+              if (cleanTown && afterCity.startsWith(cleanTown)) {
+                return removeUnnecessarySpacesFromAddress(`${cleanPrefCity}${afterCity}`);
+              }
+              return removeUnnecessarySpacesFromAddress(`${cleanPrefix}${afterCity}`);
             }
           }
-          return `${cleanPrefix} ${matchedLine}`.trim();
+          if (postalInfo && postalInfo.town) {
+            const cleanTown = removeUnnecessarySpacesFromAddress(postalInfo.town);
+            if (cleanTown && matchedLine.includes(cleanTown)) {
+              const townIdx = matchedLine.indexOf(cleanTown);
+              const fromTown = matchedLine.slice(townIdx);
+              if (fromTown.startsWith(cleanTown)) {
+                const prefixWithoutTown = cleanPrefix.endsWith(cleanTown)
+                  ? cleanPrefix.slice(0, -cleanTown.length)
+                  : cleanPrefix;
+                return removeUnnecessarySpacesFromAddress(`${prefixWithoutTown}${fromTown}`);
+              }
+            }
+          }
+          return removeUnnecessarySpacesFromAddress(`${cleanPrefix}${matchedLine}`);
         }
-        return matchedLine;
+        return removeUnnecessarySpacesFromAddress(matchedLine);
       }
 
-      const compactOcr = normalizeFullWidthAscii(ocrText).replace(/\s+/g, " ");
+      const compactOcr = removeUnnecessarySpacesFromAddress(ocrText);
       if (cleanPrefix) {
         const idx = compactOcr.indexOf(cleanPrefix);
         if (idx !== -1) {
-          const afterMatch = compactOcr.slice(idx + cleanPrefix.length).trim();
-          const lineEndMatch = afterMatch.match(/^([^\r\n]*(?:\r?\n|$))/);
-          let rest = lineEndMatch ? lineEndMatch[1].trim() : afterMatch;
-          rest = rest.replace(/\s*(?:tel|mobile|fax|e-?mail|mail|url|〒).*/i, "").trim();
+          const afterMatch = compactOcr.slice(idx + cleanPrefix.length);
+          const rest = afterMatch.replace(/(?:tel|mobile|fax|e-?mail|mail|url|〒).*/i, "");
           if (rest && !cleanPrefix.endsWith(rest)) {
-            return `${cleanPrefix} ${rest}`.trim();
+            return removeUnnecessarySpacesFromAddress(`${cleanPrefix}${rest}`);
           }
           return cleanPrefix;
         }
@@ -2667,6 +2739,43 @@
       return m ? m[0].replace(/\s+/g, "") : "";
     }
 
+    function extractEmailAndUrlFromOcr(lines, normalizedRaw) {
+      let foundEmail = "";
+      let foundUrl = "";
+
+      const candidates = [
+        ...lines.filter((l) => /@/.test(l) || /(?:e-?mail|mail|メール)/i.test(l)),
+        ...lines.filter((l) => /^https?:\/\//i.test(l) || /(?:^|[^A-Za-z0-9_-])www\./i.test(l) || /(?:url|hp|http|https)/i.test(l)),
+        normalizedRaw
+      ];
+
+      for (const line of candidates) {
+        const tokens = String(line || "").split(/[\s\u3000]+/).filter(Boolean);
+        for (const token of tokens) {
+          const classified = classifyEmailAndUrl(token);
+          if (classified.kind === "email" && !foundEmail) {
+            foundEmail = classified.value;
+          } else if (classified.kind === "url" && !foundUrl) {
+            foundUrl = classified.value;
+          }
+        }
+        if (!foundEmail && line.includes("@")) {
+          const classifiedLine = classifyEmailAndUrl(line);
+          if (classifiedLine.kind === "email") {
+            foundEmail = classifiedLine.value;
+          }
+        }
+        if (!foundUrl && (/^https?:\/\//i.test(line) || /(?:^|[^A-Za-z0-9_-])www\./i.test(line))) {
+          const classifiedLine = classifyEmailAndUrl(line);
+          if (classifiedLine.kind === "url") {
+            foundUrl = classifiedLine.value;
+          }
+        }
+      }
+
+      return { email: foundEmail, url: foundUrl };
+    }
+
     async function applyOcrTextToForm(rawText) {
       const normalizedRaw = normalizeFullWidthAscii(rawText);
       const lines = normalizedRaw
@@ -2677,19 +2786,13 @@
       const matched = [];
       const addrSignEl = document.getElementById("addressAutoSign");
 
-      const emailLine = lines.find((line) => /(?:e-?mail|mail|メール)/i.test(line));
-      const emailMatch = (emailLine || normalizedRaw).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
-      if (emailMatch && !document.getElementById("email").value.trim()) {
-        document.getElementById("email").value = emailMatch[0];
+      const { email: ocrEmail, url: ocrUrl } = extractEmailAndUrlFromOcr(lines, normalizedRaw);
+      if (ocrEmail && !document.getElementById("email").value.trim()) {
+        document.getElementById("email").value = ocrEmail;
         matched.push("E-mail");
       }
-
-      const urlLine = lines.find((line) => /(?:url|hp|http|https)/i.test(line));
-      const urlMatch = (urlLine || normalizedRaw).match(/https?:\/\/[^\s]+|(?:www\.)[A-Za-z0-9.-]+\.[A-Za-z]{2,}[^\s]*/i);
-      if (urlMatch && !document.getElementById("url").value.trim()) {
-        let u = urlMatch[0];
-        if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-        document.getElementById("url").value = u;
+      if (ocrUrl && !document.getElementById("url").value.trim()) {
+        document.getElementById("url").value = ocrUrl;
         matched.push("URL");
       }
 
@@ -2712,7 +2815,7 @@
 
       const mergedAddr = findRemainingAddressFromOcr(foundPostalInfo, normalizedRaw, lines);
       if (mergedAddr) {
-        addressInputEl.value = mergedAddr;
+        addressInputEl.value = removeUnnecessarySpacesFromAddress(mergedAddr);
         setSubtleAutoSign(addrSignEl, "OCR+郵便番号補完");
         validateAddressField(addressInputEl, document.getElementById("addressError"));
         if (!matched.includes("住所")) matched.push("住所");
@@ -3118,7 +3221,7 @@
       if (!name && !company) return null;
 
       const isOldRow = String(recordObj.dataStatus || "").toLowerCase() === "old";
-      const address = recordObj.address || "";
+      const address = removeUnnecessarySpacesFromAddress(recordObj.address || "");
       const cardObj = {
         id: recordObj.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
         name,
@@ -3409,13 +3512,13 @@
     }
 
     function getPrefectureFromStart(address) {
-      const addr = (address || "").trim();
+      const addr = removeUnnecessarySpacesFromAddress(address);
       if (!addr) return "";
       return PREFECTURES.find((p) => addr.startsWith(p)) || null;
     }
 
     function validateAddressField(inputEl, errorEl) {
-      const val = inputEl.value.trim();
+      const val = removeUnnecessarySpacesFromAddress(inputEl.value);
       if (!val) {
         inputEl.classList.remove("input-error");
         errorEl.textContent = "";
@@ -3488,7 +3591,7 @@
     });
 
     function detectRegion(address) {
-      const addr = (address || "").trim();
+      const addr = removeUnnecessarySpacesFromAddress(address);
       if (!addr) return "不明";
       const pref = PREFECTURES.find((p) => addr.startsWith(p));
       return pref || "不明";
@@ -3519,7 +3622,7 @@
       if (matched.length > 0) {
         const cardWithAddress = matched.find((c) => (c.address || "").trim() !== "");
         if (cardWithAddress) {
-          addressInputEl.value = cardWithAddress.address.trim();
+          addressInputEl.value = removeUnnecessarySpacesFromAddress(cardWithAddress.address);
           validateAddressField(addressInputEl, document.getElementById("addressError"));
         }
         const cardWithPostal = matched.find((c) => (c.postalCode || "").trim() !== "");
@@ -3549,7 +3652,7 @@
       const company = document.getElementById("company").value.trim();
       const companyKana = document.getElementById("companyKana").value.trim();
       const postalCode = postalCodeInputEl.value.trim();
-      const address = addressInputEl.value.trim();
+      const address = removeUnnecessarySpacesFromAddress(addressInputEl.value);
       const tel = document.getElementById("tel").value.trim();
       const mobile = document.getElementById("mobile").value.trim();
       const fax = document.getElementById("fax").value.trim();
@@ -3903,7 +4006,7 @@
       document.getElementById("editCompany").value = target.company || "";
       document.getElementById("editCompanyKana").value = target.companyKana || "";
       editPostalCodeInputEl.value = target.postalCode || "";
-      document.getElementById("editAddress").value = target.address || "";
+      document.getElementById("editAddress").value = removeUnnecessarySpacesFromAddress(target.address || "");
       document.getElementById("editTel").value = target.tel || "";
       document.getElementById("editMobile").value = target.mobile || "";
       document.getElementById("editFax").value = target.fax || "";
@@ -3936,7 +4039,7 @@
       if (idx === -1) return;
 
       const oldCard = activeCards[idx];
-      const updatedAddress = document.getElementById("editAddress").value.trim();
+      const updatedAddress = removeUnnecessarySpacesFromAddress(document.getElementById("editAddress").value);
 
       const updatedCard = {
         id,
