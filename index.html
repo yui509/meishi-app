@@ -617,6 +617,9 @@
     .detail-modal-window {
       max-width: 640px;
     }
+    .notice-modal-backdrop {
+      z-index: 1200;
+    }
 
     .auto-sign {
       display: inline-block;
@@ -845,6 +848,14 @@
       margin-top: 2px;
       line-height: 1.35;
     }
+    .mobile-card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
+    }
     .mobile-old-summary {
       cursor: pointer;
     }
@@ -862,6 +873,34 @@
       justify-content: flex-end;
       gap: 8px;
       margin-top: 4px;
+    }
+    .export-dest-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .export-dest-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .export-dest-card label {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .export-dest-hint {
+      font-size: 12px;
+      color: #475569;
+      margin-left: 24px;
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -1213,10 +1252,10 @@
       <h2>検索・絞り込み</h2>
       <div class="grid">
         <label>氏名
-          <input type="text" id="searchName" placeholder="例：あ / やまだたろう / 山田太郎" />
+          <input type="text" id="searchName" placeholder="例：やまだたろう / 山田太郎" />
         </label>
         <label>会社名
-          <input type="text" id="searchCompany" placeholder="例：あ / やまだ / ヤマダ" />
+          <input type="text" id="searchCompany" placeholder="例：やまだ / ヤマダ / サンプル" />
         </label>
         <label>役職
           <select id="searchPosition">
@@ -1308,7 +1347,7 @@
         <button type="button" id="resetSearchBtn" class="secondary">検索条件をリセット</button>
       </div>
       <p class="note">
-        ※ ひらがな・カタカナ・スペースの有無を無視して検索できます。氏名・会社名は「あ」と入力するとア行（あ・い・う・え・お）の候補が挙がります。「その他」は手入力された値も対象になります。
+        ※ ひらがな・カタカナ・スペースの有無を無視して入力文字を含む候補を検索できます。「その他」は手入力された値も対象になります。
       </p>
     </section>
 
@@ -1388,6 +1427,16 @@
     </div>
   </div>
 
+  <div id="registeredNoticeModal" class="modal-backdrop notice-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="registeredNoticeTitle">
+    <div class="modal-window" style="max-width: 400px;">
+      <h3 id="registeredNoticeTitle">完了</h3>
+      <p id="registeredNoticeMessage" style="margin: 8px 0 18px 0; font-size: 16px; font-weight: bold; color: #0f172a;">登録しました</p>
+      <div class="actions" style="margin-top: 0; justify-content: flex-end;">
+        <button type="button" id="registeredNoticeOkBtn" class="primary">OK</button>
+      </div>
+    </div>
+  </div>
+
   <div id="csvDupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvDupTitle">
     <div class="modal-window">
       <h3 id="csvDupTitle">CSV読込の重複確認</h3>
@@ -1432,8 +1481,29 @@
 
   <div id="csvExportConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvExportConfirmTitle">
     <div class="modal-window">
-      <h3 id="csvExportConfirmTitle">CSV出力の確認</h3>
+      <h3 id="csvExportConfirmTitle">CSV出力の確認と出力先選択</h3>
       <p id="csvExportConfirmMessage" style="margin-top: 0; font-size: 14px; color: #222; line-height: 1.6;"></p>
+      <div class="export-dest-options">
+        <div class="export-dest-card" id="exportDestPickerCard">
+          <label>
+            <input type="radio" name="csvExportDest" id="exportDestPickerRadio" value="picker" checked />
+            <span>保存先フォルダ・ファイル名を直接選ぶ（対応ブラウザー）</span>
+          </label>
+          <span class="export-dest-hint">※ フォルダ選択ダイアログが開きます。未対応ブラウザーの場合は通常ダウンロードに切り替わります。</span>
+        </div>
+        <div class="export-dest-card" id="exportDestDownloadCard">
+          <label>
+            <input type="radio" name="csvExportDest" id="exportDestDownloadRadio" value="download" />
+            <span>ブラウザーのダウンロードフォルダへ出力</span>
+          </label>
+          <span class="export-dest-hint">※ 従来のダウンロード保存として出力します。</span>
+        </div>
+      </div>
+      <div style="margin-top: 10px;">
+        <label style="font-size: 13px;">出力ファイル名
+          <input type="text" id="csvExportFilenameInput" />
+        </label>
+      </div>
       <div class="actions" style="margin-top: 16px; justify-content: flex-end;">
         <button type="button" id="csvExportCancelBtn" class="secondary">キャンセル</button>
         <button type="button" id="csvExportOkBtn" class="primary">OK</button>
@@ -1465,7 +1535,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/03 18:10";
+    const APP_UPDATED_AT = "2026/12/16 14:50";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1482,16 +1552,9 @@
     const CSV_HEADERS = [
       "dataStatus", "id", "favorite", "inputDate", "name", "nameKana",
       "company", "companyKana", "postalCode", "address", "region",
-      "tel", "fax", "email", "department", "position", "industry",
+      "tel", "mobile", "fax", "email", "url", "department", "position", "industry",
       "memo", "archivedAt", "archiveReason", "oldId"
     ];
-
-    const A_GYO_CHARS = new Set([
-      "あ", "い", "う", "え", "お",
-      "ぁ", "ぃ", "ぅ", "ぇ", "ぉ",
-      "ア", "イ", "ウ", "エ", "オ",
-      "ァ", "ィ", "ゥ", "ェ", "ォ"
-    ]);
 
     const INDUSTRY_RULES = [
       { industry: "建設・不動産", keywords: ["建設", "工務店", "土木", "建築", "不動産", "住宅"] },
@@ -1696,103 +1759,282 @@
       return normalizeKanaForFurigana(fallbackDraft || "");
     }
 
-    // 氏名のみIME確定中のリアルタイム推測を適用（会社名はblur/changeでの完了後推測のみ）
-    function bindImeCompositionFurigana(sourceInputEl, kanaInputEl, errorEl) {
+   // 氏名フリガナの自動入力（スペースなし）
+    // 1回目の変換＋Enterで確定した塊を confirmedChunks に保持し、
+    // 2回目以降の入力・Enterでも消さずにスペースなしで後ろへ連結し、他の入力欄へ移動したときに確定する
+    function bindNameFuriganaController(sourceInputEl, kanaInputEl, errorEl) {
       let composingKanaDraft = "";
-      let committedKana = "";
+      let lastHiraganaReading = "";
       let isComposing = false;
       let manualKanaEdited = false;
+      let lastAutoValue = "";
+      // 1回目、2回目…と確定したフリガナの塊を順番に保持する配列（1度確定したら消さない）
+      let confirmedChunks = [];
 
-      kanaInputEl.addEventListener("input", () => {
-        if (kanaInputEl.dataset.autoWriting === "1") return;
-        const val = kanaInputEl.value.trim();
-        manualKanaEdited = val.length > 0 && val !== committedKana;
-      });
+      const compactKana = (str) => String(str || "").replace(/[\s\u3000]+/g, "").trim();
 
-      const writeAutoKana = (text) => {
-        if (manualKanaEdited) return;
+      const getCurrentTypingKana = (rawName, activeChunk = "") => {
+        const c1 = compactKana(normalizeKanaForFurigana(activeChunk));
+        if (c1) return c1;
+        const c2 = compactKana(normalizeKanaForFurigana(lastHiraganaReading));
+        if (c2) return c2;
+        const c3 = compactKana(normalizeKanaForFurigana(rawName || ""));
+        if (c3) return c3;
+        return "";
+      };
+
+      // 確定済みの塊（confirmedChunks）＋ 現在入力/変換中の読み をスペースなしでつなぐ
+      const buildCombinedKana = (rawName, activeChunk = "", includeTyping = true) => {
+        const trimmedName = String(rawName || "").trim();
+        if (!trimmedName) return "";
+
+        const baseParts = confirmedChunks.map(compactKana).filter(Boolean);
+        const typingKana = includeTyping ? getCurrentTypingKana(trimmedName, activeChunk) : "";
+
+        // まだ1つも確定していない場合、辞書に一致する漢字があれば使う
+        if (baseParts.length === 0) {
+          const guessed = compactKana(guessNameKatakana(trimmedName));
+          if (guessed) return guessed;
+          if (typingKana) return typingKana;
+          return compactKana(kanaInputEl.value);
+        }
+
+        // すでに確定済みの塊がある場合：現在の入力/変換中の読みが確定済みの末尾と別なら後ろに足す
+        if (typingKana) {
+          const lastConfirmed = baseParts[baseParts.length - 1];
+          if (typingKana !== lastConfirmed && !lastConfirmed.endsWith(typingKana)) {
+            baseParts.push(typingKana);
+          }
+        }
+
+        return baseParts.join("").trim();
+      };
+
+      // 変換確定や Enter 押下時に、その時点のフリガナを confirmedChunks に確定追加する
+      const commitChunkOnEnterOrEnd = (rawName, activeChunk = "") => {
+        const trimmedName = String(rawName || "").trim();
+        if (!trimmedName) return;
+
+        const currentKanaVal = compactKana(kanaInputEl.value);
+        const alreadyJoined = confirmedChunks.map(compactKana).filter(Boolean).join("");
+
+        let newPart = "";
+        if (alreadyJoined && currentKanaVal.startsWith(alreadyJoined)) {
+          newPart = currentKanaVal.slice(alreadyJoined.length).trim();
+        }
+
+        if (!newPart) {
+          newPart =
+            compactKana(normalizeKanaForFurigana(activeChunk)) ||
+            compactKana(normalizeKanaForFurigana(lastHiraganaReading)) ||
+            "";
+        }
+
+        if (!newPart && confirmedChunks.length === 0) {
+          newPart = compactKana(guessNameKatakana(trimmedName)) || currentKanaVal;
+        } else if (!newPart && confirmedChunks.length > 0) {
+          const tokens = trimmedName.split(/[\s\u3000]+/).filter(Boolean);
+          if (tokens.length > confirmedChunks.length) {
+            const tailToken = tokens.slice(confirmedChunks.length).join("");
+            newPart = compactKana(guessNameKatakana(tailToken)) || "";
+          } else if (tokens.length > 0) {
+            newPart = compactKana(guessNameKatakana(tokens[tokens.length - 1])) || "";
+          }
+        }
+
+        if (newPart) {
+          const lastPart = confirmedChunks[confirmedChunks.length - 1];
+          if (lastPart !== newPart) {
+            confirmedChunks.push(newPart);
+          }
+        }
+      };
+
+      const writeAutoKana = (text, options = {}) => {
+        const allowEmpty = Boolean(options.allowEmpty);
+        const nextText = compactKana(text);
+        if (!nextText && !allowEmpty && kanaInputEl.value.trim()) {
+          validateKanaField(kanaInputEl, errorEl);
+          updateCreateSubmitState();
+          updateEditSubmitState();
+          return;
+        }
         kanaInputEl.dataset.autoWriting = "1";
-        kanaInputEl.value = text;
+        kanaInputEl.value = nextText;
+        lastAutoValue = nextText;
         validateKanaField(kanaInputEl, errorEl);
         updateCreateSubmitState();
         updateEditSubmitState();
         kanaInputEl.dataset.autoWriting = "0";
       };
 
-      const composeDisplayText = (draftChunk) => {
-        const base = committedKana.trim();
-        const draft = (draftChunk || "").trim();
-        if (base && draft) return `${base} ${draft}`;
-        return base || draft;
+      const resetAutoStateForSourceChange = () => {
+        composingKanaDraft = "";
+        lastHiraganaReading = "";
+        manualKanaEdited = false;
+        lastAutoValue = "";
+        confirmedChunks = [];
       };
+
+      kanaInputEl.addEventListener("input", () => {
+        if (kanaInputEl.dataset.autoWriting === "1") return;
+        const currentVal = compactKana(kanaInputEl.value);
+        if (!currentVal) {
+          manualKanaEdited = false;
+          lastAutoValue = "";
+          confirmedChunks = [];
+        } else {
+          manualKanaEdited = currentVal !== compactKana(lastAutoValue);
+          if (manualKanaEdited) {
+            confirmedChunks = [currentVal];
+          }
+        }
+        validateKanaField(kanaInputEl, errorEl);
+        updateCreateSubmitState();
+        updateEditSubmitState();
+      });
 
       sourceInputEl.addEventListener("compositionstart", (e) => {
         isComposing = true;
-        if (!kanaInputEl.value.trim()) {
-          committedKana = "";
-          manualKanaEdited = false;
+        if (!sourceInputEl.value.trim()) {
+          resetAutoStateForSourceChange();
+          writeAutoKana("", { allowEmpty: true });
+          return;
         }
-        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
-        if (chunk) {
-          composingKanaDraft = chunk;
-          writeAutoKana(composeDisplayText(composingKanaDraft));
+        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
+        composingKanaDraft = chunk;
+        if (chunk) lastHiraganaReading = chunk;
+        if (!manualKanaEdited) {
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingKanaDraft, true));
         }
       });
 
       sourceInputEl.addEventListener("compositionupdate", (e) => {
         isComposing = true;
+        if (!sourceInputEl.value.trim()) {
+          resetAutoStateForSourceChange();
+          writeAutoKana("", { allowEmpty: true });
+          return;
+        }
         const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
         if (chunk) {
           composingKanaDraft = chunk;
-          writeAutoKana(composeDisplayText(composingKanaDraft));
+          lastHiraganaReading = chunk;
+        }
+        if (!manualKanaEdited) {
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingKanaDraft, true));
         }
       });
 
       sourceInputEl.addEventListener("compositionend", (e) => {
         isComposing = false;
-        const finalChunk = normalizeKanaForFurigana(e.data || "") || composingKanaDraft;
-        composingKanaDraft = "";
-        if (finalChunk && !manualKanaEdited) {
-          committedKana = committedKana
-            ? (committedKana.endsWith(finalChunk) ? committedKana : `${committedKana} ${finalChunk}`)
-            : finalChunk;
-          writeAutoKana(committedKana);
+        const rawSource = sourceInputEl.value.trim();
+        if (!rawSource) {
+          resetAutoStateForSourceChange();
+          writeAutoKana("", { allowEmpty: true });
+          return;
         }
+        const eventKana = normalizeKanaForFurigana(e.data || "");
+        const reading = eventKana || composingKanaDraft || lastHiraganaReading;
+        if (!manualKanaEdited) {
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, reading, true));
+          commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
+          writeAutoKana(confirmedChunks.join("") || kanaInputEl.value);
+        }
+        composingKanaDraft = "";
       });
 
       sourceInputEl.addEventListener("input", (e) => {
-        if (!sourceInputEl.value.trim()) {
-          composingKanaDraft = "";
-          committedKana = "";
-          manualKanaEdited = false;
-          writeAutoKana("");
+        const rawSource = sourceInputEl.value.trim();
+        if (!rawSource) {
+          resetAutoStateForSourceChange();
+          writeAutoKana("", { allowEmpty: true });
           return;
         }
+
         if (isComposing) {
           const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
           if (chunk) {
             composingKanaDraft = chunk;
-            writeAutoKana(composeDisplayText(composingKanaDraft));
+            lastHiraganaReading = chunk;
           }
+          if (!manualKanaEdited) {
+            writeAutoKana(buildCombinedKana(sourceInputEl.value, composingKanaDraft, true));
+          }
+          return;
+        }
+
+        const directKana = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
+        if (directKana) {
+          lastHiraganaReading = directKana;
+        }
+        if (!manualKanaEdited) {
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, directKana, true));
         }
       });
+
+      // Enter 押下時：確定済みの塊を保持したまま、その時点の分をスペースなしで確定追加する
+      sourceInputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+          const rawSource = sourceInputEl.value.trim();
+          if (!rawSource) return;
+          const reading = composingKanaDraft || lastHiraganaReading;
+          if (!manualKanaEdited) {
+            commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
+            const joined = confirmedChunks.join("");
+            writeAutoKana(joined || buildCombinedKana(sourceInputEl.value, reading, false));
+          }
+          composingKanaDraft = "";
+        }
+      });
+
+      // 他の入力欄へ移動したタイミング（blur / change）で氏名全体のフリガナを確定
+      const finalizeFuriganaOnBlur = () => {
+        isComposing = false;
+        const reading = composingKanaDraft || lastHiraganaReading;
+        const rawSource = sourceInputEl.value.trim();
+        if (!rawSource) {
+          resetAutoStateForSourceChange();
+          writeAutoKana("", { allowEmpty: true });
+          return;
+        }
+        if (manualKanaEdited && kanaInputEl.value.trim() !== "") {
+          composingKanaDraft = "";
+          lastHiraganaReading = "";
+          validateKanaField(kanaInputEl, errorEl);
+          updateCreateSubmitState();
+          updateEditSubmitState();
+          return;
+        }
+        commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
+        const joined = confirmedChunks.join("");
+        const guessedAll = compactKana(guessNameKatakana(rawSource));
+        const finalKana = joined || guessedAll || compactKana(kanaInputEl.value);
+        writeAutoKana(finalKana);
+        composingKanaDraft = "";
+        lastHiraganaReading = "";
+      };
+
+      sourceInputEl.addEventListener("blur", finalizeFuriganaOnBlur);
+      sourceInputEl.addEventListener("change", finalizeFuriganaOnBlur);
+
+      sourceInputEl._resetFuriganaAutoState = () => {
+        resetAutoStateForSourceChange();
+      };
     }
 
-    // 住所内の不要スペース（半角・全角スペース、連続空白）を削除して整形
     function removeUnnecessarySpacesFromAddress(rawAddress) {
       return normalizeFullWidthAscii(String(rawAddress || ""))
         .replace(/[\s\u3000]+/g, "")
         .trim();
     }
 
-    // E-mail（@）を先に判定し、その後にURL（http:// / https:// で始まる、または www. を含む）を判定
     function classifyEmailAndUrl(rawCandidate) {
       const candidate = normalizeFullWidthAscii(String(rawCandidate || "")).trim();
       if (!candidate) {
         return { kind: "none", value: "" };
       }
 
-      // 1. E-mail判定（@ を優先）
       if (candidate.includes("@")) {
         const emailMatch = candidate.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
         if (emailMatch) {
@@ -1805,7 +2047,6 @@
         return { kind: "none", value: "" };
       }
 
-      // 2. URL判定（「http:// / https:// で始まる」または「www. を含む」）
       const isHttpUrl = /^https?:\/\//i.test(candidate);
       const hasWwwDot = /(?:^|[^A-Za-z0-9_-])www\./i.test(candidate);
       if (isHttpUrl || hasWwwDot) {
@@ -1844,6 +2085,7 @@
     let persistedSnapshot = { activeCards: [], oldCards: [], csvSourceMeta: { fileName: "", loadedAt: "" } };
     let pendingAction = null;
     let pendingFinalCallback = null;
+    let pendingRegisteredNoticeCallback = null;
     let pendingCsvImport = null;
     let pendingCsvExportCallback = null;
     let activeCsvImportMode = "diff";
@@ -1891,8 +2133,15 @@
 
     const csvExportConfirmModal = document.getElementById("csvExportConfirmModal");
     const csvExportConfirmMessage = document.getElementById("csvExportConfirmMessage");
+    const csvExportFilenameInput = document.getElementById("csvExportFilenameInput");
+    const exportDestPickerRadio = document.getElementById("exportDestPickerRadio");
+    const exportDestDownloadRadio = document.getElementById("exportDestDownloadRadio");
     const csvExportOkBtn = document.getElementById("csvExportOkBtn");
     const csvExportCancelBtn = document.getElementById("csvExportCancelBtn");
+
+    const registeredNoticeModal = document.getElementById("registeredNoticeModal");
+    const registeredNoticeMessage = document.getElementById("registeredNoticeMessage");
+    const registeredNoticeOkBtn = document.getElementById("registeredNoticeOkBtn");
 
     const photoOcrBtn = document.getElementById("photoOcrBtn");
     const cardPhotoInput = document.getElementById("cardPhotoInput");
@@ -1945,6 +2194,10 @@
     const cardDetailCloseBtn = document.getElementById("cardDetailCloseBtn");
 
     document.getElementById("inputDate").valueAsDate = new Date();
+
+    function setOcrStatusMessage(msg) {
+      ocrStatusText.textContent = msg || "";
+    }
 
     function bindOtherInputToggle(selectEl, customEl) {
       selectEl.addEventListener("change", () => {
@@ -2017,8 +2270,8 @@
             temp = temp.replaceAll(kanji, kana);
           }
         }
-        return temp;
-      });
+        return temp.replace(/[^\u30A1-\u30FAー・]/g, "");
+      }).filter(Boolean);
       return convertedParts.join(" ");
     }
 
@@ -2040,9 +2293,15 @@
       }
     }
 
-    // 会社名は入力完了（blur / change）後にのみフリガナ推測を実行
     function bindCompanyKanaOnComplete(sourceInputEl, kanaInputEl, errorEl) {
       const applyCompanyGuess = () => {
+        if (!sourceInputEl.value.trim()) {
+          if (!kanaInputEl.value.trim()) {
+            kanaInputEl.value = "";
+            validateKanaField(kanaInputEl, errorEl);
+          }
+          return;
+        }
         if (kanaInputEl.value.trim() !== "") return;
         const guessed = guessCompanyKatakana(sourceInputEl.value);
         if (guessed) {
@@ -2056,36 +2315,10 @@
       sourceInputEl.addEventListener("change", applyCompanyGuess);
     }
 
-    // 氏名は従来の入力中・完了後の推測を維持
-    function bindNameKanaOnBlur(sourceInputEl, kanaInputEl, errorEl) {
-      const applyNameGuess = () => {
-        if (kanaInputEl.value.trim() !== "") return;
-        const guessed = guessNameKatakana(sourceInputEl.value);
-        if (guessed) {
-          kanaInputEl.value = guessed;
-          validateKanaField(kanaInputEl, errorEl);
-          updateCreateSubmitState();
-          updateEditSubmitState();
-        }
-      };
-      sourceInputEl.addEventListener("blur", applyNameGuess);
-      sourceInputEl.addEventListener("change", applyNameGuess);
-    }
-
-    bindNameKanaOnBlur(
-      document.getElementById("name"),
-      document.getElementById("nameKana"),
-      document.getElementById("nameKanaError")
-    );
     bindCompanyKanaOnComplete(
       document.getElementById("company"),
       document.getElementById("companyKana"),
       document.getElementById("companyKanaError")
-    );
-    bindNameKanaOnBlur(
-      document.getElementById("editName"),
-      document.getElementById("editNameKana"),
-      document.getElementById("editNameKanaError")
     );
     bindCompanyKanaOnComplete(
       document.getElementById("editCompany"),
@@ -2093,13 +2326,12 @@
       document.getElementById("editCompanyKanaError")
     );
 
-    // 氏名はIME補完中のリアルタイム反映を維持
-    bindImeCompositionFurigana(
+    bindNameFuriganaController(
       document.getElementById("name"),
       document.getElementById("nameKana"),
       document.getElementById("nameKanaError")
     );
-    bindImeCompositionFurigana(
+    bindNameFuriganaController(
       document.getElementById("editName"),
       document.getElementById("editNameKana"),
       document.getElementById("editNameKanaError")
@@ -2171,7 +2403,6 @@
       return "";
     }
 
-    // 住所補完完了後に不要なスペースを削除してから自動入力
     function applyPostalResultToAddress(addrInput, errorEl, statusEl, result, setPrefixFn, signEl) {
       const prefix = removeUnnecessarySpacesFromAddress(result.fullPrefix || result.prefCity || "");
       setPrefixFn(prefix);
@@ -2375,6 +2606,7 @@
       }
       editSection.style.display = "none";
       hideConfirmBox();
+      setOcrStatusMessage("");
       applyAppModeUI();
     }
 
@@ -2388,6 +2620,7 @@
       currentAppMode = null;
       editSection.style.display = "none";
       hideConfirmBox();
+      setOcrStatusMessage("");
       applyAppModeUI();
     });
 
@@ -2400,6 +2633,9 @@
       }
       currentTabMode = mode;
 
+      editSection.style.display = "none";
+      hideConfirmBox();
+
       if (mode === "list") {
         listCurrentPage = 1;
       } else if (mode === "search") {
@@ -2411,10 +2647,6 @@
       sectionList.style.display = mode === "list" ? "block" : "none";
       sectionOld.style.display = mode === "old" ? "block" : "none";
       updateSearchResultVisibility();
-
-      if (mode !== "list" && mode !== "search") {
-        editSection.style.display = "none";
-      }
 
       document.querySelectorAll(".menu-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.mode === mode);
@@ -2580,32 +2812,41 @@
       if (!file) return;
 
       if (typeof Tesseract === "undefined") {
+        setOcrStatusMessage("文字認識ライブラリを読み込めませんでした。通信環境をご確認ください。");
         alert("文字認識ライブラリを読み込めませんでした。通信環境をご確認ください。");
         return;
       }
 
       photoOcrBtn.disabled = true;
-      ocrStatusText.textContent = "写真を解析中（数秒〜十数秒かかります）...";
+      setOcrStatusMessage(`「${file.name}」を解析中（数秒〜十数秒かかります）...`);
 
       try {
-        const result = await Tesseract.recognize(file, "jpn+eng");
+        const result = await Tesseract.recognize(file, "jpn+eng", {
+          logger: (m) => {
+            if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+              const pct = Math.round(m.progress * 100);
+              setOcrStatusMessage(`写真を解析中...（${pct}%）`);
+            }
+          }
+        });
         const rawText = (result?.data?.text || "").trim();
 
         if (!rawText) {
-          ocrStatusText.textContent = "文字を検出できませんでした。明るい場所で撮り直してください。";
+          setOcrStatusMessage("文字を検出できませんでした。明るい場所で撮り直してください。");
           return;
         }
 
         const matchedLabels = await applyOcrTextToForm(rawText);
         if (matchedLabels.length > 0) {
-          ocrStatusText.textContent = `判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`;
+          setOcrStatusMessage(`判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`);
         } else {
-          ocrStatusText.textContent = "自動判別できる項目はありませんでした。必要な項目を手入力してください。";
+          setOcrStatusMessage("自動判別できる項目はありませんでした。必要な項目を手入力してください。");
         }
       } catch {
-        ocrStatusText.textContent = "読み取り中にエラーが発生しました。";
+        setOcrStatusMessage("読み取り中にエラーが発生しました。通信環境や画像をご確認ください。");
       } finally {
         photoOcrBtn.disabled = false;
+        cardPhotoInput.value = "";
       }
     });
 
@@ -2853,7 +3094,30 @@
       if (companyLine && !document.getElementById("company").value.trim()) {
         document.getElementById("company").value = companyLine;
         document.getElementById("company").dispatchEvent(new Event("input"));
+        document.getElementById("company").dispatchEvent(new Event("change"));
         matched.push("会社名");
+      }
+
+      const posCandidate = lines.find((line) =>
+        /(代表取締役|代表取締役社長|取締役|常務|専務|本部長|事業部長|部長|次長|課長|係長|主任|リーダー|マネージャー|ディレクター)/.test(line) &&
+        line.length <= 24
+      );
+      if (posCandidate && !getFieldValueWithOther(positionSelectEl, positionCustomEl)) {
+        const matchedPos = KNOWN_POSITIONS.find((p) => posCandidate.includes(p.split("・")[0]));
+        setSelectOrCustomValue(positionSelectEl, positionCustomEl, matchedPos || posCandidate);
+        matched.push("役職");
+      }
+
+      const deptCandidate = lines.find((line) =>
+        /(営業部|企画部|開発部|技術部|総務部|人事部|経理部|財務部|広報部|マーケティング部|部|課|室|グループ)/.test(line) &&
+        !/^(?:tel|mobile|fax|e-?mail|mail|url|〒)/i.test(line) &&
+        !/(株式会社|有限会社|合同会社|合資会社)/.test(line) &&
+        line.length <= 24
+      );
+      if (deptCandidate && !getFieldValueWithOther(departmentSelectEl, departmentCustomEl)) {
+        const matchedDept = KNOWN_DEPARTMENTS.find((d) => deptCandidate.includes(d.split("・")[0]));
+        setSelectOrCustomValue(departmentSelectEl, departmentCustomEl, matchedDept || deptCandidate);
+        matched.push("部署");
       }
 
       updateCreateSubmitState();
@@ -2917,7 +3181,48 @@
       ];
     }
 
-    function executeCsvExportDownload(rowsSource, shouldPromptPersonalClear) {
+    function sanitizeCsvFilename(rawName) {
+      const cleaned = String(rawName || "")
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, "_")
+        .replace(/\.csv$/i, "");
+      const base = cleaned || `meishi_all_${new Date().toISOString().slice(0, 10)}`;
+      return `${base}.csv`;
+    }
+
+    async function writeCsvToChosenDestination(csvContent, filename, destMode) {
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+
+      if (destMode === "picker" && typeof window.showSaveFilePicker === "function") {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{
+              description: "CSVファイル",
+              accept: { "text/csv": [".csv"] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          return { ok: true, savedName: handle.name || filename };
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            return { ok: false, cancelled: true };
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      return { ok: true, savedName: filename };
+    }
+
+    async function executeCsvExportDownload(rowsSource, shouldPromptPersonalClear, exportOptions = {}) {
       const lines = [
         CSV_FORMAT_MARKER,
         CSV_HEADERS.join(","),
@@ -2930,14 +3235,17 @@
           }).join(",")
         )
       ];
-      const bom = "\uFEFF";
-      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `meishi_all_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const csvBody = lines.join("\r\n");
+      const filename = sanitizeCsvFilename(exportOptions.filename);
+      const destMode = exportOptions.destMode || "picker";
+
+      const result = await writeCsvToChosenDestination(csvBody, filename, destMode);
+      if (!result.ok) {
+        if (result.cancelled) {
+          alert("CSV出力をキャンセルしました。");
+        }
+        return;
+      }
 
       if (currentAppMode === "personal" && shouldPromptPersonalClear) {
         openPersonalExportClearModal();
@@ -2951,9 +3259,11 @@
 
     csvExportOkBtn.addEventListener("click", () => {
       const cb = pendingCsvExportCallback;
+      const chosenFilename = csvExportFilenameInput.value;
+      const chosenDest = exportDestDownloadRadio.checked ? "download" : "picker";
       closeCsvExportConfirmModal();
       if (typeof cb === "function") {
-        cb();
+        cb({ filename: chosenFilename, destMode: chosenDest });
       }
     });
 
@@ -2970,11 +3280,102 @@
       const shouldPromptPersonalClear = options.promptPersonalClear !== false;
       const rowsSource = getCsvExportRowsSource();
       const totalCount = rowsSource.length;
+      const defaultFilename = `meishi_all_${new Date().toISOString().slice(0, 10)}.csv`;
 
-      csvExportConfirmMessage.textContent = `全${totalCount}件の名刺データをCSV出力します`;
-      pendingCsvExportCallback = () => {
-        executeCsvExportDownload(rowsSource, shouldPromptPersonalClear);
+      const handleChoice = (exportChoice) => {
+        executeCsvExportDownload(rowsSource, shouldPromptPersonalClear, exportChoice);
       };
+
+      try {
+        const pickerWin = window.open(
+          "",
+          "meishiCsvExportDestWindow",
+          "width=480,height=340,resizable=yes,scrollbars=yes"
+        );
+        if (pickerWin && !pickerWin.closed) {
+          window.__meishiExportConfirm = (choice) => {
+            handleChoice(choice);
+          };
+          pickerWin.document.open();
+          pickerWin.document.write(`<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>CSV出力先の選択</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 0;
+      padding: 18px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    h3 { margin: 0 0 8px 0; font-size: 16px; }
+    p.desc { margin: 0 0 12px 0; font-size: 13px; color: #334155; }
+    .opt {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #fff;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .opt label { display: flex; align-items: center; gap: 8px; font-weight: bold; cursor: pointer; }
+    .hint { font-size: 11px; color: #64748b; margin: 4px 0 0 22px; }
+    .file-row { margin: 12px 0; font-size: 13px; font-weight: bold; }
+    .file-row input { width: 100%; box-sizing: border-box; padding: 7px 8px; margin-top: 4px; font-size: 13px; border: 1px solid #94a3b8; border-radius: 4px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    button { padding: 7px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; }
+    button.cancel { background: #e2e8f0; color: #1e293b; border: 1px solid #94a3b8; }
+    button.ok { background: #1f6feb; color: #fff; border: 1px solid #1f6feb; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h3>CSV出力の確認と出力先選択</h3>
+  <p class="desc">全${totalCount}件の名刺データをCSV出力します。出力先とファイル名を選んでください。</p>
+  <div class="opt">
+    <label><input type="radio" name="dest" value="picker" checked /> 保存先フォルダ・ファイル名を直接選ぶ（対応ブラウザー）</label>
+    <div class="hint">※ 保存ダイアログが開きます。未対応ブラウザーの場合は通常ダウンロードに切り替わります。</div>
+  </div>
+  <div class="opt">
+    <label><input type="radio" name="dest" value="download" /> ブラウザーのダウンロードフォルダへ出力</label>
+    <div class="hint">※ ダウンロードフォルダへ直接保存します。</div>
+  </div>
+  <div class="file-row">
+    出力ファイル名
+    <input type="text" id="fnInput" value="${escapeHtml(defaultFilename)}" />
+  </div>
+  <div class="actions">
+    <button type="button" class="cancel" id="cancelBtn">キャンセル</button>
+    <button type="button" class="ok" id="okBtn">OK</button>
+  </div>
+  <script>
+    document.getElementById("cancelBtn").addEventListener("click", () => window.close());
+    document.getElementById("okBtn").addEventListener("click", () => {
+      const checked = document.querySelector('input[name="dest"]:checked');
+      const destMode = checked ? checked.value : "picker";
+      const filename = document.getElementById("fnInput").value;
+      try {
+        if (window.opener && !window.opener.closed && typeof window.opener.__meishiExportConfirm === "function") {
+          window.opener.__meishiExportConfirm({ filename, destMode });
+        }
+      } catch (_) {}
+      window.close();
+    });
+  <\/script>
+</body>
+</html>`);
+          pickerWin.document.close();
+          return;
+        }
+      } catch (_) {}
+
+      csvExportConfirmMessage.textContent = `全${totalCount}件の名刺データをCSV出力します。出力先とファイル名を選択してください。`;
+      csvExportFilenameInput.value = defaultFilename;
+      exportDestPickerRadio.checked = true;
+      exportDestDownloadRadio.checked = false;
+
+      pendingCsvExportCallback = handleChoice;
       csvExportConfirmModal.classList.add("open");
       csvExportOkBtn.focus();
     }
@@ -3097,7 +3498,7 @@
       const headerRow = parsedRows[headerIndex];
       if (!headerRow || headerRow.length !== CSV_HEADERS.length ||
           !CSV_HEADERS.every((header, index) => String(headerRow[index]).trim() === header)) {
-        throw new Error("このアプリのCSV形式（郵便番号・FAXを含む最新形式）ではありません。ヘッダー名・列数・列順を確認してください。");
+        throw new Error("このアプリのCSV形式（mobile・URL・郵便番号・FAXを含む最新形式）ではありません。ヘッダー名・列数・列順を確認してください。");
       }
 
       const dataRows = parsedRows.slice(headerIndex + 1);
@@ -3145,14 +3546,17 @@
 
     function isSameCardIdentity(a, b) {
       if (!a || !b) return false;
-      if (a.id && b.id && String(a.id).trim() === String(b.id).trim()) {
-        return true;
-      }
       const nameA = normalizeForSearch(a.name);
       const nameB = normalizeForSearch(b.name);
       const companyA = normalizeForSearch(a.company);
       const companyB = normalizeForSearch(b.company);
-      return Boolean(nameA && companyA && nameA === nameB && companyA === companyB);
+      if (nameA && companyA && nameA === nameB && companyA === companyB) {
+        return true;
+      }
+      if (a.id && b.id && String(a.id).trim() === String(b.id).trim()) {
+        return true;
+      }
+      return false;
     }
 
     function findMatchingCardIndexInList(list, candidate) {
@@ -3232,8 +3636,10 @@
         address,
         region: recordObj.region || detectRegion(address),
         tel: recordObj.tel || "",
+        mobile: recordObj.mobile || "",
         fax: recordObj.fax || "",
         email: recordObj.email || "",
+        url: recordObj.url || "",
         department: recordObj.department || "",
         position: recordObj.position || "",
         industry: recordObj.industry || "",
@@ -3251,7 +3657,7 @@
       return { dataStatus: isOldRow ? "old" : "active", card: cardObj };
     }
 
-    function applyOverwriteAllImport(parsedEntries) {
+    function applyOverwriteAllImport(parsedEntries, sourceMeta) {
       const nextActive = [];
       const nextOld = [];
 
@@ -3268,9 +3674,15 @@
         }
       }
 
+      const prevSnapshot = cloneSnapshot({ activeCards, oldCards, csvSourceMeta });
       activeCards = nextActive;
       oldCards = nextOld;
+      csvSourceMeta = sourceMeta;
+
       if (!saveData()) {
+        activeCards = prevSnapshot.activeCards;
+        oldCards = prevSnapshot.oldCards;
+        csvSourceMeta = prevSnapshot.csvSourceMeta;
         renderAll();
         return;
       }
@@ -3279,7 +3691,8 @@
       alert(`CSVの書き換え読込が完了しました。\n書き換え完了（一覧：${activeCards.length}件 / old：${oldCards.length}件）`);
     }
 
-    function applyCsvImport(newItems, duplicatePairs, mode) {
+    function applyCsvImport(newItems, duplicatePairs, mode, sourceMeta) {
+      const prevSnapshot = cloneSnapshot({ activeCards, oldCards, csvSourceMeta });
       let addedActiveCount = 0;
       let addedOldCount = 0;
       let updatedActiveCount = 0;
@@ -3336,7 +3749,12 @@
         }
       }
 
+      csvSourceMeta = sourceMeta;
+
       if (!saveData()) {
+        activeCards = prevSnapshot.activeCards;
+        oldCards = prevSnapshot.oldCards;
+        csvSourceMeta = prevSnapshot.csvSourceMeta;
         renderAll();
         return;
       }
@@ -3355,8 +3773,8 @@
       alert(`CSV読込が完了しました。\n${summaryParts.join(" / ")}`);
     }
 
-    function openCsvDupModal(newItems, duplicatePairs) {
-      pendingCsvImport = { newItems, duplicatePairs };
+    function openCsvDupModal(newItems, duplicatePairs, sourceMeta) {
+      pendingCsvImport = { newItems, duplicatePairs, sourceMeta };
       csvDupSummaryText.textContent =
         `新規データ ${newItems.length}件、同区分で重複するデータ ${duplicatePairs.length}件が見つかりました。重複データの扱いを指定してください。`;
 
@@ -3388,16 +3806,16 @@
 
     csvDupSkipBtn.addEventListener("click", () => {
       if (!pendingCsvImport) return;
-      const { newItems, duplicatePairs } = pendingCsvImport;
+      const { newItems, duplicatePairs, sourceMeta } = pendingCsvImport;
       closeCsvDupModal();
-      applyCsvImport(newItems, duplicatePairs, "skip");
+      applyCsvImport(newItems, duplicatePairs, "skip", sourceMeta);
     });
 
     csvDupOverwriteBtn.addEventListener("click", () => {
       if (!pendingCsvImport) return;
-      const { newItems, duplicatePairs } = pendingCsvImport;
+      const { newItems, duplicatePairs, sourceMeta } = pendingCsvImport;
       closeCsvDupModal();
-      applyCsvImport(newItems, duplicatePairs, "overwrite");
+      applyCsvImport(newItems, duplicatePairs, "overwrite", sourceMeta);
     });
 
     importCsvBtn.addEventListener("click", () => {
@@ -3445,13 +3863,13 @@
             return;
           }
 
-          csvSourceMeta = {
+          const nextSourceMeta = {
             fileName: file.name || "不明なCSVファイル",
             loadedAt: new Date().toLocaleString("ja-JP")
           };
 
           if (importMode === "overwrite_all") {
-            applyOverwriteAllImport(parsedEntries);
+            applyOverwriteAllImport(parsedEntries, nextSourceMeta);
             return;
           }
 
@@ -3478,9 +3896,9 @@
           }
 
           if (duplicatePairs.length > 0) {
-            openCsvDupModal(newItems, duplicatePairs);
+            openCsvDupModal(newItems, duplicatePairs, nextSourceMeta);
           } else {
-            applyCsvImport(newItems, [], "skip");
+            applyCsvImport(newItems, [], "skip", nextSourceMeta);
           }
         } catch (error) {
           alert(`CSVの読み込みを中止しました。\n既存データは変更していません。\n理由：${error?.message || "CSVファイルの形式を確認してください。"}`);
@@ -3776,6 +4194,27 @@
       pendingAction = null;
     }
 
+    // 登録完了時に「登録しました」を登録時のウィンドウ／モーダルの延長として自然に表示
+    function openRegisteredNoticeModal(messageText, onAfterOk) {
+      const msg = messageText || "登録しました";
+      pendingRegisteredNoticeCallback = onAfterOk || null;
+
+      registeredNoticeMessage.textContent = msg;
+      registeredNoticeModal.classList.add("open");
+      registeredNoticeOkBtn.focus();
+    }
+
+    function closeRegisteredNoticeModal() {
+      registeredNoticeModal.classList.remove("open");
+      const cb = pendingRegisteredNoticeCallback;
+      pendingRegisteredNoticeCallback = null;
+      if (typeof cb === "function") {
+        cb();
+      }
+    }
+
+    registeredNoticeOkBtn.addEventListener("click", closeRegisteredNoticeModal);
+
     function openCardConfirmModal(card, options, onConfirmed) {
       const title = options?.title || "登録内容の最終確認";
       const message = options?.message || "この内容で名刺データを登録しますか？";
@@ -3970,6 +4409,7 @@
       renderAll();
       hideConfirmBox();
       resetForm();
+      openRegisteredNoticeModal("登録しました");
       return true;
     }
 
@@ -3978,12 +4418,17 @@
       industryManualOverride = false;
       postalPrefixForCreate = "";
       postalCodeStatusEl.textContent = "";
+      setSubtleAutoSign(document.getElementById("postalAutoSign"), "");
+      setSubtleAutoSign(document.getElementById("addressAutoSign"), "");
       setSelectOrCustomValue(departmentSelectEl, departmentCustomEl, "");
       setSelectOrCustomValue(positionSelectEl, positionCustomEl, "");
       setSelectOrCustomValue(industrySelectEl, industryCustomEl, "");
       favoriteInputEl.checked = false;
-      ocrStatusText.textContent = "";
+      setOcrStatusMessage("");
       document.getElementById("inputDate").valueAsDate = new Date();
+      if (typeof document.getElementById("name")._resetFuriganaAutoState === "function") {
+        document.getElementById("name")._resetFuriganaAutoState();
+      }
       updateCreateSubmitState();
     }
 
@@ -3999,6 +4444,8 @@
 
       postalPrefixForEdit = "";
       editPostalCodeStatusEl.textContent = "";
+      setSubtleAutoSign(document.getElementById("editPostalAutoSign"), "");
+      setSubtleAutoSign(document.getElementById("editAddressAutoSign"), "");
 
       document.getElementById("editId").value = target.id;
       document.getElementById("editName").value = target.name || "";
@@ -4017,6 +4464,10 @@
       setSelectOrCustomValue(editIndustrySelectEl, editIndustryCustomEl, target.industry || "");
       document.getElementById("editInputDate").value = target.inputDate || "";
       document.getElementById("editMemo").value = target.memo || "";
+
+      if (typeof document.getElementById("editName")._resetFuriganaAutoState === "function") {
+        document.getElementById("editName")._resetFuriganaAutoState();
+      }
 
       updateEditSubmitState();
       editSection.style.display = "block";
@@ -4126,18 +4577,11 @@
       renderSearchResultList();
     };
 
-    function matchTextOrAGyo(queryRaw, ...candidates) {
+    function matchTextQuery(queryRaw, ...candidates) {
       const qNoSpace = normalizeSpace(queryRaw);
       if (!qNoSpace) return true;
 
       const texts = candidates.filter(Boolean);
-      if (qNoSpace === "あ" || qNoSpace === "ア") {
-        return texts.some((t) => {
-          const firstChar = normalizeSpace(t).charAt(0);
-          return A_GYO_CHARS.has(firstChar);
-        });
-      }
-
       const normQuery = normalizeForSearch(qNoSpace);
       return texts.some((t) => normalizeForSearch(t).includes(normQuery));
     }
@@ -4184,8 +4628,8 @@
       const dateTo = document.getElementById("searchDateTo").value;
 
       return activeCards.filter((card) => {
-        if (!matchTextOrAGyo(qName, card.nameKana, card.name)) return false;
-        if (!matchTextOrAGyo(qCompany, card.companyKana, card.company)) return false;
+        if (!matchTextQuery(qName, card.nameKana, card.name)) return false;
+        if (!matchTextQuery(qCompany, card.companyKana, card.company)) return false;
         if (!matchesCategoryFilter(card.position, qPosition, KNOWN_POSITIONS)) return false;
         if (!matchesCategoryFilter(card.industry, qIndustry, KNOWN_INDUSTRIES)) return false;
         if (qRegion && card.region !== qRegion) return false;
@@ -4217,6 +4661,7 @@
           document.getElementById(id).value = "";
         });
       searchCurrentPage = 1;
+      editSection.style.display = "none";
       updateSearchResultVisibility();
       renderSearchResultList();
     });
@@ -4388,12 +4833,9 @@
       }
     }
 
-    window.handleMobileCardTap = function (id, isViewMode) {
+    window.handleMobileCardTap = function (id) {
       if (!isMobileView) return;
       openCardDetailModal(id);
-      if (!isViewMode) {
-        startEditCard(id);
-      }
     };
 
     window.handleMobileOldTap = function (oldId) {
@@ -4427,16 +4869,30 @@
 
       if (isMobileView) {
         const deptPos = [c.department, c.position].filter(Boolean).join(" / ");
+        const mobileActionBtns = [
+          `<button type="button" class="secondary" onclick="event.stopPropagation(); openCardDetailModal('${escapeInlineJsString(c.id)}')">詳細</button>`
+        ];
+        if (!isViewMode) {
+          mobileActionBtns.push(
+            `<button type="button" class="secondary" onclick="event.stopPropagation(); startEditCard('${escapeInlineJsString(c.id)}')">編集</button>`
+          );
+        }
+        if (canMoveToOld) {
+          mobileActionBtns.push(
+            `<button type="button" class="danger" onclick="event.stopPropagation(); deleteCard('${escapeInlineJsString(c.id)}')">oldへ移動</button>`
+          );
+        }
         return `
           <tr>
             <td>
-              <div class="mobile-card-row" onclick="handleMobileCardTap('${escapeInlineJsString(c.id)}', ${isViewMode ? "true" : "false"})">
+              <div class="mobile-card-row" onclick="handleMobileCardTap('${escapeInlineJsString(c.id)}')">
                 <div class="mobile-card-main">
                   <div class="mobile-card-title">${escapeHtml(c.name)}</div>
                   <div class="mobile-card-sub">${escapeHtml(c.company)}${deptPos ? ` ・ ${escapeHtml(deptPos)}` : ""}</div>
                 </div>
                 <div>${favControlHtml}</div>
               </div>
+              <div class="mobile-card-actions">${mobileActionBtns.join("")}</div>
             </td>
           </tr>
         `;
