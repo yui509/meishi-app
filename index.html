@@ -1489,14 +1489,7 @@
             <input type="radio" name="csvExportDest" id="exportDestPickerRadio" value="picker" checked />
             <span>保存先フォルダ・ファイル名を直接選ぶ（対応ブラウザー）</span>
           </label>
-          <span class="export-dest-hint">※ フォルダ選択ダイアログが開きます。未対応ブラウザーの場合は通常ダウンロードに切り替わります。</span>
-        </div>
-        <div class="export-dest-card" id="exportDestDownloadCard">
-          <label>
-            <input type="radio" name="csvExportDest" id="exportDestDownloadRadio" value="download" />
-            <span>ブラウザーのダウンロードフォルダへ出力</span>
-          </label>
-          <span class="export-dest-hint">※ 従来のダウンロード保存として出力します。</span>
+          <span class="export-dest-hint">※ フォルダ・ファイル選択ダイアログが開きます。未対応ブラウザーの場合は通常保存に切り替わります。</span>
         </div>
       </div>
       <div style="margin-top: 10px;">
@@ -3144,17 +3137,21 @@
       return String(value ?? "").replace(/[\s\u3000\uFEFF\u200B-\u200D]/g, "").length > 0;
     }
 
-    function openPersonalExportClearModal() {
+   let pendingPersonalClearAfterExport = false;
+
+    function openPersonalExportClearModal(onDecided) {
+      pendingPersonalClearAfterExport = false;
+      personalExportClearModal._onDecided = typeof onDecided === "function" ? onDecided : null;
       personalExportClearModal.classList.add("open");
       personalExportClearBtn.focus();
     }
 
     function closePersonalExportClearModal() {
       personalExportClearModal.classList.remove("open");
+      personalExportClearModal._onDecided = null;
     }
 
-    personalExportClearBtn.addEventListener("click", () => {
-      closePersonalExportClearModal();
+    function clearPersonalScreenDataNow() {
       activeCards = [];
       oldCards = [];
       csvSourceMeta = { fileName: "", loadedAt: "" };
@@ -3165,10 +3162,20 @@
         return;
       }
       renderAll();
+    }
+
+    personalExportClearBtn.addEventListener("click", () => {
+      const cb = personalExportClearModal._onDecided;
+      pendingPersonalClearAfterExport = true;
+      closePersonalExportClearModal();
+      if (typeof cb === "function") cb(true);
     });
 
     personalExportKeepBtn.addEventListener("click", () => {
+      const cb = personalExportClearModal._onDecided;
+      pendingPersonalClearAfterExport = false;
       closePersonalExportClearModal();
+      if (typeof cb === "function") cb(false);
     });
 
     function getCsvExportRowsSource() {
@@ -3190,10 +3197,10 @@
       return `${base}.csv`;
     }
 
-    async function writeCsvToChosenDestination(csvContent, filename, destMode) {
+    async function writeCsvDirectlyWithSaveDialog(csvContent, filename) {
       const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
 
-      if (destMode === "picker" && typeof window.showSaveFilePicker === "function") {
+      if (typeof window.showSaveFilePicker === "function") {
         try {
           const handle = await window.showSaveFilePicker({
             suggestedName: filename,
@@ -3210,6 +3217,7 @@
           if (err && err.name === "AbortError") {
             return { ok: false, cancelled: true };
           }
+          // 権限エラーや未対応環境の場合は通常ダウンロードへフォールバック
         }
       }
 
@@ -3222,7 +3230,7 @@
       return { ok: true, savedName: filename };
     }
 
-    async function executeCsvExportDownload(rowsSource, shouldPromptPersonalClear, exportOptions = {}) {
+    async function executeCsvExportDownload(rowsSource, shouldClearAfterSave, defaultFilename) {
       const lines = [
         CSV_FORMAT_MARKER,
         CSV_HEADERS.join(","),
@@ -3236,148 +3244,42 @@
         )
       ];
       const csvBody = lines.join("\r\n");
-      const filename = sanitizeCsvFilename(exportOptions.filename);
-      const destMode = exportOptions.destMode || "picker";
+      const filename = sanitizeCsvFilename(defaultFilename);
 
-      const result = await writeCsvToChosenDestination(csvBody, filename, destMode);
+      const result = await writeCsvDirectlyWithSaveDialog(csvBody, filename);
       if (!result.ok) {
         if (result.cancelled) {
           alert("CSV出力をキャンセルしました。");
         }
+        pendingPersonalClearAfterExport = false;
         return;
       }
 
-      if (currentAppMode === "personal" && shouldPromptPersonalClear) {
-        openPersonalExportClearModal();
+      if (currentAppMode === "personal" && shouldClearAfterSave) {
+        clearPersonalScreenDataNow();
       }
+      pendingPersonalClearAfterExport = false;
     }
 
-    function closeCsvExportConfirmModal() {
-      csvExportConfirmModal.classList.remove("open");
-      pendingCsvExportCallback = null;
-    }
-
-    csvExportOkBtn.addEventListener("click", () => {
-      const cb = pendingCsvExportCallback;
-      const chosenFilename = csvExportFilenameInput.value;
-      const chosenDest = exportDestDownloadRadio.checked ? "download" : "picker";
-      closeCsvExportConfirmModal();
-      if (typeof cb === "function") {
-        cb({ filename: chosenFilename, destMode: chosenDest });
-      }
-    });
-
-    csvExportCancelBtn.addEventListener("click", closeCsvExportConfirmModal);
-
-    csvExportConfirmModal.addEventListener("click", (e) => {
-      if (e.target === csvExportConfirmModal) {
-        closeCsvExportConfirmModal();
-      }
-    });
-
+    // 流れ：CSV出力を選ぶ → 空にするかの確認 → 直接「名前を付けて保存」ダイアログを開く
     function exportCsvAll(options = {}) {
       if (currentAppMode === "view") return;
       const shouldPromptPersonalClear = options.promptPersonalClear !== false;
       const rowsSource = getCsvExportRowsSource();
-      const totalCount = rowsSource.length;
       const defaultFilename = `meishi_all_${new Date().toISOString().slice(0, 10)}.csv`;
 
-      const handleChoice = (exportChoice) => {
-        executeCsvExportDownload(rowsSource, shouldPromptPersonalClear, exportChoice);
+      const openSaveDialogStep = (shouldClearAfterSave) => {
+        executeCsvExportDownload(rowsSource, shouldClearAfterSave, defaultFilename);
       };
 
-      try {
-        const pickerWin = window.open(
-          "",
-          "meishiCsvExportDestWindow",
-          "width=480,height=340,resizable=yes,scrollbars=yes"
-        );
-        if (pickerWin && !pickerWin.closed) {
-          window.__meishiExportConfirm = (choice) => {
-            handleChoice(choice);
-          };
-          pickerWin.document.open();
-          pickerWin.document.write(`<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <title>CSV出力先の選択</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      margin: 0;
-      padding: 18px;
-      background: #f8fafc;
-      color: #0f172a;
-    }
-    h3 { margin: 0 0 8px 0; font-size: 16px; }
-    p.desc { margin: 0 0 12px 0; font-size: 13px; color: #334155; }
-    .opt {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 10px 12px;
-      background: #fff;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-    .opt label { display: flex; align-items: center; gap: 8px; font-weight: bold; cursor: pointer; }
-    .hint { font-size: 11px; color: #64748b; margin: 4px 0 0 22px; }
-    .file-row { margin: 12px 0; font-size: 13px; font-weight: bold; }
-    .file-row input { width: 100%; box-sizing: border-box; padding: 7px 8px; margin-top: 4px; font-size: 13px; border: 1px solid #94a3b8; border-radius: 4px; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-    button { padding: 7px 14px; font-size: 13px; border-radius: 4px; cursor: pointer; }
-    button.cancel { background: #e2e8f0; color: #1e293b; border: 1px solid #94a3b8; }
-    button.ok { background: #1f6feb; color: #fff; border: 1px solid #1f6feb; font-weight: bold; }
-  </style>
-</head>
-<body>
-  <h3>CSV出力の確認と出力先選択</h3>
-  <p class="desc">全${totalCount}件の名刺データをCSV出力します。出力先とファイル名を選んでください。</p>
-  <div class="opt">
-    <label><input type="radio" name="dest" value="picker" checked /> 保存先フォルダ・ファイル名を直接選ぶ（対応ブラウザー）</label>
-    <div class="hint">※ 保存ダイアログが開きます。未対応ブラウザーの場合は通常ダウンロードに切り替わります。</div>
-  </div>
-  <div class="opt">
-    <label><input type="radio" name="dest" value="download" /> ブラウザーのダウンロードフォルダへ出力</label>
-    <div class="hint">※ ダウンロードフォルダへ直接保存します。</div>
-  </div>
-  <div class="file-row">
-    出力ファイル名
-    <input type="text" id="fnInput" value="${escapeHtml(defaultFilename)}" />
-  </div>
-  <div class="actions">
-    <button type="button" class="cancel" id="cancelBtn">キャンセル</button>
-    <button type="button" class="ok" id="okBtn">OK</button>
-  </div>
-  <script>
-    document.getElementById("cancelBtn").addEventListener("click", () => window.close());
-    document.getElementById("okBtn").addEventListener("click", () => {
-      const checked = document.querySelector('input[name="dest"]:checked');
-      const destMode = checked ? checked.value : "picker";
-      const filename = document.getElementById("fnInput").value;
-      try {
-        if (window.opener && !window.opener.closed && typeof window.opener.__meishiExportConfirm === "function") {
-          window.opener.__meishiExportConfirm({ filename, destMode });
-        }
-      } catch (_) {}
-      window.close();
-    });
-  <\/script>
-</body>
-</html>`);
-          pickerWin.document.close();
-          return;
-        }
-      } catch (_) {}
+      if (currentAppMode === "personal" && shouldPromptPersonalClear) {
+        openPersonalExportClearModal((willClear) => {
+          openSaveDialogStep(willClear);
+        });
+        return;
+      }
 
-      csvExportConfirmMessage.textContent = `全${totalCount}件の名刺データをCSV出力します。出力先とファイル名を選択してください。`;
-      csvExportFilenameInput.value = defaultFilename;
-      exportDestPickerRadio.checked = true;
-      exportDestDownloadRadio.checked = false;
-
-      pendingCsvExportCallback = handleChoice;
-      csvExportConfirmModal.classList.add("open");
-      csvExportOkBtn.focus();
+      openSaveDialogStep(false);
     }
 
     exportCsvBtn.addEventListener("click", () => exportCsvAll({ promptPersonalClear: true }));
