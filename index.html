@@ -904,6 +904,11 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script type="module">
+    import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+    window.pdfjsLib = pdfjsLib;
+  </script>
 </head>
 <body>
   <div class="home-header-row">
@@ -1003,7 +1008,7 @@
       <h2>名刺データの登録</h2>
       <div class="actions" style="margin-top: 0; margin-bottom: 14px;">
         <button type="button" id="photoOcrBtn" class="secondary">アルバム・写真から読込</button>
-        <input type="file" id="cardPhotoInput" accept="image/*" style="display: none;" />
+        <input type="file" id="cardPhotoInput" accept="image/*,.pdf,application/pdf" style="display: none;" />
         <span id="ocrStatusText" class="note" style="margin-top: 0;"></span>
       </div>
       <form id="cardForm">
@@ -1528,7 +1533,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/16 14:50";
+    const APP_UPDATED_AT = "2026/12/17 13:55";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -2033,9 +2038,20 @@
         if (emailMatch) {
           return { kind: "email", value: emailMatch[0] };
         }
-        const cleanedAtToken = candidate.replace(/^[^\s@]+[:：]\s*/, "").replace(/\s+/g, "");
-        if (/^[^\s@]+@[^\s@]+$/.test(cleanedAtToken)) {
+        const cleanedAtToken = candidate
+          .replace(/^(?:e-?mail|mail|メール|アドレス)[:：\s]*/i, "")
+          .replace(/^[【\[（(][^】\]）)]+[】\]）)][:：\s]*/, "")
+          .replace(/\s+/g, "")
+          .replace(/^[^A-Za-z0-9._%+-]+|[^A-Za-z0-9._%+-]+$/g, "");
+        if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9._%+-]+$/.test(cleanedAtToken)) {
           return { kind: "email", value: cleanedAtToken };
+        }
+        const looseAtMatch = candidate.match(/\S+@\S+/);
+        if (looseAtMatch) {
+          const strippedLoose = looseAtMatch[0].replace(/^[^A-Za-z0-9._%+-]+|[^A-Za-z0-9._%+-]+$/g, "");
+          if (strippedLoose.includes("@")) {
+            return { kind: "email", value: strippedLoose };
+          }
         }
         return { kind: "none", value: "" };
       }
@@ -2800,6 +2816,151 @@
       cardPhotoInput.click();
     });
 
+    async function renderPdfPagesToBlobs(pdfFile, scale = 2.0) {
+      const pdfjsLib = window.pdfjsLib;
+      if (!pdfjsLib || typeof pdfjsLib.getDocument !== "function") {
+        throw new Error("PDF描画ライブラリ（PDF.js）を読み込めませんでした。通信環境をご確認ください。");
+      }
+
+      const arrayBuffer = await pdfFile.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdfDoc = await loadingTask.promise;
+
+      const pages = [];
+      for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const blob = await new Promise((resolve) => {
+          canvas.toBlob((b) => resolve(b), "image/png");
+        });
+        if (blob) {
+          pages.push({ pageNum, totalPages: pdfDoc.numPages, blob });
+        }
+      }
+      return pages;
+    }
+
+    async function recognizeSingleImageWithTesseract(imageSource, statusPrefix = "") {
+      const result = await Tesseract.recognize(imageSource, "jpn+eng", {
+        logger: (m) => {
+          if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+            const pct = Math.round(m.progress * 100);
+            setOcrStatusMessage(`${statusPrefix}文字を解析中...（${pct}%）`);
+          }
+        }
+      });
+      return (result?.data?.text || "").trim();
+    }
+
+    function extractPostalCodeFromText(rawText) {
+      const norm = normalizeFullWidthAscii(String(rawText || ""));
+      // 〒マーク付き（空白やハイフン欠落・全角ハイフン等も許容）
+      const markMatch = norm.match(/〒\s*(\d{3})\s*[-−ー－~〜]?\s*(\d{4})/);
+      if (markMatch) {
+        return `${markMatch[1]}-${markMatch[2]}`;
+      }
+      // 3桁-4桁の郵便番号形式（電話番号や日付と誤認しにくい境界条件）
+      const hyphenMatch = norm.match(/(?:^|[^\d-])(\d{3})\s*[-−ー－]\s*(\d{4})(?![\d-])/);
+      if (hyphenMatch) {
+        return `${hyphenMatch[1]}-${hyphenMatch[2]}`;
+      }
+      // ハイフンなしの独立した7桁数字
+      const plainMatch = norm.match(/(?:^|[^\d-])(\d{7})(?![\d-])/);
+      if (plainMatch) {
+        return `${plainMatch[1].slice(0, 3)}-${plainMatch[1].slice(3)}`;
+      }
+      return "";
+    }
+
+    async function loadSourceToCanvas(imageSource) {
+      if (typeof HTMLCanvasElement !== "undefined" && imageSource instanceof HTMLCanvasElement) {
+        const copyCanvas = document.createElement("canvas");
+        copyCanvas.width = imageSource.width;
+        copyCanvas.height = imageSource.height;
+        copyCanvas.getContext("2d").drawImage(imageSource, 0, 0);
+        return copyCanvas;
+      }
+
+      const objectUrl = URL.createObjectURL(imageSource);
+      try {
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error("拡大再認識用の画像を読み込めませんでした。"));
+          img.src = objectUrl;
+        });
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        return canvas;
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+
+    function createEnlargedCropCanvas(sourceCanvas, rx, ry, rw, rh, targetMinWidth = 1600) {
+      const sx = Math.max(0, Math.floor(sourceCanvas.width * rx));
+      const sy = Math.max(0, Math.floor(sourceCanvas.height * ry));
+      const sw = Math.max(1, Math.min(sourceCanvas.width - sx, Math.ceil(sourceCanvas.width * rw)));
+      const sh = Math.max(1, Math.min(sourceCanvas.height - sy, Math.ceil(sourceCanvas.height * rh)));
+
+      const scale = Math.max(2.5, targetMinWidth / Math.max(sw, 1));
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = Math.min(3200, Math.max(600, Math.round(sw * scale)));
+      outCanvas.height = Math.min(2400, Math.max(240, Math.round(sh * scale)));
+
+      const ctx = outCanvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.filter = "grayscale(100%) contrast(155%) brightness(105%)";
+      ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, outCanvas.width, outCanvas.height);
+      ctx.filter = "none";
+      return outCanvas;
+    }
+
+    async function detectPostalCodeByZoomedRegions(imageSource, statusPrefix = "") {
+      if (!imageSource || typeof Tesseract === "undefined") return "";
+      const srcCanvas = await loadSourceToCanvas(imageSource);
+      if (!srcCanvas.width || !srcCanvas.height) return "";
+
+      // 名刺で郵便番号・住所が配置されやすい領域を拡大して再認識
+      const regions = [
+        { label: "下部エリア", rx: 0.0, ry: 0.45, rw: 1.0, rh: 0.55 },
+        { label: "上部エリア", rx: 0.0, ry: 0.0, rw: 1.0, rh: 0.55 },
+        { label: "左下エリア", rx: 0.0, ry: 0.4, rw: 0.75, rh: 0.6 },
+        { label: "右下エリア", rx: 0.25, ry: 0.4, rw: 0.75, rh: 0.6 },
+        { label: "左上エリア", rx: 0.0, ry: 0.0, rw: 0.75, rh: 0.6 },
+        { label: "右上エリア", rx: 0.25, ry: 0.0, rw: 0.75, rh: 0.6 }
+      ];
+
+      for (let i = 0; i < regions.length; i++) {
+        const r = regions[i];
+        setOcrStatusMessage(`${statusPrefix}郵便番号が見つからないため${r.label}を拡大して再認識中（${i + 1}/${regions.length}）...`);
+        const cropCanvas = createEnlargedCropCanvas(srcCanvas, r.rx, r.ry, r.rw, r.rh, 1700);
+        const cropBlob = await new Promise((resolve) => cropCanvas.toBlob((b) => resolve(b), "image/png"));
+        if (!cropBlob) continue;
+
+        const res = await Tesseract.recognize(cropBlob, "eng+jpn", {
+          tessedit_char_whitelist: "0123456789-−ー〒 "
+        });
+        const text = (res?.data?.text || "").trim();
+        const foundZip = extractPostalCodeFromText(text);
+        if (foundZip) {
+          return foundZip;
+        }
+      }
+      return "";
+    }
+
     cardPhotoInput.addEventListener("change", async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -2810,33 +2971,69 @@
         return;
       }
 
+      const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+
       photoOcrBtn.disabled = true;
       setOcrStatusMessage(`「${file.name}」を解析中（数秒〜十数秒かかります）...`);
 
       try {
-        const result = await Tesseract.recognize(file, "jpn+eng", {
-          logger: (m) => {
-            if (m && m.status === "recognizing text" && typeof m.progress === "number") {
-              const pct = Math.round(m.progress * 100);
-              setOcrStatusMessage(`写真を解析中...（${pct}%）`);
+        if (isPdf) {
+          setOcrStatusMessage(`「${file.name}」のPDFページを画像化中...`);
+          const pages = await renderPdfPagesToBlobs(file, 2.0);
+          if (pages.length === 0) {
+            setOcrStatusMessage("PDFページを画像化できませんでした。別のファイルでお試しください。");
+            return;
+          }
+
+          const allMatched = new Set();
+          let anyTextFound = false;
+
+          for (const page of pages) {
+            const prefix = pages.length > 1
+              ? `「${file.name}」${page.pageNum}/${page.totalPages}ページ目を`
+              : `「${file.name}」を`;
+            const pageText = await recognizeSingleImageWithTesseract(page.blob, prefix);
+            if (pageText) {
+              anyTextFound = true;
+              const pageMatched = await applyOcrTextToForm(pageText, {
+                imageSource: page.blob,
+                statusPrefix: prefix
+              });
+              pageMatched.forEach((label) => allMatched.add(label));
             }
           }
-        });
-        const rawText = (result?.data?.text || "").trim();
 
-        if (!rawText) {
-          setOcrStatusMessage("文字を検出できませんでした。明るい場所で撮り直してください。");
-          return;
-        }
+          if (!anyTextFound) {
+            setOcrStatusMessage("PDFから文字を検出できませんでした。明るい・くっきりしたPDFでお試しください。");
+            return;
+          }
 
-        const matchedLabels = await applyOcrTextToForm(rawText);
-        if (matchedLabels.length > 0) {
-          setOcrStatusMessage(`判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`);
+          const matchedLabels = Array.from(allMatched);
+          if (matchedLabels.length > 0) {
+            setOcrStatusMessage(`PDFから判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`);
+          } else {
+            setOcrStatusMessage("PDFから自動判別できる項目はありませんでした。必要な項目を手入力してください。");
+          }
         } else {
-          setOcrStatusMessage("自動判別できる項目はありませんでした。必要な項目を手入力してください。");
+          const rawText = await recognizeSingleImageWithTesseract(file, `「${file.name}」を`);
+
+          if (!rawText) {
+            setOcrStatusMessage("文字を検出できませんでした。明るい場所で撮り直してください。");
+            return;
+          }
+
+          const matchedLabels = await applyOcrTextToForm(rawText, {
+            imageSource: file,
+            statusPrefix: `「${file.name}」を`
+          });
+          if (matchedLabels.length > 0) {
+            setOcrStatusMessage(`判別できた項目を入力しました（${matchedLabels.join("・")}）。内容を確認してください。`);
+          } else {
+            setOcrStatusMessage("自動判別できる項目はありませんでした。必要な項目を手入力してください。");
+          }
         }
-      } catch {
-        setOcrStatusMessage("読み取り中にエラーが発生しました。通信環境や画像をご確認ください。");
+      } catch (err) {
+        setOcrStatusMessage(err?.message || "読み取り中にエラーが発生しました。通信環境やファイルをご確認ください。");
       } finally {
         photoOcrBtn.disabled = false;
         cardPhotoInput.value = "";
@@ -3010,7 +3207,7 @@
       return { email: foundEmail, url: foundUrl };
     }
 
-    async function applyOcrTextToForm(rawText) {
+          async function applyOcrTextToForm(rawText, options = {}) {
       const normalizedRaw = normalizeFullWidthAscii(rawText);
       const lines = normalizedRaw
         .split(/\r?\n/)
@@ -3030,11 +3227,23 @@
         matched.push("URL");
       }
 
-      const zipMatch = normalizedRaw.match(/〒?\s*(\d{3}-?\d{4})/);
+      let detectedZip = extractPostalCodeFromText(normalizedRaw);
+      let zoomedPostalUsed = false;
+      if (!detectedZip && !postalCodeInputEl.value.trim() && options.imageSource) {
+        try {
+          detectedZip = await detectPostalCodeByZoomedRegions(options.imageSource, options.statusPrefix || "");
+          if (detectedZip) {
+            zoomedPostalUsed = true;
+          }
+        } catch (_) {
+          // 拡大再認識に失敗した場合は通常OCR結果のみで続行
+        }
+      }
+
       let foundPostalInfo = null;
-      if (zipMatch) {
+      if (detectedZip) {
         if (!postalCodeInputEl.value.trim()) {
-          postalCodeInputEl.value = zipMatch[1];
+          postalCodeInputEl.value = detectedZip;
           matched.push("郵便番号");
         }
         foundPostalInfo = await handlePostalCodeLookup(
@@ -3045,6 +3254,9 @@
           (p) => { postalPrefixForCreate = p; },
           addrSignEl
         );
+        if (zoomedPostalUsed && postalCodeStatusEl) {
+          postalCodeStatusEl.textContent = "郵便番号周辺を拡大して再認識しました";
+        }
       }
 
       const mergedAddr = findRemainingAddressFromOcr(foundPostalInfo, normalizedRaw, lines);
@@ -3055,13 +3267,23 @@
         if (!matched.includes("住所")) matched.push("住所");
       }
 
+      function extractThreeFourFourMobile(text) {
+        const norm = normalizeFullWidthAscii(String(text || ""));
+        const m = norm.match(/(?:^|[^\d-])(\d{3}\s*[-−ー－]\s*\d{4}\s*[-−ー－]\s*\d{4})(?![\d-])/);
+        if (!m) return "";
+        return m[1].replace(/\s+/g, "").replace(/[−ー－]/g, "-");
+      }
+
       const faxVal = extractLabeledPhone(lines, /(?:^|[^a-z])f[-\s]*a[-\s]*x(?:[^a-z]|$)|ファックス/i);
       if (faxVal && !document.getElementById("fax").value.trim()) {
         document.getElementById("fax").value = faxVal;
         matched.push("FAX");
       }
 
-      const mobileVal = extractLabeledPhone(lines, /(?:mobile|mob|携帯|携帯電話)/i);
+      let mobileVal = extractLabeledPhone(lines, /(?:mobile|mob|携帯|携帯電話)/i);
+      if (!mobileVal) {
+        mobileVal = extractThreeFourFourMobile(normalizedRaw);
+      }
       if (mobileVal && !document.getElementById("mobile").value.trim()) {
         document.getElementById("mobile").value = mobileVal;
         matched.push("Mobile");
@@ -3069,12 +3291,15 @@
 
       let telVal = extractLabeledPhone(lines, /(?:^|[^a-z])t[-\s]*e[-\s]*l(?:[^a-z]|$)|電話|電話番号|代表/i);
       if (!telVal) {
-        const anyTelMatch = normalizedRaw.match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/);
-        if (anyTelMatch) {
-          const candidate = anyTelMatch[0].replace(/\s+/g, "");
-          if (candidate !== document.getElementById("fax").value.trim() &&
+        const telCandidates = normalizedRaw.match(/0\d{1,4}[-\s]?\d{1,4}[-\s]?\d{3,4}/g) || [];
+        for (const rawCand of telCandidates) {
+          const candidate = rawCand.replace(/\s+/g, "").replace(/[−ー－]/g, "-");
+          const isThreeFourFour = /^\d{3}-\d{4}-\d{4}$/.test(candidate);
+          if (!isThreeFourFour &&
+              candidate !== document.getElementById("fax").value.trim() &&
               candidate !== document.getElementById("mobile").value.trim()) {
             telVal = candidate;
+            break;
           }
         }
       }
