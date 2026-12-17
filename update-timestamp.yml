@@ -1,0 +1,56 @@
+name: Update index.html timestamp
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+
+permissions:
+  contents: write
+
+jobs:
+  update-timestamp:
+    runs-on: ubuntu-latest
+    # 自動更新コミットによる無限ループを防止
+    if: "!startsWith(github.event.head_commit.message, 'chore: update APP_UPDATED_AT')"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update APP_UPDATED_AT in index.html (JST)
+        run: |
+          python3 - <<'EOF'
+          from datetime import datetime, timezone, timedelta
+          import re
+          from pathlib import Path
+
+          jst = timezone(timedelta(hours=9))
+          now_jst = datetime.now(jst).strftime("%Y/%m/%d %H:%M")
+
+          path = Path("index.html")
+          text = path.read_text(encoding="utf-8")
+
+          new_text, count = re.subn(
+              r'(const\s+APP_UPDATED_AT\s*=\s*")[^"]*(";)',
+              rf'\g<1>{now_jst}\g<2>',
+              text,
+              count=1
+          )
+          if count == 0:
+              raise RuntimeError("APP_UPDATED_AT not found in index.html")
+
+          path.write_text(new_text, encoding="utf-8")
+          print("Updated APP_UPDATED_AT to:", now_jst)
+          EOF
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.gov"
+          git add index.html
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update APP_UPDATED_AT [skip ci]"
+            git push
+          fi
