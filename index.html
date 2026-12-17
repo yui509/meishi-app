@@ -1533,7 +1533,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/17 14:55";
+    const APP_UPDATED_AT = "2026/12/17 13:55";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1760,74 +1760,43 @@
    // 氏名フリガナの自動入力（スペースなし）
     // 1回目の変換＋Enterで確定した塊を confirmedChunks に保持し、
     // 2回目以降の入力・Enterでも消さずにスペースなしで後ろへ連結し、他の入力欄へ移動したときに確定する
-    function bindNameFuriganaController(sourceInputEl, kanaInputEl, errorEl) {
+   function bindNameFuriganaController(sourceInputEl, kanaInputEl, errorEl) {
       let composingKanaDraft = "";
+      let composingBuffer = "";
       let lastHiraganaReading = "";
-      let lastSourceValue = "";
       let isComposing = false;
       let manualKanaEdited = false;
       let lastAutoValue = "";
-      // 1回目、2回目…と確定したフリガナの塊を順番に保持する配列
       let confirmedChunks = [];
 
       const compactKana = (str) => String(str || "").replace(/[\s\u3000]+/g, "").trim();
 
-      const syncStateWithSourceLength = (currentRaw) => {
-        const curCompact = String(currentRaw || "").replace(/[\s\u3000]+/g, "");
-        const prevCompact = String(lastSourceValue || "").replace(/[\s\u3000]+/g, "");
-
-        if (!curCompact) {
-          composingKanaDraft = "";
-          lastHiraganaReading = "";
-          confirmedChunks = [];
-          lastSourceValue = "";
-          return;
+      const mergeComposingBuffer = (prevBuf, nextPart) => {
+        const cleanNext = compactKana(normalizeKanaForFurigana(nextPart));
+        if (!cleanNext) return compactKana(prevBuf);
+        const cleanPrev = compactKana(prevBuf);
+        if (!cleanPrev) return cleanNext;
+        if (cleanNext.startsWith(cleanPrev) || cleanPrev.endsWith(cleanNext)) {
+          return cleanNext;
         }
-
-        // バックスペース等で文字数が減った場合、確定済みの塊や直前の読みを削って追従させる
-        if (prevCompact && curCompact.length < prevCompact.length) {
-          const ratio = curCompact.length / prevCompact.length;
-          const totalConfirmed = confirmedChunks.join("");
-          if (totalConfirmed) {
-            const targetLen = Math.max(0, Math.round(totalConfirmed.length * ratio));
-            let remaining = targetLen;
-            const trimmedChunks = [];
-            for (const chunk of confirmedChunks) {
-              if (remaining <= 0) break;
-              if (chunk.length <= remaining) {
-                trimmedChunks.push(chunk);
-                remaining -= chunk.length;
-              } else {
-                trimmedChunks.push(chunk.slice(0, remaining));
-                remaining = 0;
-              }
-            }
-            confirmedChunks = trimmedChunks;
-          }
-          if (lastHiraganaReading) {
-            const nextReadingLen = Math.max(0, Math.round(lastHiraganaReading.length * ratio));
-            lastHiraganaReading = lastHiraganaReading.slice(0, nextReadingLen);
-          }
-          if (composingKanaDraft) {
-            const nextDraftLen = Math.max(0, Math.round(composingKanaDraft.length * ratio));
-            composingKanaDraft = composingKanaDraft.slice(0, nextDraftLen);
-          }
+        if (cleanPrev.startsWith(cleanNext)) {
+          return cleanPrev;
         }
-
-        lastSourceValue = String(currentRaw || "");
+        return cleanPrev + cleanNext;
       };
 
       const getCurrentTypingKana = (rawName, activeChunk = "") => {
         const c1 = compactKana(normalizeKanaForFurigana(activeChunk));
         if (c1) return c1;
-        const c2 = compactKana(normalizeKanaForFurigana(lastHiraganaReading));
+        const c2 = compactKana(composingBuffer);
         if (c2) return c2;
-        const c3 = compactKana(normalizeKanaForFurigana(rawName || ""));
+        const c3 = compactKana(normalizeKanaForFurigana(lastHiraganaReading));
         if (c3) return c3;
+        const c4 = compactKana(normalizeKanaForFurigana(rawName || ""));
+        if (c4) return c4;
         return "";
       };
 
-      // 確定済みの塊（confirmedChunks）＋ 現在入力/変換中の読み をスペースなしでつなぐ
       const buildCombinedKana = (rawName, activeChunk = "", includeTyping = true) => {
         const trimmedName = String(rawName || "").trim();
         if (!trimmedName) return "";
@@ -1852,7 +1821,6 @@
         return baseParts.join("").trim();
       };
 
-      // 変換確定や Enter 押下時に、その時点のフリガナを confirmedChunks に確定追加する
       const commitChunkOnEnterOrEnd = (rawName, activeChunk = "") => {
         const trimmedName = String(rawName || "").trim();
         if (!trimmedName) return;
@@ -1868,20 +1836,13 @@
         if (!newPart) {
           newPart =
             compactKana(normalizeKanaForFurigana(activeChunk)) ||
+            compactKana(composingBuffer) ||
             compactKana(normalizeKanaForFurigana(lastHiraganaReading)) ||
             "";
         }
 
         if (!newPart && confirmedChunks.length === 0) {
-          newPart = currentKanaVal || compactKana(guessNameKatakana(trimmedName));
-        } else if (!newPart && confirmedChunks.length > 0) {
-          const tokens = trimmedName.split(/[\s\u3000]+/).filter(Boolean);
-          if (tokens.length > confirmedChunks.length) {
-            const tailToken = tokens.slice(confirmedChunks.length).join("");
-            newPart = compactKana(guessNameKatakana(tailToken)) || "";
-          } else if (tokens.length > 0) {
-            newPart = compactKana(guessNameKatakana(tokens[tokens.length - 1])) || "";
-          }
+          newPart = compactKana(guessNameKatakana(trimmedName)) || currentKanaVal;
         }
 
         if (newPart) {
@@ -1912,8 +1873,8 @@
 
       const resetAutoStateForSourceChange = () => {
         composingKanaDraft = "";
+        composingBuffer = "";
         lastHiraganaReading = "";
-        lastSourceValue = "";
         manualKanaEdited = false;
         lastAutoValue = "";
         confirmedChunks = [];
@@ -1944,13 +1905,15 @@
           writeAutoKana("", { allowEmpty: true });
           return;
         }
+        composingBuffer = "";
         const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
+        composingKanaDraft = chunk;
         if (chunk) {
-          composingKanaDraft = chunk;
-          lastHiraganaReading = chunk;
+          composingBuffer = mergeComposingBuffer(composingBuffer, chunk);
+          lastHiraganaReading = composingBuffer;
         }
         if (!manualKanaEdited) {
-          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingKanaDraft, true));
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingBuffer || chunk, true));
         }
       });
 
@@ -1961,14 +1924,14 @@
           writeAutoKana("", { allowEmpty: true });
           return;
         }
-        // 漢字変換候補をタップした際 e.data が漢字になっても直前のひらがな読みを保持する
-        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
+        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
         if (chunk) {
           composingKanaDraft = chunk;
-          lastHiraganaReading = chunk;
+          composingBuffer = mergeComposingBuffer(composingBuffer, chunk);
+          lastHiraganaReading = composingBuffer;
         }
         if (!manualKanaEdited) {
-          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingKanaDraft || lastHiraganaReading, true));
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingBuffer || chunk, true));
         }
       });
 
@@ -1981,17 +1944,14 @@
           return;
         }
         const eventKana = normalizeKanaForFurigana(e.data || "");
-        const reading = eventKana || composingKanaDraft || lastHiraganaReading;
-        if (reading) {
-          lastHiraganaReading = reading;
-        }
+        const reading = eventKana || composingBuffer || composingKanaDraft || lastHiraganaReading;
         if (!manualKanaEdited) {
           writeAutoKana(buildCombinedKana(sourceInputEl.value, reading, true));
           commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
           writeAutoKana(confirmedChunks.join("") || kanaInputEl.value);
         }
         composingKanaDraft = "";
-        lastSourceValue = sourceInputEl.value;
+        composingBuffer = "";
       });
 
       sourceInputEl.addEventListener("input", (e) => {
@@ -2002,53 +1962,35 @@
           return;
         }
 
-        syncStateWithSourceLength(sourceInputEl.value);
-
-        if (isComposing) {
-          const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
-          if (chunk) {
-            composingKanaDraft = chunk;
-            lastHiraganaReading = chunk;
-          }
-          if (!manualKanaEdited) {
-            writeAutoKana(buildCombinedKana(sourceInputEl.value, composingKanaDraft || lastHiraganaReading, true));
-          }
-          return;
-        }
-
         const directKana = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
         if (directKana) {
-          lastHiraganaReading = directKana;
+          composingBuffer = mergeComposingBuffer(composingBuffer, directKana);
+          lastHiraganaReading = composingBuffer || directKana;
         }
+
         if (!manualKanaEdited) {
-          const combined = buildCombinedKana(sourceInputEl.value, directKana, true);
-          writeAutoKana(combined, { allowEmpty: true });
-          if (!combined && !sourceInputEl.value.trim()) {
-            writeAutoKana("", { allowEmpty: true });
-          }
+          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingBuffer || directKana, true));
         }
       });
 
-      // Enter 押下時：確定済みの塊を保持したまま、その時点の分をスペースなしで確定追加する
       sourceInputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
           const rawSource = sourceInputEl.value.trim();
           if (!rawSource) return;
-          const reading = composingKanaDraft || lastHiraganaReading;
+          const reading = composingBuffer || composingKanaDraft || lastHiraganaReading;
           if (!manualKanaEdited) {
             commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
             const joined = confirmedChunks.join("");
             writeAutoKana(joined || buildCombinedKana(sourceInputEl.value, reading, false));
           }
           composingKanaDraft = "";
-          lastSourceValue = sourceInputEl.value;
+          composingBuffer = "";
         }
       });
 
-      // 他の入力欄へ移動したタイミング（blur / change）で氏名全体のフリガナを確定
       const finalizeFuriganaOnBlur = () => {
         isComposing = false;
-        const reading = composingKanaDraft || lastHiraganaReading;
+        const reading = composingBuffer || composingKanaDraft || lastHiraganaReading;
         const rawSource = sourceInputEl.value.trim();
         if (!rawSource) {
           resetAutoStateForSourceChange();
@@ -2057,8 +1999,8 @@
         }
         if (manualKanaEdited && kanaInputEl.value.trim() !== "") {
           composingKanaDraft = "";
+          composingBuffer = "";
           lastHiraganaReading = "";
-          lastSourceValue = sourceInputEl.value;
           validateKanaField(kanaInputEl, errorEl);
           updateCreateSubmitState();
           updateEditSubmitState();
@@ -2070,8 +2012,8 @@
         const finalKana = joined || guessedAll || compactKana(kanaInputEl.value);
         writeAutoKana(finalKana);
         composingKanaDraft = "";
+        composingBuffer = "";
         lastHiraganaReading = "";
-        lastSourceValue = sourceInputEl.value;
       };
 
       sourceInputEl.addEventListener("blur", finalizeFuriganaOnBlur);
@@ -3369,112 +3311,12 @@
         matched.push("TEL");
       }
 
-      function extractCompanyFromOcrLines(ocrLines) {
-        const corpPattern = /(株式会社|有限会社|合同会社|合資会社|一般社団法人|公益社団法人|一般財団法人|公益財団法人|医療法人|学校法人|社会福祉法人|特定非営利活動法人|NPO法人)/;
-        const directLine = ocrLines.find((line) => corpPattern.test(line));
-        if (directLine) {
-          return directLine
-            .replace(/^(?:会社名|社名|法人名)[:：\s]*/i, "")
-            .replace(/\s*(?:tel|mobile|fax|e-?mail|mail|url|hp|〒).*$/i, "")
-            .trim();
-        }
-        // 法人格が別行・OCR欠落している場合のフォールバック（英字社名・CO., LTD. / INC. / CORP. など）
-        const engCorpLine = ocrLines.find((line) =>
-          /(?:co\.,?\s*ltd\.?|inc\.?|corp\.?|corporation|llc|ltd\.)/i.test(line) &&
-          !/@|https?:\/\/|www\./i.test(line)
-        );
-        if (engCorpLine) {
-          return engCorpLine.replace(/^(?:会社名|社名)[:：\s]*/i, "").trim();
-        }
-        return "";
-      }
-
-      function extractPersonNameFromOcrLines(ocrLines, detectedCompany, detectedEmail) {
-        const isNoiseLine = (line) => {
-          const s = String(line || "").trim();
-          if (!s) return true;
-          if (detectedCompany && normalizeSpace(s) === normalizeSpace(detectedCompany)) return true;
-          if (/@|https?:\/\/|www\./i.test(s)) return true;
-          if (/^〒|\d{3}[-−ー－]\d{4}/.test(s)) return true;
-          if (/^(?:tel|mobile|mob|fax|e-?mail|mail|url|hp|住所|所在地|携帯|電話|代表)[:：\s]?/i.test(s)) return true;
-          if (/^[\d\s\-+−ー－()./:：]+$/.test(s)) return true;
-          if (/(株式会社|有限会社|合同会社|合資会社|法人|支店|営業所|本社|事業部|部|課|室|係|グループ|チーム|センター|ビル|タワー|マンション|丁目|番地)/.test(s)) return true;
-          if (/(代表取締役|代表取締役社長|取締役|常務|専務|本部長|事業部長|部長|次長|課長|係長|主任|リーダー|マネージャー|ディレクター)/.test(s)) return true;
-          if (PREFECTURES.some((p) => s.startsWith(p))) return true;
-          if (/^[ァ-ヶー・\s\u3000]+$/.test(s)) return true; // カタカナ行（フリガナ候補）は氏名本体より優先度を下げる
-          return false;
-        };
-
-        // 1. 「氏名：〜」ラベル付き
-        const labeledLine = ocrLines.find((line) => /^(?:氏名|名前|担当|お名前)[:：\s]*/i.test(line));
-        if (labeledLine) {
-          const cleaned = labeledLine.replace(/^(?:氏名|名前|担当|お名前)[:：\s]*/i, "").trim();
-          if (cleaned && !isNoiseLine(cleaned)) return cleaned;
-        }
-
-        // 2. メールのローカル部（@より前）からローマ字氏名ヒントを抽出
-        let emailLocalHint = "";
-        if (detectedEmail && detectedEmail.includes("@")) {
-          emailLocalHint = detectedEmail.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
-        }
-
-        const candidates = [];
-        for (let i = 0; i < ocrLines.length; i++) {
-          const raw = String(ocrLines[i] || "").trim();
-          if (isNoiseLine(raw)) continue;
-
-          // 漢字・ひらがな・英字の氏名らしい長さ（2〜12文字程度、スペース含む場合は18文字程度まで）
-          const compact = raw.replace(/[\s\u3000]+/g, "");
-          if (compact.length < 2 || compact.length > 16) continue;
-          if (!/^[\u4E00-\u9FFF\u3040-\u309FA-Za-z・'\-\s\u3000]+$/.test(raw)) continue;
-
-          let score = 0;
-          // 漢字＋ひらがな、または2〜5文字の漢字氏名は高スコア
-          if (/^[\u4E00-\u9FFF]{2,5}$/.test(compact)) score += 6;
-          else if (/^[\u4E00-\u9FFF\u3040-\u309F]{2,8}$/.test(compact)) score += 4;
-          else if (/^[A-Za-z]+(?:\s+[A-Za-z]+){1,2}$/.test(raw)) score += 3;
-
-          // 姓と名の間にスペースがある表記
-          if (/^[\u4E00-\u9FFF\u3040-\u309F]+(?:\s|\u3000)+[\u4E00-\u9FFF\u3040-\u309F]+$/.test(raw)) {
-            score += 3;
-          }
-
-          // 会社名や役職・部署の近くにある行は氏名である可能性が高い
-          const prevLine = ocrLines[i - 1] || "";
-          const nextLine = ocrLines[i + 1] || "";
-          if (/(株式会社|有限会社|合同会社|合資会社|部|課|室)/.test(prevLine)) score += 2;
-          if (/(代表取締役|取締役|部長|課長|係長|主任|マネージャー|リーダー)/.test(nextLine)) score += 3;
-
-          // メールアドレスのローカル部に英字が含まれる場合、英字氏名と一致しやすければ加点
-          if (emailLocalHint && /^[A-Za-z\s]+$/.test(raw)) {
-            const parts = raw.toLowerCase().split(/\s+/).filter((p) => p.length >= 2);
-            if (parts.some((p) => emailLocalHint.includes(p))) score += 2;
-          }
-
-          candidates.push({ text: raw, score, index: i });
-        }
-
-        candidates.sort((a, b) => b.score - a.score || a.index - b.index);
-        return candidates.length > 0 ? candidates[0].text : "";
-      }
-
-      const extractedCompany = extractCompanyFromOcrLines(lines);
-      if (extractedCompany && !document.getElementById("company").value.trim()) {
-        document.getElementById("company").value = extractedCompany;
+      const companyLine = lines.find((line) => /(株式会社|有限会社|合同会社|合資会社)/.test(line));
+      if (companyLine && !document.getElementById("company").value.trim()) {
+        document.getElementById("company").value = companyLine;
         document.getElementById("company").dispatchEvent(new Event("input"));
         document.getElementById("company").dispatchEvent(new Event("change"));
         matched.push("会社名");
-      }
-
-      const activeCompanyForName = document.getElementById("company").value.trim() || extractedCompany;
-      const activeEmailForName = document.getElementById("email").value.trim() || ocrEmail;
-      const extractedName = extractPersonNameFromOcrLines(lines, activeCompanyForName, activeEmailForName);
-      if (extractedName && !document.getElementById("name").value.trim()) {
-        const nameEl = document.getElementById("name");
-        nameEl.value = extractedName;
-        nameEl.dispatchEvent(new Event("input"));
-        nameEl.dispatchEvent(new Event("change"));
-        matched.push("氏名");
       }
 
       const posCandidate = lines.find((line) =>
