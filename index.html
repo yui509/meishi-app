@@ -640,14 +640,22 @@
       flex-wrap: wrap;
     }
     .view-switch-btn {
-      padding: 6px 12px;
-      font-size: 12px;
+      padding: 4px 8px;
+      font-size: 11px;
+      line-height: 1.2;
       font-weight: bold;
       border-radius: 6px;
       background: #fff;
       color: #0f172a;
       border: 1px solid #94a3b8;
       white-space: nowrap;
+    }
+    body.mobile-view .view-switch-btn {
+      min-height: 26px;
+      height: auto;
+      padding: 3px 8px;
+      font-size: 11px;
+      line-height: 1.2;
     }
     .view-switch-btn:hover {
       background: #f1f5f9;
