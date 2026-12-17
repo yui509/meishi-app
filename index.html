@@ -640,22 +640,14 @@
       flex-wrap: wrap;
     }
     .view-switch-btn {
-      padding: 4px 8px;
-      font-size: 11px;
-      line-height: 1.2;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: bold;
       border-radius: 6px;
       background: #fff;
       color: #0f172a;
       border: 1px solid #94a3b8;
       white-space: nowrap;
-    }
-    body.mobile-view .view-switch-btn {
-      min-height: 26px;
-      height: auto;
-      padding: 3px 8px;
-      font-size: 11px;
-      line-height: 1.2;
     }
     .view-switch-btn:hover {
       background: #f1f5f9;
@@ -1541,7 +1533,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/17 18:14";
+    const APP_UPDATED_AT = "2026/12/17 13:55";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1769,268 +1761,178 @@
     // 1回目の変換＋Enterで確定した塊を confirmedChunks に保持し、
     // 2回目以降の入力・Enterでも消さずにスペースなしで後ろへ連結し、他の入力欄へ移動したときに確定する
    function bindNameFuriganaController(sourceInputEl, kanaInputEl, errorEl) {
-      let composingKanaDraft = "";
-      let composingBuffer = "";
-      let lastHiraganaReading = "";
-      let isComposing = false;
-      let manualKanaEdited = false;
-      let lastAutoValue = "";
-      let confirmedChunks = [];
+  let composingKanaDraft = "";
+  let composingBuffer = "";
+  let lastHiraganaReading = "";
+  let manualKanaEdited = false;
+  let lastAutoValue = "";
+  let confirmedChunks = [];
+  let prevRawValue = "";
 
-      const compactKana = (str) => String(str || "").replace(/[\s\u3000]+/g, "").trim();
+  const compactKana = (str) => String(str || "").replace(/[\s\u3000]+/g, "").trim();
+  const hasKanji = (str) => /[\u4E00-\u9FFF々]/.test(String(str || ""));
 
-      const mergeComposingBuffer = (prevBuf, nextPart) => {
-        const cleanNext = compactKana(normalizeKanaForFurigana(nextPart));
-        if (!cleanNext) return compactKana(prevBuf);
-        const cleanPrev = compactKana(prevBuf);
-        if (!cleanPrev) return cleanNext;
-        if (cleanNext.startsWith(cleanPrev) || cleanPrev.endsWith(cleanNext)) {
-          return cleanNext;
-        }
-        if (cleanPrev.startsWith(cleanNext)) {
-          return cleanPrev;
-        }
-        return cleanPrev + cleanNext;
-      };
+  const mergeComposingBuffer = (prevBuf, nextPart) => {
+    const cleanNext = compactKana(normalizeKanaForFurigana(nextPart));
+    if (!cleanNext) return compactKana(prevBuf);
+    const cleanPrev = compactKana(prevBuf);
+    if (!cleanPrev) return cleanNext;
+    if (cleanNext.startsWith(cleanPrev) || cleanPrev.endsWith(cleanNext)) return cleanNext;
+    if (cleanPrev.startsWith(cleanNext)) return cleanPrev;
+    return cleanPrev + cleanNext;
+  };
 
-      const getCurrentTypingKana = (rawName, activeChunk = "") => {
-        const c1 = compactKana(normalizeKanaForFurigana(activeChunk));
-        if (c1) return c1;
-        const c2 = compactKana(composingBuffer);
-        if (c2) return c2;
-        const c3 = compactKana(normalizeKanaForFurigana(lastHiraganaReading));
-        if (c3) return c3;
-        const c4 = compactKana(normalizeKanaForFurigana(rawName || ""));
-        if (c4) return c4;
-        return "";
-      };
-
-      const buildCombinedKana = (rawName, activeChunk = "", includeTyping = true) => {
-        const trimmedName = String(rawName || "").trim();
-        if (!trimmedName) return "";
-
-        const baseParts = confirmedChunks.map(compactKana).filter(Boolean);
-        const typingKana = includeTyping ? getCurrentTypingKana(trimmedName, activeChunk) : "";
-
-        if (baseParts.length === 0) {
-          if (typingKana) return typingKana;
-          const guessed = compactKana(guessNameKatakana(trimmedName));
-          if (guessed) return guessed;
-          return compactKana(kanaInputEl.value);
-        }
-
-        if (typingKana) {
-          const lastConfirmed = baseParts[baseParts.length - 1];
-          if (typingKana !== lastConfirmed && !lastConfirmed.endsWith(typingKana)) {
-            baseParts.push(typingKana);
-          }
-        }
-
-        return baseParts.join("").trim();
-      };
-
-      const commitChunkOnEnterOrEnd = (rawName, activeChunk = "") => {
-        const trimmedName = String(rawName || "").trim();
-        if (!trimmedName) return;
-
-        const currentKanaVal = compactKana(kanaInputEl.value);
-        const alreadyJoined = confirmedChunks.map(compactKana).filter(Boolean).join("");
-
-        let newPart = "";
-        if (alreadyJoined && currentKanaVal.startsWith(alreadyJoined)) {
-          newPart = currentKanaVal.slice(alreadyJoined.length).trim();
-        }
-
-        if (!newPart) {
-          newPart =
-            compactKana(normalizeKanaForFurigana(activeChunk)) ||
-            compactKana(composingBuffer) ||
-            compactKana(normalizeKanaForFurigana(lastHiraganaReading)) ||
-            "";
-        }
-
-        if (!newPart && confirmedChunks.length === 0) {
-          newPart = compactKana(guessNameKatakana(trimmedName)) || currentKanaVal;
-        }
-
-        if (newPart) {
-          const lastPart = confirmedChunks[confirmedChunks.length - 1];
-          if (lastPart !== newPart) {
-            confirmedChunks.push(newPart);
-          }
-        }
-      };
-
-      const writeAutoKana = (text, options = {}) => {
-        const allowEmpty = Boolean(options.allowEmpty);
-        const nextText = compactKana(text);
-        if (!nextText && !allowEmpty && kanaInputEl.value.trim()) {
-          validateKanaField(kanaInputEl, errorEl);
-          updateCreateSubmitState();
-          updateEditSubmitState();
-          return;
-        }
-        kanaInputEl.dataset.autoWriting = "1";
-        kanaInputEl.value = nextText;
-        lastAutoValue = nextText;
-        validateKanaField(kanaInputEl, errorEl);
-        updateCreateSubmitState();
-        updateEditSubmitState();
-        kanaInputEl.dataset.autoWriting = "0";
-      };
-
-      const resetAutoStateForSourceChange = () => {
-        composingKanaDraft = "";
-        composingBuffer = "";
-        lastHiraganaReading = "";
-        manualKanaEdited = false;
-        lastAutoValue = "";
-        confirmedChunks = [];
-      };
-
-      kanaInputEl.addEventListener("input", () => {
-        if (kanaInputEl.dataset.autoWriting === "1") return;
-        const currentVal = compactKana(kanaInputEl.value);
-        if (!currentVal) {
-          manualKanaEdited = false;
-          lastAutoValue = "";
-          confirmedChunks = [];
-        } else {
-          manualKanaEdited = currentVal !== compactKana(lastAutoValue);
-          if (manualKanaEdited) {
-            confirmedChunks = [currentVal];
-          }
-        }
-        validateKanaField(kanaInputEl, errorEl);
-        updateCreateSubmitState();
-        updateEditSubmitState();
-      });
-
-      sourceInputEl.addEventListener("compositionstart", (e) => {
-        isComposing = true;
-        if (!sourceInputEl.value.trim()) {
-          resetAutoStateForSourceChange();
-          writeAutoKana("", { allowEmpty: true });
-          return;
-        }
-        composingBuffer = "";
-        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
-        composingKanaDraft = chunk;
-        if (chunk) {
-          composingBuffer = mergeComposingBuffer(composingBuffer, chunk);
-          lastHiraganaReading = composingBuffer;
-        }
-        if (!manualKanaEdited) {
-          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingBuffer || chunk, true));
-        }
-      });
-
-      sourceInputEl.addEventListener("compositionupdate", (e) => {
-        isComposing = true;
-        if (!sourceInputEl.value.trim()) {
-          resetAutoStateForSourceChange();
-          writeAutoKana("", { allowEmpty: true });
-          return;
-        }
-        const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
-        if (chunk) {
-          composingKanaDraft = chunk;
-          composingBuffer = mergeComposingBuffer(composingBuffer, chunk);
-          lastHiraganaReading = composingBuffer;
-        }
-        if (!manualKanaEdited) {
-          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingBuffer || chunk, true));
-        }
-      });
-
-      sourceInputEl.addEventListener("compositionend", (e) => {
-        isComposing = false;
-        const rawSource = sourceInputEl.value.trim();
-        if (!rawSource) {
-          resetAutoStateForSourceChange();
-          writeAutoKana("", { allowEmpty: true });
-          return;
-        }
-        const eventKana = normalizeKanaForFurigana(e.data || "");
-        const reading = eventKana || composingBuffer || composingKanaDraft || lastHiraganaReading;
-        if (!manualKanaEdited) {
-          writeAutoKana(buildCombinedKana(sourceInputEl.value, reading, true));
-          commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
-          writeAutoKana(confirmedChunks.join("") || kanaInputEl.value);
-        }
-        composingKanaDraft = "";
-        composingBuffer = "";
-      });
-
-      sourceInputEl.addEventListener("input", (e) => {
-        const rawSource = sourceInputEl.value.trim();
-        if (!rawSource) {
-          resetAutoStateForSourceChange();
-          writeAutoKana("", { allowEmpty: true });
-          return;
-        }
-
-        const directKana = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
-        if (directKana) {
-          composingBuffer = mergeComposingBuffer(composingBuffer, directKana);
-          lastHiraganaReading = composingBuffer || directKana;
-        }
-
-        if (!manualKanaEdited) {
-          writeAutoKana(buildCombinedKana(sourceInputEl.value, composingBuffer || directKana, true));
-        }
-      });
-
-      sourceInputEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
-          const rawSource = sourceInputEl.value.trim();
-          if (!rawSource) return;
-          const reading = composingBuffer || composingKanaDraft || lastHiraganaReading;
-          if (!manualKanaEdited) {
-            commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
-            const joined = confirmedChunks.join("");
-            writeAutoKana(joined || buildCombinedKana(sourceInputEl.value, reading, false));
-          }
-          composingKanaDraft = "";
-          composingBuffer = "";
-        }
-      });
-
-      const finalizeFuriganaOnBlur = () => {
-        isComposing = false;
-        const reading = composingBuffer || composingKanaDraft || lastHiraganaReading;
-        const rawSource = sourceInputEl.value.trim();
-        if (!rawSource) {
-          resetAutoStateForSourceChange();
-          writeAutoKana("", { allowEmpty: true });
-          return;
-        }
-        if (manualKanaEdited && kanaInputEl.value.trim() !== "") {
-          composingKanaDraft = "";
-          composingBuffer = "";
-          lastHiraganaReading = "";
-          validateKanaField(kanaInputEl, errorEl);
-          updateCreateSubmitState();
-          updateEditSubmitState();
-          return;
-        }
-        commitChunkOnEnterOrEnd(sourceInputEl.value, reading);
-        const joined = confirmedChunks.join("");
-        const guessedAll = compactKana(guessNameKatakana(rawSource));
-        const finalKana = joined || guessedAll || compactKana(kanaInputEl.value);
-        writeAutoKana(finalKana);
-        composingKanaDraft = "";
-        composingBuffer = "";
-        lastHiraganaReading = "";
-      };
-
-      sourceInputEl.addEventListener("blur", finalizeFuriganaOnBlur);
-      sourceInputEl.addEventListener("change", finalizeFuriganaOnBlur);
-
-      sourceInputEl._resetFuriganaAutoState = () => {
-        resetAutoStateForSourceChange();
-      };
+  const writeAutoKana = (text, options = {}) => {
+    const allowEmpty = Boolean(options.allowEmpty);
+    const nextText = compactKana(text);
+    // 漢字変換直後に空文字で上書きして消えるのを防ぐ
+    if (!nextText && !allowEmpty) {
+      validateKanaField(kanaInputEl, errorEl);
+      updateCreateSubmitState();
+      updateEditSubmitState();
+      return;
     }
+    kanaInputEl.dataset.autoWriting = "1";
+    kanaInputEl.value = nextText;
+    lastAutoValue = nextText;
+    validateKanaField(kanaInputEl, errorEl);
+    updateCreateSubmitState();
+    updateEditSubmitState();
+    kanaInputEl.dataset.autoWriting = "0";
+  };
+
+  const resetAutoStateForSourceChange = () => {
+    composingKanaDraft = "";
+    composingBuffer = "";
+    lastHiraganaReading = "";
+    manualKanaEdited = false;
+    lastAutoValue = "";
+    confirmedChunks = [];
+    prevRawValue = "";
+  };
+
+  const commitCurrentReading = (rawName, activeChunk = "") => {
+    const trimmed = String(rawName || "").trim();
+    if (!trimmed) return;
+
+    const part =
+      compactKana(normalizeKanaForFurigana(activeChunk)) ||
+      compactKana(composingBuffer) ||
+      compactKana(normalizeKanaForFurigana(lastHiraganaReading)) ||
+      compactKana(guessNameKatakana(trimmed)) ||
+      "";
+
+    if (part && confirmedChunks[confirmedChunks.length - 1] !== part) {
+      confirmedChunks.push(part);
+    }
+  };
+
+  kanaInputEl.addEventListener("input", () => {
+    if (kanaInputEl.dataset.autoWriting === "1") return;
+    const currentVal = compactKana(kanaInputEl.value);
+    if (!currentVal) {
+      manualKanaEdited = false;
+      lastAutoValue = "";
+      confirmedChunks = [];
+    } else {
+      manualKanaEdited = currentVal !== compactKana(lastAutoValue);
+      if (manualKanaEdited) {
+        confirmedChunks = [currentVal];
+      }
+    }
+    validateKanaField(kanaInputEl, errorEl);
+    updateCreateSubmitState();
+    updateEditSubmitState();
+  });
+
+  sourceInputEl.addEventListener("compositionupdate", (e) => {
+    const chunk = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, composingKanaDraft);
+    if (chunk) {
+      composingKanaDraft = chunk;
+      composingBuffer = mergeComposingBuffer(composingBuffer, chunk);
+      lastHiraganaReading = composingBuffer;
+      if (!manualKanaEdited) {
+        const base = confirmedChunks.join("");
+        const live = composingBuffer;
+        writeAutoKana(base && !live.startsWith(base) ? base + live : live || base);
+      }
+    }
+  });
+
+  sourceInputEl.addEventListener("compositionend", (e) => {
+    const rawSource = sourceInputEl.value.trim();
+    if (!rawSource) {
+      resetAutoStateForSourceChange();
+      writeAutoKana("", { allowEmpty: true });
+      return;
+    }
+    const eventKana = normalizeKanaForFurigana(e.data || "");
+    const reading = eventKana || composingBuffer || composingKanaDraft || lastHiraganaReading;
+    if (!manualKanaEdited) {
+      commitCurrentReading(rawSource, reading);
+      writeAutoKana(confirmedChunks.join(""));
+    }
+    composingKanaDraft = "";
+    composingBuffer = "";
+    prevRawValue = rawSource;
+  });
+
+  sourceInputEl.addEventListener("input", (e) => {
+    const rawSource = sourceInputEl.value.trim();
+    if (!rawSource) {
+      resetAutoStateForSourceChange();
+      writeAutoKana("", { allowEmpty: true });
+      return;
+    }
+
+    const directKana = extractImeReadingFromEventOrInput(e.data || "", sourceInputEl, "");
+    if (directKana) {
+      composingBuffer = mergeComposingBuffer(composingBuffer, directKana);
+      lastHiraganaReading = composingBuffer;
+      if (!manualKanaEdited) {
+        const base = confirmedChunks.join("");
+        writeAutoKana(base && !composingBuffer.startsWith(base) ? base + composingBuffer : composingBuffer);
+      }
+    } else if (hasKanji(rawSource) && rawSource !== prevRawValue && !manualKanaEdited) {
+      // 漢字に変換された瞬間のinputイベント：確定済みを維持しつつ未確定読みがあれば連結
+      const extra = compactKana(composingBuffer || lastHiraganaReading);
+      if (extra && confirmedChunks[confirmedChunks.length - 1] !== extra) {
+        confirmedChunks.push(extra);
+      }
+      const joined = confirmedChunks.join("") || compactKana(kanaInputEl.value);
+      if (joined) {
+        writeAutoKana(joined);
+      }
+      composingBuffer = "";
+      composingKanaDraft = "";
+    }
+    prevRawValue = rawSource;
+  });
+
+  const finalizeOnBlur = () => {
+    const rawSource = sourceInputEl.value.trim();
+    if (!rawSource) {
+      resetAutoStateForSourceChange();
+      writeAutoKana("", { allowEmpty: true });
+      return;
+    }
+    if (!manualKanaEdited) {
+      commitCurrentReading(rawSource, composingBuffer || composingKanaDraft || lastHiraganaReading);
+      const finalKana = confirmedChunks.join("") || compactKana(guessNameKatakana(rawSource)) || compactKana(kanaInputEl.value);
+      writeAutoKana(finalKana);
+    }
+    composingKanaDraft = "";
+    composingBuffer = "";
+    lastHiraganaReading = "";
+  };
+
+  sourceInputEl.addEventListener("blur", finalizeOnBlur);
+  sourceInputEl.addEventListener("change", finalizeOnBlur);
+
+  sourceInputEl._resetFuriganaAutoState = () => {
+    resetAutoStateForSourceChange();
+  };
+}
 
     function removeUnnecessarySpacesFromAddress(rawAddress) {
       return normalizeFullWidthAscii(String(rawAddress || ""))
