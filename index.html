@@ -635,9 +635,26 @@
     .home-header-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+    }
+    .home-header-actions {
+      display: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+    .backup-last-info {
+      color: #475569;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+      .home-header-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+      .backup-last-info { white-space: normal; }
     }
     .view-switch-btn {
       padding: 6px 12px;
@@ -916,6 +933,11 @@
       <h1>名刺管理アプリ</h1>
       <p id="appUpdatedAtInfo" class="app-meta">アプリ更新日時：-</p>
     </div>
+    <div id="masterBackupHeaderActions" class="home-header-actions" aria-label="マスター更新バックアップ操作">
+      <span id="lastBackupInfo" class="backup-last-info">直近のバックアップ：未実施</span>
+      <button type="button" id="backupFolderBtn" class="secondary">バックアップ先設定</button>
+      <button type="button" id="restoreBackupBtn" class="secondary">バックアップから復元</button>
+    </div>
   </div>
 
   <section id="modeSelectScreen" class="mode-select-box">
@@ -990,8 +1012,6 @@
         <span class="clear-data-spacer">
           <button type="button" id="clearScreenDataBtn" class="danger">登録データを空にする</button>
         </span>
-        <button type="button" id="backupFolderBtn" class="secondary" style="display:none;">バックアップ先設定</button>
-        <button type="button" id="restoreBackupBtn" class="secondary" style="display:none;">バックアップから復元</button>
         <input type="file" id="backupRestoreFileInput" accept=".json,application/json" style="display:none;" />
         <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
       </div>
@@ -1536,7 +1556,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/25 14:29";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1549,7 +1569,6 @@
       view: "meishi_bundle_view_v16"
     };
     const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V2";
-    const BACKUP_LAST_MASTER_USE_KEY = "meishi_master_last_use_v1";
     const BACKUP_LAST_SUCCESS_KEY = "meishi_master_last_backup_v1";
     const BACKUP_PENDING_KEY = "meishi_master_backup_pending_v1";
     const BACKUP_DIRECTORY_DB = "meishi_backup_directory_db_v1";
@@ -2194,6 +2213,8 @@
     const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
     const backupFolderBtn = document.getElementById("backupFolderBtn");
     const restoreBackupBtn = document.getElementById("restoreBackupBtn");
+    const masterBackupHeaderActions = document.getElementById("masterBackupHeaderActions");
+    const lastBackupInfo = document.getElementById("lastBackupInfo");
     const backupRestoreFileInput = document.getElementById("backupRestoreFileInput");
     const editSaveNote = document.getElementById("editSaveNote");
 
@@ -2774,24 +2795,37 @@
       return fileName;
     }
 
-    async function maybeRunScheduledMasterBackup() {
-      const lastUseRaw = localStorage.getItem(BACKUP_LAST_MASTER_USE_KEY);
-      const lastUse = lastUseRaw ? Date.parse(lastUseRaw) : NaN;
-      const isPending = localStorage.getItem(BACKUP_PENDING_KEY) === "1";
-      if (!isPending && (!Number.isFinite(lastUse) || Date.now() - lastUse < BACKUP_INTERVAL_MS)) return;
-      if (!isPending) localStorage.setItem(BACKUP_PENDING_KEY, "1");
-      try {
-        const name = await writeMasterBackup("マスター更新モード最終使用から7日経過");
-        localStorage.removeItem(BACKUP_PENDING_KEY);
-        alert(`7日経過の自動バックアップが完了しました。\n保存ファイル：${name}`);
-      } catch (error) {
-        alert(`自動バックアップに失敗しました。\n既存データは変更していません。\n${error?.message || error}\nバックアップ先を確認し、次回マスター更新モードを開いたときに再試行してください。`);
-      }
+    function formatBackupDate(value) {
+      const date = value instanceof Date ? value : new Date(value);
+      if (!Number.isFinite(date.getTime())) return "未実施";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
-    function recordMasterModeUse() {
-      if (currentAppMode === "master") {
-        try { localStorage.setItem(BACKUP_LAST_MASTER_USE_KEY, new Date().toISOString()); } catch (_) {}
+    function updateLastBackupInfo() {
+      const lastRaw = localStorage.getItem(BACKUP_LAST_SUCCESS_KEY);
+      lastBackupInfo.textContent = `直近のバックアップ：${lastRaw ? formatBackupDate(lastRaw) : "未実施"}`;
+    }
+
+    async function maybeRunScheduledMasterBackup() {
+      const lastSuccessRaw = localStorage.getItem(BACKUP_LAST_SUCCESS_KEY);
+      const lastSuccess = lastSuccessRaw ? Date.parse(lastSuccessRaw) : NaN;
+      const isPending = localStorage.getItem(BACKUP_PENDING_KEY) === "1";
+      const firstBackup = !Number.isFinite(lastSuccess);
+      if (!isPending && !firstBackup && Date.now() - lastSuccess < BACKUP_INTERVAL_MS) {
+        updateLastBackupInfo();
+        return;
+      }
+      if (!isPending) localStorage.setItem(BACKUP_PENDING_KEY, "1");
+      try {
+        const reason = firstBackup ? "初回バックアップ" : "最終バックアップから7日経過";
+        const name = await writeMasterBackup(reason);
+        localStorage.removeItem(BACKUP_PENDING_KEY);
+        updateLastBackupInfo();
+        alert(`${firstBackup ? "初回" : "7日経過の自動"}バックアップが完了しました。\n保存ファイル：${name}`);
+      } catch (error) {
+        updateLastBackupInfo();
+        alert(`自動バックアップに失敗しました。\n既存データは変更していません。\n${error?.message || error}\nバックアップ先を確認し、次回マスター更新モードを開いたときに再試行してください。`);
       }
     }
 
@@ -2862,6 +2896,7 @@
       document.body.classList.remove("mode-personal", "mode-master", "mode-view", "home-screen");
 
       if (!currentAppMode) {
+        masterBackupHeaderActions.style.display = "none";
         document.body.classList.add("home-screen");
         modeSelectScreen.style.display = "block";
         appWorkspace.style.display = "none";
@@ -2875,8 +2910,8 @@
       const regBtn = document.querySelector('.menu-btn[data-mode="register"]');
       const oldBtn = document.querySelector('.menu-btn[data-mode="old"]');
 
-      backupFolderBtn.style.display = currentAppMode === "master" ? "" : "none";
-      restoreBackupBtn.style.display = currentAppMode === "master" ? "" : "none";
+      masterBackupHeaderActions.style.display = currentAppMode === "master" ? "flex" : "none";
+      if (currentAppMode === "master") updateLastBackupInfo();
 
       if (currentAppMode === "personal") {
         currentModeLabel.textContent = "現在のモード：個人入力";
@@ -2941,8 +2976,8 @@
       setOcrStatusMessage("");
       applyAppModeUI();
       if (mode === "master") {
+        updateLastBackupInfo();
         await maybeRunScheduledMasterBackup();
-        recordMasterModeUse();
       }
     }
 
@@ -2953,7 +2988,6 @@
     });
 
     backToModeSelectBtn.addEventListener("click", () => {
-      recordMasterModeUse();
       currentAppMode = null;
       editSection.style.display = "none";
       hideConfirmBox();
