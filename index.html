@@ -1556,7 +1556,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/25 15:29";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -5308,6 +5308,7 @@ ${error?.message || error}`);
       cardDetailCloseBtn.focus();
     };
 
+    const VIEW_MODE_STORAGE_KEY = "meishi_view_mode_v1";
     let isMobileView = false;
     let mobilePromptShown = false;
 
@@ -5324,16 +5325,35 @@ ${error?.message || error}`);
       });
     }
 
-    function setMobileViewMode(enabled) {
+    function loadSavedViewMode() {
+      try {
+        const saved = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+        if (saved === "mobile") return true;
+        if (saved === "pc") return false;
+      } catch (_) {}
+      return null;
+    }
+
+    function setMobileViewMode(enabled, persist = true) {
       isMobileView = Boolean(enabled);
       document.body.classList.toggle("mobile-view", isMobileView);
       updateViewSwitchButtons();
+      if (persist) {
+        try {
+          localStorage.setItem(VIEW_MODE_STORAGE_KEY, isMobileView ? "mobile" : "pc");
+        } catch (_) {}
+      }
       renderActiveList();
       renderSearchResultList();
       renderOldList();
     }
 
     function maybePromptMobileOnFirstLoad() {
+      const saved = loadSavedViewMode();
+      if (saved !== null) {
+        setMobileViewMode(saved, false);
+        return;
+      }
       if (mobilePromptShown) return;
       if (!isMobileView && isLikelyMobileDevice()) {
         mobilePromptShown = true;
@@ -5644,6 +5664,33 @@ ${error?.message || error}`);
         setMobileViewMode(false);
       });
     }
+
+    if (mobilePromptModal) {
+      mobilePromptModal.addEventListener("click", (e) => {
+        if (e.target === mobilePromptModal) {
+          mobilePromptModal.classList.remove("open");
+          setMobileViewMode(false);
+        }
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
+      const topModal = openModals[openModals.length - 1];
+      if (!topModal) return;
+      if (topModal.id === "finalConfirmModal") closeFinalConfirmModal();
+      else if (topModal.id === "registeredNoticeModal") closeRegisteredNoticeModal();
+      else if (topModal.id === "csvDupModal") closeCsvDupModal();
+      else if (topModal.id === "overwriteExportModal") closeOverwriteExportModal();
+      else if (topModal.id === "personalExportClearModal") closePersonalExportClearModal();
+      else if (topModal.id === "csvExportConfirmModal") csvExportConfirmModal.classList.remove("open");
+      else if (topModal.id === "cardDetailModal") closeCardDetailModal();
+      else if (topModal.id === "mobilePromptModal") {
+        mobilePromptModal.classList.remove("open");
+        setMobileViewMode(false);
+      }
+    });
 
     updateViewSwitchButtons();
     updateCreateSubmitState();
