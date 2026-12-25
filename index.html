@@ -990,6 +990,9 @@
         <span class="clear-data-spacer">
           <button type="button" id="clearScreenDataBtn" class="danger">登録データを空にする</button>
         </span>
+        <button type="button" id="backupFolderBtn" class="secondary" style="display:none;">バックアップ先設定</button>
+        <button type="button" id="restoreBackupBtn" class="secondary" style="display:none;">バックアップから復元</button>
+        <input type="file" id="backupRestoreFileInput" accept=".json,application/json" style="display:none;" />
         <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" />
       </div>
       <div id="csvSourceInfo" class="csv-source-info">読込元CSV：なし</div>
@@ -1533,7 +1536,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/25 11:43";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1546,6 +1549,14 @@
       view: "meishi_bundle_view_v16"
     };
     const CSV_FORMAT_MARKER = "#MEISHI_APP_CSV_FORMAT_V2";
+    const BACKUP_LAST_MASTER_USE_KEY = "meishi_master_last_use_v1";
+    const BACKUP_LAST_SUCCESS_KEY = "meishi_master_last_backup_v1";
+    const BACKUP_PENDING_KEY = "meishi_master_backup_pending_v1";
+    const BACKUP_DIRECTORY_DB = "meishi_backup_directory_db_v1";
+    const BACKUP_DIRECTORY_STORE = "handles";
+    const BACKUP_DIRECTORY_HANDLE_KEY = "master_backup_directory";
+    const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+    const BACKUP_KEEP_COUNT = 5;
 
     const CSV_HEADERS = [
       "dataStatus", "id", "favorite", "inputDate", "name", "nameKana",
@@ -2181,6 +2192,9 @@
     const folderHintText = document.getElementById("folderHintText");
     const modeGuideText = document.getElementById("modeGuideText");
     const clearScreenDataBtn = document.getElementById("clearScreenDataBtn");
+    const backupFolderBtn = document.getElementById("backupFolderBtn");
+    const restoreBackupBtn = document.getElementById("restoreBackupBtn");
+    const backupRestoreFileInput = document.getElementById("backupRestoreFileInput");
     const editSaveNote = document.getElementById("editSaveNote");
 
     const sectionRegister = document.getElementById("sectionRegister");
@@ -2629,6 +2643,221 @@
       }
     }
 
+    // バックアップ先フォルダのハンドルはIndexedDBに保存する（localStorageには保存しない）。
+    function openBackupHandleDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(BACKUP_DIRECTORY_DB, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(BACKUP_DIRECTORY_STORE)) {
+            db.createObjectStore(BACKUP_DIRECTORY_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("バックアップ設定を開けませんでした。"));
+      });
+    }
+
+    async function saveBackupDirectoryHandle(handle) {
+      const db = await openBackupHandleDb();
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(BACKUP_DIRECTORY_STORE, "readwrite");
+          tx.objectStore(BACKUP_DIRECTORY_STORE).put(handle, BACKUP_DIRECTORY_HANDLE_KEY);
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error || new Error("バックアップ先を保存できませんでした。"));
+          tx.onabort = () => reject(tx.error || new Error("バックアップ先の保存が中断されました。"));
+        });
+      } finally { db.close(); }
+    }
+
+    async function loadBackupDirectoryHandle() {
+      const db = await openBackupHandleDb();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(BACKUP_DIRECTORY_STORE, "readonly");
+          const req = tx.objectStore(BACKUP_DIRECTORY_STORE).get(BACKUP_DIRECTORY_HANDLE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error || new Error("バックアップ先設定を読み込めませんでした。"));
+        });
+      } finally { db.close(); }
+    }
+
+    async function ensureBackupDirectoryPermission(handle, requestIfNeeded = false) {
+      if (!handle) return false;
+      let permission = await handle.queryPermission({ mode: "readwrite" });
+      if (permission !== "granted" && requestIfNeeded) {
+        permission = await handle.requestPermission({ mode: "readwrite" });
+      }
+      return permission === "granted";
+    }
+
+    async function chooseBackupDirectory() {
+      if (typeof window.showDirectoryPicker !== "function") {
+        alert("このEdge環境ではフォルダ選択機能を利用できません。Edgeを最新版に更新し、GitHub Pages（HTTPS）から開いていることを確認してください。");
+        return null;
+      }
+      try {
+        const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+        const granted = await ensureBackupDirectoryPermission(handle, true);
+        if (!granted) throw new Error("フォルダへの書き込みが許可されませんでした。");
+        await saveBackupDirectoryHandle(handle);
+        alert(`バックアップ先を設定しました。\nフォルダ名：${handle.name}`);
+        if (currentAppMode === "master" && localStorage.getItem(BACKUP_PENDING_KEY) === "1") {
+          await maybeRunScheduledMasterBackup();
+        }
+        return handle;
+      } catch (error) {
+        if (error?.name !== "AbortError") alert(`バックアップ先を設定できませんでした。\n${error?.message || error}`);
+        return null;
+      }
+    }
+
+    function makeMasterBackupPayload(reason = "定期バックアップ") {
+      return {
+        app: "meishi-management-app",
+        backupFormatVersion: 1,
+        createdAt: new Date().toISOString(),
+        reason,
+        sourceMode: "master",
+        data: {
+          version: 1,
+          activeCards: JSON.parse(JSON.stringify(activeCards)),
+          oldCards: JSON.parse(JSON.stringify(oldCards)),
+          csvSourceMeta: {
+            fileName: csvSourceMeta.fileName || "",
+            loadedAt: csvSourceMeta.loadedAt || ""
+          }
+        }
+      };
+    }
+
+    function makeBackupFileName(prefix = "meishi_master_backup") {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${prefix}_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.json`;
+    }
+
+    async function writeMasterBackup(reason = "定期バックアップ", handleOverride = null) {
+      if (currentAppMode !== "master") throw new Error("マスター更新モードでのみバックアップできます。");
+      const directory = handleOverride || await loadBackupDirectoryHandle();
+      if (!directory) throw new Error("バックアップ先フォルダが設定されていません。「バックアップ先設定」から設定してください。");
+      if (!(await ensureBackupDirectoryPermission(directory, false))) {
+        throw new Error("バックアップ先フォルダへのアクセス許可がありません。「バックアップ先設定」から再設定してください。");
+      }
+      const payload = makeMasterBackupPayload(reason);
+      const fileName = makeBackupFileName();
+      const fileHandle = await directory.getFileHandle(fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      try {
+        await writable.write(JSON.stringify(payload, null, 2));
+        await writable.close();
+      } catch (error) {
+        try { await writable.abort(); } catch (_) {}
+        throw error;
+      }
+      // 直近5世代を残す。削除できない場合は保存成功自体を失敗扱いにしない。
+      try {
+        const files = [];
+        for await (const [name, entry] of directory.entries()) {
+          if (entry.kind === "file" && /^meishi_master_backup_\d{8}_\d{6}\.json$/.test(name)) {
+            const file = await entry.getFile();
+            files.push({ name, lastModified: file.lastModified });
+          }
+        }
+        files.sort((a,b) => b.lastModified - a.lastModified);
+        for (const old of files.slice(BACKUP_KEEP_COUNT)) {
+          try { await directory.removeEntry(old.name); } catch (_) {}
+        }
+      } catch (_) {}
+      localStorage.setItem(BACKUP_LAST_SUCCESS_KEY, new Date().toISOString());
+      return fileName;
+    }
+
+    async function maybeRunScheduledMasterBackup() {
+      const lastUseRaw = localStorage.getItem(BACKUP_LAST_MASTER_USE_KEY);
+      const lastUse = lastUseRaw ? Date.parse(lastUseRaw) : NaN;
+      const isPending = localStorage.getItem(BACKUP_PENDING_KEY) === "1";
+      if (!isPending && (!Number.isFinite(lastUse) || Date.now() - lastUse < BACKUP_INTERVAL_MS)) return;
+      if (!isPending) localStorage.setItem(BACKUP_PENDING_KEY, "1");
+      try {
+        const name = await writeMasterBackup("マスター更新モード最終使用から7日経過");
+        localStorage.removeItem(BACKUP_PENDING_KEY);
+        alert(`7日経過の自動バックアップが完了しました。\n保存ファイル：${name}`);
+      } catch (error) {
+        alert(`自動バックアップに失敗しました。\n既存データは変更していません。\n${error?.message || error}\nバックアップ先を確認し、次回マスター更新モードを開いたときに再試行してください。`);
+      }
+    }
+
+    function recordMasterModeUse() {
+      if (currentAppMode === "master") {
+        try { localStorage.setItem(BACKUP_LAST_MASTER_USE_KEY, new Date().toISOString()); } catch (_) {}
+      }
+    }
+
+    function validateMasterBackupObject(parsed) {
+      if (!parsed || parsed.app !== "meishi-management-app" || parsed.backupFormatVersion !== 1 ||
+          !parsed.data || parsed.data.version !== 1 || !Array.isArray(parsed.data.activeCards) || !Array.isArray(parsed.data.oldCards)) {
+        throw new Error("このアプリの有効なマスター更新バックアップではありません。");
+      }
+      const validCard = (c) => c && typeof c === "object" && typeof c.id === "string" && typeof c.name === "string" && typeof c.company === "string";
+      if (!parsed.data.activeCards.every(validCard) || !parsed.data.oldCards.every(validCard)) {
+        throw new Error("バックアップ内の名刺データ形式が正しくありません。");
+      }
+      return {
+        activeCards: parsed.data.activeCards,
+        oldCards: parsed.data.oldCards,
+        csvSourceMeta: {
+          fileName: typeof parsed.data.csvSourceMeta?.fileName === "string" ? parsed.data.csvSourceMeta.fileName : "",
+          loadedAt: typeof parsed.data.csvSourceMeta?.loadedAt === "string" ? parsed.data.csvSourceMeta.loadedAt : ""
+        }
+      };
+    }
+
+    async function restoreMasterBackupFile(file) {
+      if (currentAppMode !== "master") {
+        alert("復元はマスター更新モードで実行してください。");
+        return;
+      }
+      let imported;
+      try {
+        imported = validateMasterBackupObject(JSON.parse(await file.text()));
+      } catch (error) {
+        alert(`バックアップを読み込めませんでした。\n${error?.message || error}`);
+        return;
+      }
+      const confirmed = confirm(`次のバックアップを復元しますか？\n\nファイル：${file.name}\n登録データ：${imported.activeCards.length}件\noldデータ：${imported.oldCards.length}件\n\n現在のマスターデータは置き換わります。復元前のデータも共有フォルダに退避します。`);
+      if (!confirmed) return;
+      const before = cloneSnapshot({ activeCards, oldCards, csvSourceMeta });
+      try {
+        const safetyName = await writeMasterBackup("復元直前の退避");
+        activeCards = JSON.parse(JSON.stringify(imported.activeCards));
+        oldCards = JSON.parse(JSON.stringify(imported.oldCards));
+        csvSourceMeta = { ...imported.csvSourceMeta };
+        if (!saveData()) throw new Error("復元データをブラウザーに保存できませんでした。");
+        renderAll();
+        alert(`バックアップを復元しました。\n登録データ：${activeCards.length}件\noldデータ：${oldCards.length}件\n復元前のデータ：${safetyName}`);
+      } catch (error) {
+        activeCards = before.activeCards;
+        oldCards = before.oldCards;
+        csvSourceMeta = before.csvSourceMeta;
+        try { saveData(); } catch (_) {}
+        renderAll();
+        alert(`復元に失敗しました。復元前の画面データに戻しました。\n${error?.message || error}`);
+      }
+    }
+
+    backupFolderBtn.addEventListener("click", () => { chooseBackupDirectory(); });
+    restoreBackupBtn.addEventListener("click", () => {
+      if (currentAppMode !== "master") return;
+      backupRestoreFileInput.value = "";
+      backupRestoreFileInput.click();
+    });
+    backupRestoreFileInput.addEventListener("change", async () => {
+      const file = backupRestoreFileInput.files?.[0];
+      if (file) await restoreMasterBackupFile(file);
+    });
+
     function applyAppModeUI() {
       document.body.classList.remove("mode-personal", "mode-master", "mode-view", "home-screen");
 
@@ -2645,6 +2874,9 @@
 
       const regBtn = document.querySelector('.menu-btn[data-mode="register"]');
       const oldBtn = document.querySelector('.menu-btn[data-mode="old"]');
+
+      backupFolderBtn.style.display = currentAppMode === "master" ? "" : "none";
+      restoreBackupBtn.style.display = currentAppMode === "master" ? "" : "none";
 
       if (currentAppMode === "personal") {
         currentModeLabel.textContent = "現在のモード：個人入力";
@@ -2691,7 +2923,7 @@
       renderAll();
     }
 
-    function enterAppMode(mode) {
+    async function enterAppMode(mode) {
       currentAppMode = mode;
       const loaded = loadDataForMode(mode);
       activeCards = loaded.activeCards;
@@ -2708,6 +2940,10 @@
       hideConfirmBox();
       setOcrStatusMessage("");
       applyAppModeUI();
+      if (mode === "master") {
+        await maybeRunScheduledMasterBackup();
+        recordMasterModeUse();
+      }
     }
 
     document.querySelectorAll(".select-mode-btn").forEach((btn) => {
@@ -2717,6 +2953,7 @@
     });
 
     backToModeSelectBtn.addEventListener("click", () => {
+      recordMasterModeUse();
       currentAppMode = null;
       editSection.style.display = "none";
       hideConfirmBox();
@@ -3888,7 +4125,17 @@
       return { dataStatus: isOldRow ? "old" : "active", card: cardObj };
     }
 
-    function applyOverwriteAllImport(parsedEntries, sourceMeta) {
+    async function applyOverwriteAllImport(parsedEntries, sourceMeta) {
+      if (currentAppMode === "master") {
+        try {
+          await writeMasterBackup("CSV全件書き換え前の退避");
+        } catch (error) {
+          alert(`CSVの書き換えを中止しました。
+書き換え前のバックアップを作成できなかったため、既存データは変更していません。
+${error?.message || error}`);
+          return;
+        }
+      }
       const nextActive = [];
       const nextOld = [];
 
@@ -4067,7 +4314,7 @@
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsedRows = parseCsvText(reader.result);
           const validatedCsv = validateCsvRows(parsedRows);
@@ -4100,7 +4347,7 @@
           };
 
           if (importMode === "overwrite_all") {
-            applyOverwriteAllImport(parsedEntries, nextSourceMeta);
+            await applyOverwriteAllImport(parsedEntries, nextSourceMeta);
             return;
           }
 
@@ -5364,6 +5611,13 @@
         setMobileViewMode(false);
       });
     }
+
+    // マスター更新モードで実際に操作した時刻を最終使用日時として記録する。
+    ["pointerdown", "keydown", "input", "change"].forEach((eventName) => {
+      document.addEventListener(eventName, () => {
+        if (currentAppMode === "master") recordMasterModeUse();
+      }, true);
+    });
 
     updateViewSwitchButtons();
     updateCreateSubmitState();
