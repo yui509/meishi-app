@@ -1556,7 +1556,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/25 17:35";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1916,11 +1916,13 @@
   function bindNameFuriganaController(sourceInputEl, kanaInputEl, errorEl) {
   let composingBuffer = "";
   let lastReading = "";
+  let lastNonEmptyKana = "";
   let manualKanaEdited = false;
   let lastAutoValue = "";
   let confirmedChunks = [];
   let prevRawValue = "";
   let isComposing = false;
+  let justEndedCompositionAt = 0;
 
   const compactKana = (str) => String(str || "").replace(/[\s\u3000]+/g, "").trim();
 
@@ -1965,14 +1967,22 @@
     const nextText = compactKana(text);
     const currentText = compactKana(kanaInputEl.value);
 
-    // 氏名欄が空でないのに、自動処理で既存フリガナを消さない
     if (!nextText && !allowEmpty) {
-      if (currentText) {
-        validateKanaField(kanaInputEl, errorEl);
-        updateCreateSubmitState();
-        updateEditSubmitState();
+      const keepText = currentText || lastNonEmptyKana;
+      if (keepText && !currentText) {
+        kanaInputEl.dataset.autoWriting = "1";
+        kanaInputEl.value = keepText;
+        lastAutoValue = keepText;
+        kanaInputEl.dataset.autoWriting = "0";
       }
+      validateKanaField(kanaInputEl, errorEl);
+      updateCreateSubmitState();
+      updateEditSubmitState();
       return;
+    }
+
+    if (nextText) {
+      lastNonEmptyKana = nextText;
     }
 
     if (currentText === nextText && lastAutoValue === nextText) return;
@@ -1990,21 +2000,28 @@
   const resetAll = () => {
     composingBuffer = "";
     lastReading = "";
+    lastNonEmptyKana = "";
     manualKanaEdited = false;
     lastAutoValue = "";
     confirmedChunks = [];
     prevRawValue = "";
     isComposing = false;
+    justEndedCompositionAt = 0;
   };
 
   kanaInputEl.addEventListener("input", () => {
     if (kanaInputEl.dataset.autoWriting === "1") return;
     const current = compactKana(kanaInputEl.value);
     if (!current) {
-      manualKanaEdited = false;
-      lastAutoValue = "";
-      confirmedChunks = [];
+      // 氏名欄に文字が残っている間は、手入力消去扱いでリセットしない
+      if (!sourceInputEl.value.trim() && !isComposing) {
+        manualKanaEdited = false;
+        lastAutoValue = "";
+        lastNonEmptyKana = "";
+        confirmedChunks = [];
+      }
     } else {
+      lastNonEmptyKana = current;
       manualKanaEdited = current !== compactKana(lastAutoValue);
       if (manualKanaEdited) {
         confirmedChunks = [current];
@@ -2038,6 +2055,7 @@
 
   sourceInputEl.addEventListener("compositionend", (e) => {
     isComposing = false;
+    justEndedCompositionAt = Date.now();
     const rawSource = sourceInputEl.value.trim();
     if (!rawSource) {
       resetAll();
@@ -2054,7 +2072,7 @@
         lastReading = reading;
         writeAutoKana(confirmedChunks.join(""));
       } else {
-        const existing = compactKana(kanaInputEl.value);
+        const existing = compactKana(kanaInputEl.value) || lastNonEmptyKana;
         const guessed = existing || compactKana(guessNameKatakana(rawSource));
         if (guessed) {
           if (confirmedChunks.length === 0) appendChunk(guessed);
@@ -2086,18 +2104,26 @@
       return;
     }
 
-    // 変換確定後やペースト・サジェスト選択で漢字に置き換わった場合
+    const isSuggestionReplace =
+      e.inputType === "insertReplacementText" ||
+      e.inputType === "insertFromComposition" ||
+      Date.now() - justEndedCompositionAt < 120;
+
     if (!isComposing && rawSource !== prevRawValue && !manualKanaEdited) {
-      const existing = compactKana(kanaInputEl.value);
-      const fallback =
+      const candidate =
         compactKana(composingBuffer) ||
-        compactKana(lastReading) ||
-        existing ||
+        (isSuggestionReplace ? compactKana(lastReading) : "") ||
+        compactKana(kanaInputEl.value) ||
+        lastNonEmptyKana ||
         compactKana(guessNameKatakana(rawSource));
 
-      if (fallback) {
-        if (confirmedChunks.length === 0) appendChunk(fallback);
-        writeAutoKana(confirmedChunks.join("") || fallback);
+      if (candidate) {
+        if (isSuggestionReplace && (composingBuffer || lastReading)) {
+          appendChunk(composingBuffer || lastReading);
+        } else if (confirmedChunks.length === 0) {
+          appendChunk(candidate);
+        }
+        writeAutoKana(confirmedChunks.join("") || candidate);
       }
       composingBuffer = "";
     }
@@ -2119,7 +2145,7 @@
       if (reading) {
         appendChunk(reading);
       }
-      const existing = compactKana(kanaInputEl.value);
+      const existing = compactKana(kanaInputEl.value) || lastNonEmptyKana;
       const finalKana =
         confirmedChunks.join("") ||
         existing ||
