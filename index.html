@@ -1533,7 +1533,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/17 18:30";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -1612,6 +1612,114 @@
       "物流": "ブツリュウ", "運輸": "ウンユ", "医療": "イリョウ",
       "企画": "キカク", "開発": "カイハツ"
     };
+
+    const EXTRA_COMPANY_KANA_DICT = {
+      "東京都": "トウキョウト",
+      "北海道": "ホッカイドウ",
+      "大阪府": "オオサカフ",
+      "京都府": "キョウトフ",
+      "東京": "トウキョウ",
+      "大阪": "オオサカ",
+      "京都": "キョウト",
+      "名古屋": "ナゴヤ",
+      "横浜": "ヨコハマ",
+      "札幌": "サッポロ",
+      "仙台": "センダイ",
+      "福岡": "フクオカ",
+      "神戸": "コウベ",
+      "広島": "ヒロシマ",
+      "豊明": "トヨアケ",
+      "愛知": "アイチ",
+      "神奈川": "カナガワ",
+      "埼玉": "サイタマ",
+      "千葉": "チバ",
+      "兵庫": "ヒョウゴ",
+      "静岡": "シズオカ",
+      "茨城": "イバラキ",
+      "栃木": "トチギ",
+      "群馬": "グンマ",
+      "新潟": "ニイガタ",
+      "長野": "ナガノ",
+      "岐阜": "ギフ",
+      "三重": "ミエ",
+      "滋賀": "シガ",
+      "奈良": "ナラ",
+      "和歌山": "ワカヤマ",
+      "岡山": "オカヤマ",
+      "山口": "ヤマグチ",
+      "愛媛": "エヒメ",
+      "高知": "コウチ",
+      "熊本": "クマモト",
+      "大分": "オオイタ",
+      "宮崎": "ミヤザキ",
+      "鹿児島": "カゴシマ",
+      "沖縄": "オキナワ",
+      "青森": "アオモリ",
+      "岩手": "イワテ",
+      "宮城": "ミヤギ",
+      "秋田": "アキタ",
+      "山形": "ヤマガタ",
+      "福島": "フクシマ",
+      "富山": "トヤマ",
+      "石川": "イシカワ",
+      "福井": "フクイ",
+      "山梨": "ヤマナシ",
+      "鳥取": "トットリ",
+      "島根": "シマネ",
+      "徳島": "トクシマ",
+      "香川": "カガワ",
+      "佐賀": "サガ",
+      "長崎": "ナガサキ",
+      "銀座": "ギンザ",
+      "新宿": "シンジュク",
+      "渋谷": "シブヤ",
+      "品川": "シナガワ",
+      "丸の内": "マルノウチ",
+      "日本橋": "ニホンバシ",
+      "梅田": "ウメダ",
+      "栄": "サカエ",
+      "技研": "ギケン",
+      "設計": "セッケイ",
+      "建築": "ケンチク",
+      "土木": "ドボク",
+      "住宅": "ジュウタク",
+      "電機": "デンキ",
+      "電気": "デンキ",
+      "機械": "キカイ",
+      "化学": "カガク",
+      "食品": "ショクヒン",
+      "製薬": "セイヤク",
+      "薬品": "ヤクヒン",
+      "運送": "ウンソウ",
+      "倉庫": "ソウコ",
+      "銀行": "ギンコウ",
+      "証券": "ショウケン",
+      "保険": "ホケン",
+      "メディア": "メディア",
+      "ホールディングス": "ホールディングス",
+      "グループ": "グループ",
+      "コーポレーション": "コーポレーション",
+      "カンパニー": "カンパニー",
+      "センター": "センター",
+      "サービス": "サービス",
+      "ソリューション": "ソリューション",
+      "コンサルティング": "コンサルティング",
+      "パートナーズ": "パートナーズ",
+      "ジャパン": "ジャパン",
+      "ワールド": "ワールド",
+      "インターナショナル": "インターナショナル",
+      "リアルエステート": "リアルエステート",
+      "本店": "ホンテン",
+      "支店": "シテン",
+      "営業所": "エイギョウショ",
+      "事務所": "ジムショ",
+      "工場": "コウジョウ"
+    };
+
+    Object.assign(COMPANY_KANA_DICT, EXTRA_COMPANY_KANA_DICT);
+
+    const SORTED_COMPANY_KANA_ENTRIES = Object.entries(COMPANY_KANA_DICT)
+      .sort((a, b) => b[0].length - a[0].length);
 
     const LETTER_TO_KANA = {
       A: "エー", B: "ビー", C: "シー", D: "ディー", E: "イー", F: "エフ",
@@ -2248,14 +2356,38 @@
         const trimmed = String(rawCompany || "").trim();
         if (!trimmed) return "";
         const capped = trimmed.slice(0, MAX_COMPANY_KANA_SOURCE_LENGTH);
-        let temp = hiraToKata(capped).replace(/[\s\u3000]+/g, " ");
-        for (const [kanji, kana] of Object.entries(COMPANY_KANA_DICT)) {
-          if (temp.includes(kanji)) {
-            temp = temp.split(kanji).join(" " + kana + " ");
+        const normalized = hiraToKata(normalizeFullWidthAscii(capped));
+        let out = "";
+        let i = 0;
+
+        while (i < normalized.length) {
+          const ch = normalized[i];
+          if (/[\s\u3000]/.test(ch)) {
+            if (out && !out.endsWith(" ")) out += " ";
+            i++;
+            continue;
           }
+
+          const hit = SORTED_COMPANY_KANA_ENTRIES.find(([word]) => normalized.startsWith(word, i));
+          if (hit) {
+            out += hit[1];
+            i += hit[0].length;
+            continue;
+          }
+
+          if (/[A-Za-z]/.test(ch)) {
+            let j = i + 1;
+            while (j < normalized.length && /[A-Za-z'-]/.test(normalized[j])) j++;
+            out += convertRomanWordsInText(normalized.slice(i, j));
+            i = j;
+            continue;
+          }
+
+          out += ch;
+          i++;
         }
-        temp = convertRomanWordsInText(temp);
-        return temp.replace(/[^ァ-ヶー・\s\u3000]/g, " ").replace(/\s+/g, " ").trim();
+
+        return out.replace(/\s+/g, " ").trim();
       } catch {
         return "";
       }
@@ -2263,21 +2395,19 @@
 
     function bindCompanyKanaOnComplete(sourceInputEl, kanaInputEl, errorEl) {
       const applyCompanyGuess = () => {
-        if (!sourceInputEl.value.trim()) {
-          if (!kanaInputEl.value.trim()) {
-            kanaInputEl.value = "";
-            validateKanaField(kanaInputEl, errorEl);
-          }
-          return;
-        }
-        if (kanaInputEl.value.trim() !== "") return;
-        const guessed = guessCompanyKatakana(sourceInputEl.value);
-        if (guessed) {
-          kanaInputEl.value = guessed;
+        const rawCompany = sourceInputEl.value.trim();
+        if (!rawCompany) {
+          kanaInputEl.value = "";
           validateKanaField(kanaInputEl, errorEl);
           updateCreateSubmitState();
           updateEditSubmitState();
+          return;
         }
+        const guessed = guessCompanyKatakana(rawCompany);
+        kanaInputEl.value = guessed;
+        validateKanaField(kanaInputEl, errorEl);
+        updateCreateSubmitState();
+        updateEditSubmitState();
       };
       sourceInputEl.addEventListener("blur", applyCompanyGuess);
       sourceInputEl.addEventListener("change", applyCompanyGuess);
@@ -2437,6 +2567,7 @@
       }
     });
     postalCodeInputEl.addEventListener("blur", () => {
+      postalCodeInputEl.value = sanitizePostalCodeDigitsAndHyphens(postalCodeInputEl.value);
       handlePostalCodeLookup(
         postalCodeInputEl,
         addressInputEl,
@@ -2461,6 +2592,7 @@
       }
     });
     editPostalCodeInputEl.addEventListener("blur", () => {
+      editPostalCodeInputEl.value = sanitizePostalCodeDigitsAndHyphens(editPostalCodeInputEl.value);
       handlePostalCodeLookup(
         editPostalCodeInputEl,
         document.getElementById("editAddress"),
@@ -2819,22 +2951,34 @@
       return (result?.data?.text || "").trim();
     }
 
+    function sanitizePostalCodeDigitsAndHyphens(rawValue) {
+      const norm = normalizeFullWidthAscii(String(rawValue || ""))
+        .replace(/[−ー－‐‑⁃−–—~〜]/g, "-")
+        .replace(/[^0-9-]/g, "")
+        .replace(/-{2,}/g, "-");
+      const digits = norm.replace(/-/g, "");
+      if (digits.length === 7) {
+        return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+      }
+      return norm;
+    }
+
     function extractPostalCodeFromText(rawText) {
       const norm = normalizeFullWidthAscii(String(rawText || ""));
       // 〒マーク付き（空白やハイフン欠落・全角ハイフン等も許容）
       const markMatch = norm.match(/〒\s*(\d{3})\s*[-−ー－~〜]?\s*(\d{4})/);
       if (markMatch) {
-        return `${markMatch[1]}-${markMatch[2]}`;
+        return sanitizePostalCodeDigitsAndHyphens(`${markMatch[1]}-${markMatch[2]}`);
       }
       // 3桁-4桁の郵便番号形式（電話番号や日付と誤認しにくい境界条件）
       const hyphenMatch = norm.match(/(?:^|[^\d-])(\d{3})\s*[-−ー－]\s*(\d{4})(?![\d-])/);
       if (hyphenMatch) {
-        return `${hyphenMatch[1]}-${hyphenMatch[2]}`;
+        return sanitizePostalCodeDigitsAndHyphens(`${hyphenMatch[1]}-${hyphenMatch[2]}`);
       }
       // ハイフンなしの独立した7桁数字
       const plainMatch = norm.match(/(?:^|[^\d-])(\d{7})(?![\d-])/);
       if (plainMatch) {
-        return `${plainMatch[1].slice(0, 3)}-${plainMatch[1].slice(3)}`;
+        return sanitizePostalCodeDigitsAndHyphens(`${plainMatch[1].slice(0, 3)}-${plainMatch[1].slice(3)}`);
       }
       return "";
     }
@@ -3201,8 +3345,9 @@
 
       let foundPostalInfo = null;
       if (detectedZip) {
-        if (!postalCodeInputEl.value.trim()) {
-          postalCodeInputEl.value = detectedZip;
+        const cleanZip = sanitizePostalCodeDigitsAndHyphens(detectedZip);
+        if (!postalCodeInputEl.value.trim() && cleanZip) {
+          postalCodeInputEl.value = cleanZip;
           matched.push("郵便番号");
         }
         foundPostalInfo = await handlePostalCodeLookup(
