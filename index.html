@@ -1556,7 +1556,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/25 17:44";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -5748,6 +5748,36 @@ ${error?.message || error}`);
     updateCreateSubmitState();
     applyAppModeUI();
     maybePromptMobileOnFirstLoad();
+    (function attachImeDebugOverlay() {
+  const box = document.createElement("pre");
+  box.id = "imeDebugLog";
+  box.style.cssText =
+    "position:fixed;left:8px;right:8px;bottom:8px;max-height:180px;overflow:auto;" +
+    "z-index:9999;background:rgba(15,23,42,0.92);color:#e2e8f0;font-size:11px;" +
+    "padding:8px;border-radius:6px;white-space:pre-wrap;margin:0;";
+  document.body.appendChild(box);
+
+  const targets = ["name", "editName"];
+  const events = ["compositionstart", "compositionupdate", "compositionend", "input"];
+
+  targets.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const kanaEl = document.getElementById(id === "name" ? "nameKana" : "editNameKana");
+    events.forEach((type) => {
+      el.addEventListener(
+        type,
+        (e) => {
+          const line =
+            `[${id}] ${type} type=${e.inputType || "-"} data=${JSON.stringify(e.data ?? null)} ` +
+            `val=${JSON.stringify(el.value)} kana=${JSON.stringify(kanaEl ? kanaEl.value : "")}`;
+          box.textContent = line + "\n" + box.textContent;
+        },
+        true
+      );
+    });
+  });
+})();
   </script>
 </body>
 </html>
