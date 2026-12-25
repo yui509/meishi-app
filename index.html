@@ -1556,7 +1556,7 @@
   </div>
 
   <script>
-    const APP_UPDATED_AT = "2026/12/25 14:41";
+    const APP_UPDATED_AT = "2026/12/25 11:39";
     const OTHER_MANUAL_OPTION = "その他（手入力）";
     const MAX_COMPANY_KANA_SOURCE_LENGTH = 120;
 
@@ -2246,7 +2246,6 @@
     const csvExportConfirmMessage = document.getElementById("csvExportConfirmMessage");
     const csvExportFilenameInput = document.getElementById("csvExportFilenameInput");
     const exportDestPickerRadio = document.getElementById("exportDestPickerRadio");
-    const exportDestDownloadRadio = document.getElementById("exportDestDownloadRadio");
     const csvExportOkBtn = document.getElementById("csvExportOkBtn");
     const csvExportCancelBtn = document.getElementById("csvExportCancelBtn");
 
@@ -5645,13 +5644,6 @@ ${error?.message || error}`);
         setMobileViewMode(false);
       });
     }
-
-    // マスター更新モードで実際に操作した時刻を最終使用日時として記録する。
-    ["pointerdown", "keydown", "input", "change"].forEach((eventName) => {
-      document.addEventListener(eventName, () => {
-        if (currentAppMode === "master") recordMasterModeUse();
-      }, true);
-    });
 
     updateViewSwitchButtons();
     updateCreateSubmitState();
